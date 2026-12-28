@@ -1268,8 +1268,16 @@ impl App {
     fn key(&mut self, event: keyboard::Event) -> Task<Message> {
         match event {
             keyboard::Event::KeyReleased { key: Key::Named(Named::Space), .. } => self.space = false,
-            keyboard::Event::ModifiersChanged(m) if !m.command() => self.keep_flowchart(),
+            keyboard::Event::ModifiersChanged(m) => {
+                if !m.command() {
+                    self.keep_flowchart();
+                }
+                if !m.alt() {
+                    self.tab_mut().doc.editor.alt_released();
+                }
+            }
             keyboard::Event::KeyReleased { key: Key::Named(Named::Control), .. } => self.keep_flowchart(),
+            keyboard::Event::KeyReleased { key: Key::Named(Named::Alt), .. } => self.tab_mut().doc.editor.alt_released(),
             keyboard::Event::KeyPressed { key, modified_key, modifiers, physical_key, .. } => {
                 // `key` is without Shift: what the two type together.
                 let typed = if let Key::Character(c) = &modified_key { c.as_str() } else { "" };
@@ -1392,7 +1400,14 @@ impl App {
                     _ => {
                         if let Some(k) = editor_key(&key, &lower) {
                             let m = editor::Modifiers { shift, alt: modifiers.alt(), ctrl };
-                            self.tab_mut().doc.editor.key(k, m);
+                            let editor = &mut self.tab_mut().doc.editor;
+                            let was = editor.selection.clone();
+                            editor.key(k, m);
+                            // Alt+arrow, to a joined shape out of view.
+                            let arrow = matches!(k, editor::Key::Left | editor::Key::Right | editor::Key::Up | editor::Key::Down);
+                            if arrow && m.alt && !ctrl && editor.selection != was {
+                                self.selection_into_view();
+                            }
                         }
                     }
                 }

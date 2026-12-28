@@ -23,6 +23,7 @@ mod history;
 mod insert;
 mod links;
 mod multipoint;
+mod navigate;
 mod props;
 mod search;
 mod segments;
@@ -240,6 +241,8 @@ pub struct Editor {
     crop: Option<crop::Cropping>,
     /// The group whose elements are being picked one by one.
     editing_group: Option<String>,
+    /// Where Alt+arrow has been.
+    tour: navigate::Tour,
     measure: Box<dyn Measure>,
 }
 
@@ -299,6 +302,7 @@ impl Editor {
             erasing: HashSet::new(),
             copied_styles: None,
             editing_group: None,
+            tour: navigate::Tour::default(),
             crop: None,
             measure: Box::new(Approx),
         }
@@ -1090,6 +1094,11 @@ impl Editor {
         };
         if let (Some(side), true, false, None) = (side, m.ctrl, m.shift, &self.editing) {
             return self.flowchart(side);
+        }
+        if let (Some(side), true, None, None) = (side, m.alt && !m.ctrl, &self.editing, &self.gesture) {
+            if self.explore(side) {
+                return true;
+            }
         }
         match self.gesture {
             Some(Gesture::Points { .. }) if matches!(key, Key::Escape | Key::Enter) => {
