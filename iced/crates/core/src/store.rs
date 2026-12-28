@@ -24,6 +24,11 @@ pub fn config_dir() -> PathBuf {
     .join(APP_DIR.get().copied().unwrap_or("excalidraw-desktop"))
 }
 
+/// Another app's config directory, beside this one's.
+pub fn sibling_dir(name: &str) -> PathBuf {
+    config_dir().with_file_name(name)
+}
+
 /// The config base, always absolute: with `HOME` unset, empty or relative
 /// as well, the password database is asked, as glib's `home_dir` did before
 /// this moved out of the Tauri crate. `std::env::home_dir` would not do:
@@ -99,6 +104,25 @@ fn config_base(xdg: Option<OsString>, home: Option<OsString>) -> Option<PathBuf>
 /// holds the lock.
 pub fn instance_lock() -> Result<Option<std::fs::File>, String> {
     instance_lock_at(&config_dir())
+}
+
+/// Holds the instance lock of the app whose directory `dir` is, without
+/// creating anything there. `Err` when that app is running; `Ok(None)` when
+/// it never made a lock, or locking is not possible here.
+pub(crate) fn lock_existing(dir: &Path) -> Result<Option<std::fs::File>, ()> {
+    use std::os::fd::AsRawFd;
+    let Ok(file) = std::fs::File::open(dir.join("instance.lock")) else {
+        return Ok(None);
+    };
+    // SAFETY: `flock` on a descriptor this function owns and keeps open; it
+    // touches no memory.
+    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+        return Ok(Some(file));
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::EWOULDBLOCK) => Err(()),
+        _ => Ok(None),
+    }
 }
 
 fn instance_lock_at(dir: &Path) -> Result<Option<std::fs::File>, String> {

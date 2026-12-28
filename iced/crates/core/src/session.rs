@@ -15,7 +15,7 @@ use std::sync::{Mutex, MutexGuard};
 /// Id given to the one drawing recovered from a session written before tabs
 /// existed. Chosen rather than generated because it has to be a valid file name
 /// and Rust has no uuid dependency here.
-const LEGACY_TAB_ID: &str = "restored";
+pub(crate) const LEGACY_TAB_ID: &str = "restored";
 
 /// What we knew about one open drawing when the snapshot was taken.
 #[derive(Serialize, Deserialize, Clone, Debug)]

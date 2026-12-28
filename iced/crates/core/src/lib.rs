@@ -6,6 +6,7 @@
 //! `docs/iced-port/PLAN.md`, behaviour unchanged.
 
 pub mod files;
+pub mod import;
 pub mod library;
 pub mod recent;
 pub mod scope;
