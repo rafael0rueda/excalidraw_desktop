@@ -5,7 +5,10 @@
 /// The PNG is the raw request body, not base64 inside JSON. Off the main
 /// thread; the GTK half hops back onto the main loop below.
 #[tauri::command(async)]
-pub fn copy_image_to_clipboard(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+pub fn copy_image_to_clipboard(
+    app: tauri::AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("expected the image as raw bytes".into());
     };

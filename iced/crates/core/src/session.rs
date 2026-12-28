@@ -88,7 +88,9 @@ pub struct TabInput {
 static SESSION: Mutex<()> = Mutex::new(());
 
 fn session_lock() -> MutexGuard<'static, ()> {
-    SESSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    SESSION
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn session_dir() -> PathBuf {
@@ -175,7 +177,10 @@ fn snapshot_files() -> Vec<PathBuf> {
 /// into a tab of its own.
 fn prune(keep: &[TabInput]) {
     for path in snapshot_files() {
-        let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
         if !keep.iter().any(|t| t.id == stem) {
             let _ = std::fs::remove_file(&path);
         }
@@ -200,7 +205,9 @@ pub fn save(allowed: &Allowed, tabs: Vec<TabInput>, active: Option<String>) -> R
     let previous = read_meta().ok().flatten();
     let recorded = |id: &str, path: &str| {
         previous.as_ref().is_some_and(|meta| {
-            meta.tabs.iter().any(|t| t.id == id && t.path.as_deref() == Some(path))
+            meta.tabs
+                .iter()
+                .any(|t| t.id == id && t.path.as_deref() == Some(path))
         })
     };
     for tab in &tabs {
@@ -218,7 +225,10 @@ pub fn save(allowed: &Allowed, tabs: Vec<TabInput>, active: Option<String>) -> R
                 id: t.id.clone(),
                 // `load` allows every path it reads back, so only a path that
                 // is already allowed may be written here.
-                path: t.path.clone().filter(|p| allowed.check(p).is_ok() || recorded(&t.id, p)),
+                path: t
+                    .path
+                    .clone()
+                    .filter(|p| allowed.check(p).is_ok() || recorded(&t.id, p)),
                 dirty: t.dirty,
             })
             .collect(),
@@ -367,7 +377,8 @@ mod tests {
     /// variable, so parallel tests would fight over it.
     #[test]
     fn snapshot_lifecycle() {
-        let dir = std::env::temp_dir().join(format!("excalidraw-session-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("excalidraw-session-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::env::set_var("XDG_CONFIG_HOME", &dir);
         let allowed = Allowed::default();
@@ -391,7 +402,10 @@ mod tests {
         assert_eq!(s.tabs[0].path.as_deref(), Some("/tmp/old.excalidraw"));
         assert_eq!(s.tabs[0].scene, "{\"scene\":0}");
         assert_eq!(s.active.as_deref(), Some(LEGACY_TAB_ID));
-        assert!(allowed.check("/tmp/old.excalidraw").is_ok(), "a reloaded tab may be reopened");
+        assert!(
+            allowed.check("/tmp/old.excalidraw").is_ok(),
+            "a reloaded tab may be reopened"
+        );
 
         // --- two tabs
         allowed.allow(Path::new("/tmp/a.excalidraw")).unwrap();
@@ -404,8 +418,15 @@ mod tests {
             Some("bbb".into()),
         )
         .unwrap();
-        assert!(!legacy_scene_path().exists(), "the migrated snapshot is pruned");
-        let mode = std::fs::metadata(session_dir()).unwrap().permissions().mode() & 0o777;
+        assert!(
+            !legacy_scene_path().exists(),
+            "the migrated snapshot is pruned"
+        );
+        let mode = std::fs::metadata(session_dir())
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
         assert_eq!(mode, 0o700, "snapshots are private to the user");
 
         let s = load(&allowed).expect("snapshot readable");
@@ -419,7 +440,10 @@ mod tests {
         // --- an omitted scene keeps the file it already has
         save(
             &allowed,
-            vec![tab("aaa", Some("/tmp/a.excalidraw"), None), tab("bbb", None, None)],
+            vec![
+                tab("aaa", Some("/tmp/a.excalidraw"), None),
+                tab("bbb", None, None),
+            ],
             Some("aaa".into()),
         )
         .unwrap();
@@ -437,7 +461,10 @@ mod tests {
         assert!(!scene_path("aaa").exists());
         let s = load(&allowed).unwrap();
         assert_eq!(s.tabs.len(), 1);
-        assert!(!s.clean_exit, "a fresh snapshot reopens the recovery window");
+        assert!(
+            !s.clean_exit,
+            "a fresh snapshot reopens the recovery window"
+        );
 
         // --- a list that cannot be read costs the drawings their names, not
         // their contents: they come back as unsaved work to be asked about
@@ -451,17 +478,26 @@ mod tests {
         )
         .unwrap();
         mark_clean_exit().unwrap();
-        for broken in [&b"{ not json"[..], br#"{"tabs":[{"id":"aaa","path":null}]}"#] {
+        for broken in [
+            &b"{ not json"[..],
+            br#"{"tabs":[{"id":"aaa","path":null}]}"#,
+        ] {
             std::fs::write(meta_path(), broken).unwrap();
             assert!(read_meta().is_err());
             let s = load(&allowed).expect("the snapshots are still a session");
-            assert_eq!(s.tabs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["aaa", "bbb"]);
+            assert_eq!(
+                s.tabs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(),
+                ["aaa", "bbb"]
+            );
             assert!(s.tabs.iter().all(|t| t.dirty && t.path.is_none()));
             assert_eq!(s.tabs[1].scene, "{\"scene\":2}");
             assert!(!s.clean_exit, "so that recovery is offered");
             // Quitting without touching anything must not paper over it.
             mark_clean_exit().unwrap();
-            assert!(read_meta().is_err(), "an unreadable list is not rewritten as a clean exit");
+            assert!(
+                read_meta().is_err(),
+                "an unreadable list is not rewritten as a clean exit"
+            );
         }
         // The same when the list is gone altogether.
         std::fs::remove_file(meta_path()).unwrap();
@@ -474,7 +510,12 @@ mod tests {
         assert!(!dir.join("escape.excalidraw").exists());
 
         // --- a path nothing allowed is not recorded, so a restart cannot allow it
-        save(&allowed, vec![tab("ddd", Some("/etc/passwd"), Some("{}"))], None).unwrap();
+        save(
+            &allowed,
+            vec![tab("ddd", Some("/etc/passwd"), Some("{}"))],
+            None,
+        )
+        .unwrap();
         assert_eq!(load(&Allowed::default()).unwrap().tabs[0].path, None);
 
         // --- a recorded path survives its mount going away, an unrecorded one does not
@@ -485,17 +526,37 @@ mod tests {
         allowed.allow(Path::new(away)).unwrap();
         save(&allowed, vec![tab("eee", Some(away), Some("{}"))], None).unwrap();
         std::fs::remove_dir_all(&mount).unwrap();
-        assert!(allowed.check(away).is_err(), "unreachable, as when unplugged");
+        assert!(
+            allowed.check(away).is_err(),
+            "unreachable, as when unplugged"
+        );
         save(&allowed, vec![tab("eee", Some(away), None)], None).unwrap();
-        assert_eq!(load(&Allowed::default()).unwrap().tabs[0].path.as_deref(), Some(away));
+        assert_eq!(
+            load(&Allowed::default()).unwrap().tabs[0].path.as_deref(),
+            Some(away)
+        );
         save(&allowed, vec![tab("fff", Some(away), Some("{}"))], None).unwrap();
-        assert_eq!(load(&Allowed::default()).unwrap().tabs[0].path, None, "not for another tab");
+        assert_eq!(
+            load(&Allowed::default()).unwrap().tabs[0].path,
+            None,
+            "not for another tab"
+        );
 
         // --- an unreadable snapshot is moved aside, where pruning cannot reach it
-        save(&allowed, vec![tab("bbb", None, Some("not a drawing"))], Some("bbb".into())).unwrap();
+        save(
+            &allowed,
+            vec![tab("bbb", None, Some("not a drawing"))],
+            Some("bbb".into()),
+        )
+        .unwrap();
         let kept = PathBuf::from(keep_unreadable_snapshot("bbb".into()).unwrap());
         assert!(!scene_path("bbb").exists());
-        save(&allowed, vec![tab("ccc", None, Some("{}"))], Some("ccc".into())).unwrap();
+        save(
+            &allowed,
+            vec![tab("ccc", None, Some("{}"))],
+            Some("ccc".into()),
+        )
+        .unwrap();
         assert_eq!(std::fs::read_to_string(&kept).unwrap(), "not a drawing");
         assert!(keep_unreadable_snapshot("../escape".into()).is_err());
 

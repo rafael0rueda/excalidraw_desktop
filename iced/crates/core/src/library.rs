@@ -26,6 +26,7 @@ pub fn load_library() -> Result<Option<String>, String> {
 /// Writes the library. Parsed only to refuse something that is not JSON;
 /// the caller's text is what reaches the disk.
 pub fn save_library(contents: String) -> Result<(), String> {
-    serde_json::from_str::<serde_json::Value>(&contents).map_err(|e| format!("not valid JSON: {e}"))?;
+    serde_json::from_str::<serde_json::Value>(&contents)
+        .map_err(|e| format!("not valid JSON: {e}"))?;
     write_atomic(&library_path(), contents.as_bytes())
 }

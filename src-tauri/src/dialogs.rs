@@ -6,7 +6,9 @@
 use crate::scope::Allowed;
 use std::path::{Path, PathBuf};
 use tauri::State;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 
 /// What is being saved, which fixes the extension the file has to end in.
 #[derive(serde::Deserialize, Clone, Copy, Debug)]
@@ -53,7 +55,10 @@ fn with_extension(path: PathBuf, extension: &str) -> (PathBuf, bool) {
     if has {
         return (path, false);
     }
-    let mut name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    let mut name = path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_default();
     name.push(".");
     name.push(extension);
     (path.with_file_name(name), true)
@@ -133,10 +138,15 @@ pub async fn pick_save_path(
             let replace = "Replace".to_string();
             let result = window
                 .dialog()
-                .message(format!("A file named \"{name}\" already exists. Replace it?"))
+                .message(format!(
+                    "A file named \"{name}\" already exists. Replace it?"
+                ))
                 .title("Replace file?")
                 .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::OkCancelCustom(replace.clone(), "Cancel".into()))
+                .buttons(MessageDialogButtons::OkCancelCustom(
+                    replace.clone(),
+                    "Cancel".into(),
+                ))
                 .parent(&window)
                 .blocking_show_with_result();
             let confirmed = matches!(result, MessageDialogResult::Ok | MessageDialogResult::Yes)
@@ -186,7 +196,11 @@ mod tests {
         assert!(!added, "a different case is still the same extension");
 
         let (path, added) = with_extension(PathBuf::from("/tmp/plan.v2"), "png");
-        assert_eq!(path, PathBuf::from("/tmp/plan.v2.png"), "a dot in the name is not the extension");
+        assert_eq!(
+            path,
+            PathBuf::from("/tmp/plan.v2.png"),
+            "a dot in the name is not the extension"
+        );
         assert!(added);
     }
 }

@@ -126,11 +126,16 @@ pub fn watch_color_scheme(app: tauri::AppHandle) {
         Some(APPEARANCE),
         gio::DBusSignalFlags::NONE,
         move |_, _, _, _, _, params| {
-            let key = params.try_child_value(1).and_then(|key| key.get::<String>());
+            let key = params
+                .try_child_value(1)
+                .and_then(|key| key.get::<String>());
             if key.as_deref() != Some("color-scheme") {
                 return;
             }
-            let scheme = params.try_child_value(2).map(unbox).and_then(|v| v.get::<u32>());
+            let scheme = params
+                .try_child_value(2)
+                .map(unbox)
+                .and_then(|v| v.get::<u32>());
             let dark = scheme == Some(PORTAL_PREFERS_DARK);
             let _ = app.emit(COLOR_SCHEME_EVENT, if dark { "dark" } else { "light" });
         },
@@ -153,4 +158,3 @@ pub fn system_color_scheme() -> String {
         _ => "light".into(),
     }
 }
-

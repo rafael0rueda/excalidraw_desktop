@@ -3,7 +3,9 @@
 
 use crate::scope::Allowed;
 use base64::Engine;
-use excalidraw_desktop_core::files::{readable, require_extension, write_atomic, MAX_TEXT_BYTES, TEXT_EXTENSIONS};
+use excalidraw_desktop_core::files::{
+    readable, require_extension, write_atomic, MAX_TEXT_BYTES, TEXT_EXTENSIONS,
+};
 use tauri::State;
 
 // File commands run on Tauri's thread pool rather than inline in the IPC
@@ -17,7 +19,11 @@ pub fn read_text_file(allowed: State<'_, Allowed>, path: String) -> Result<Strin
 }
 
 #[tauri::command(async)]
-pub fn write_text_file(allowed: State<'_, Allowed>, path: String, contents: String) -> Result<(), String> {
+pub fn write_text_file(
+    allowed: State<'_, Allowed>,
+    path: String,
+    contents: String,
+) -> Result<(), String> {
     let target = allowed.check(&path)?;
     require_extension(&target, TEXT_EXTENSIONS)?;
     write_atomic(&target, contents.as_bytes())
@@ -43,7 +49,10 @@ fn header_path(request: &tauri::ipc::Request<'_>) -> Result<String, String> {
 /// A PNG export. The bytes are the raw request body: base64 inside JSON meant
 /// encoding, copying and decoding a multi-megabyte image on every export.
 #[tauri::command(async)]
-pub fn write_binary_file(allowed: State<'_, Allowed>, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+pub fn write_binary_file(
+    allowed: State<'_, Allowed>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
     let path = header_path(&request)?;
     let target = allowed.check(&path)?;
     // Only a PNG export is binary. Without this, an allowed drawing could be
