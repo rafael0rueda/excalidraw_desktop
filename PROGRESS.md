@@ -366,6 +366,11 @@ carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
 
+**0.5.7 (2026-12-28) is a release for the Iced app.** It carries phase 13:
+text wrapping, cropping, snapping, search, elbow arrow segments and copy as
+SVG, tried by Rafa in the installed build. The Tauri app is 0.5.5's code with
+the new version number. Tagged `v0.5.7`.
+
 **0.5.6 (2026-12-28) is a release for the Iced app.** It carries phase 12, the
 visible caret, the fix for the crash on rounded lines of three points, and
 resizing from the sides as Excalidraw does it. The Tauri app is 0.5.5's code
