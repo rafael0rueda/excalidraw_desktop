@@ -1461,3 +1461,39 @@ fn a_side_is_resized_from_just_outside_and_moved_from_its_outline() {
     ed.zoom = 0.5;
     assert_eq!(at(&ed, [6.0, 70.0]), Some(Handle::W));
 }
+
+#[test]
+fn a_text_pulled_by_its_side_wraps() {
+    let mut ed = empty();
+    ed.paste_text("one two three four", [0.0, 0.0], 1000.0, false);
+    let id = ed.selection[0].clone();
+    let before = get(&ed, &id).clone();
+    let size = before.text.as_ref().unwrap().font_size;
+    let (right, middle) = (before.x + before.width, before.y + before.height / 2.0);
+    // The left side in by half: the right one stays.
+    drag(&mut ed, [before.x - 4.0, middle], [before.x - 4.0 + before.width / 2.0, middle], NONE);
+    let e = get(&ed, &id).clone();
+    let t = e.text.as_ref().unwrap();
+    assert!((e.width - before.width / 2.0).abs() < 1e-6, "{}", e.width);
+    assert!((e.x + e.width - right).abs() < 1e-6);
+    assert_eq!(e.y, before.y);
+    assert!(t.text.contains('\n') && e.height > before.height);
+    assert_eq!(t.font_size, size, "the letters keep their size");
+    assert!(!auto_resize(&e));
+    // Typing keeps the width.
+    ed.edit_at_element(&id);
+    ed.set_text("one two three four five six seven");
+    ed.finish_text();
+    let typed = get(&ed, &id).clone();
+    assert_eq!((typed.width, typed.x), (e.width, e.x));
+    assert!(typed.height > e.height);
+    // And back to its own width, on one line.
+    assert!(ed.can_auto_resize());
+    ed.enable_auto_resize();
+    let back = get(&ed, &id);
+    assert_eq!(back.text.as_ref().unwrap().text, "one two three four five six seven");
+    assert_eq!(back.height, before.height);
+    assert!(!ed.can_auto_resize());
+    ed.undo();
+    assert!(ed.can_auto_resize());
+}

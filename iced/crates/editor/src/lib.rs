@@ -23,6 +23,7 @@ mod links;
 mod multipoint;
 mod props;
 pub mod text;
+mod text_box;
 mod transform;
 
 use geometry::{bounds_of, contains, Bounds};
@@ -39,6 +40,7 @@ pub use insert::ImageFile;
 pub use links::{link_handle, normalize_link, LINK_SIZE};
 pub use props::{ArrowType, Field, Panel, Prop, FONT_SIZES};
 pub use text::Measure;
+pub use text_box::auto_resize;
 pub use transform::Handle;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -730,7 +732,11 @@ impl Editor {
                 self.gesture = Some(Gesture::Drag { start, origins, corner, copied });
             }
             Some(Gesture::Resize(r)) => {
-                let updates = r.updates(self.snap(p, m), m);
+                let p = self.snap(p, m);
+                let updates = match r.text_width(p) {
+                    Some((e, width)) => vec![(e.id.clone(), self.wrapped_to(e, width, |w, h| r.text_place(e, w, h)))],
+                    None => r.updates(p, m),
+                };
                 let moving: HashSet<String> = updates.iter().map(|u| u.0.clone()).collect();
                 for (id, updates) in updates {
                     self.change(&id, updates);
@@ -1876,6 +1882,13 @@ impl Editor {
             return;
         }
         let font = Self::font_of(&e);
+        if !auto_resize(&e) {
+            // Its width was set by hand: only the lines change.
+            let wrapped = text::wrap(&typed, font, e.width, self.measure.as_ref());
+            let (_, h) = text::measure(&wrapped, font, self.measure.as_ref());
+            self.change(&edit.id, vec![update("text", wrapped), update("originalText", typed), update_num("height", h)]);
+            return;
+        }
         let (w, h) = text::measure(&typed, font, self.measure.as_ref());
         // Left-aligned text grows to the right; centred grows both ways.
         let dx = match e.text.as_ref().map_or("left", |t| t.text_align.as_str()) {

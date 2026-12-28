@@ -465,7 +465,7 @@ impl Editor {
         let font = Self::font_of(&e);
         let raw = e.raw();
         let original = raw.get("originalText").and_then(Value::as_str).unwrap_or(&t.text).to_owned();
-        let auto = raw.get("autoResize").and_then(Value::as_bool).unwrap_or(true);
+        let auto = crate::auto_resize(&e);
         let wrapped = if auto { original } else { text::wrap(&original, font, e.width, self.measure.as_ref()) };
         let (w, h) = text::measure(&wrapped, font, self.measure.as_ref());
         let width = if auto { w } else { e.width };

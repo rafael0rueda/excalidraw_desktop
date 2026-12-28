@@ -191,6 +191,9 @@ pub enum Message {
     /// An export or copy finished: what to say, or what went wrong.
     Exported(Result<String, String>),
     CopyImage,
+    CopySvg,
+    /// The SVG to put on the clipboard, or what went wrong.
+    SvgReady(Result<String, String>),
     ExportChoice(exporting::Choice),
     Library(library::Msg),
     Props(properties::Msg),
@@ -940,14 +943,14 @@ impl App {
 
     fn handle(&mut self, message: Message) -> Task<Message> {
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -1089,6 +1092,12 @@ impl App {
             Message::ExportTo(kind, job, path) => return self.export_to(kind, job, path),
             Message::Exported(result) => self.exported(result),
             Message::CopyImage => return self.copy_image(),
+            Message::CopySvg => return self.copy_svg_of(false),
+            Message::SvgReady(Ok(svg)) => {
+                self.status = Some("Copied as SVG".into());
+                return clipboard::write(svg);
+            }
+            Message::SvgReady(Err(e)) => self.exported(Err(e)),
             Message::ExportChoice(c) => self.export_choice(c),
             Message::Library(m) => return self.library(m),
             Message::Quit => return self.quit(),
@@ -1370,7 +1379,8 @@ impl App {
         let size = t.font_size as f32 * zoom;
         // A label's box is its width, so Up and Down go by lines much like
         // the ones shown. Free text gets room to grow.
-        let width = if t.container_id.is_some() { (e.width as f32 * zoom).max(size) } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
+        let wraps = t.container_id.is_some() || !editor::auto_resize(e);
+        let width = if wraps { (e.width as f32 * zoom).max(size) } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
         let editor = text_editor(content)
             .id(TEXT_BOX)
             .on_action(Message::TextAction)
@@ -1381,8 +1391,9 @@ impl App {
             .width(width)
             // All of the text as shown takes clicks.
             .height((e.height as f32 * zoom).max(size))
-            // A label wraps inside its shape; free text only where typed.
-            .wrapping(if t.container_id.is_some() { text::Wrapping::Word } else { text::Wrapping::None })
+            // A label wraps inside its shape, and so does text of a set
+            // width; other text only where typed.
+            .wrapping(if wraps { text::Wrapping::Word } else { text::Wrapping::None })
             .key_binding(|press| {
                 let done = matches!(press.key.as_ref(), Key::Named(Named::Escape))
                     || (matches!(press.key.as_ref(), Key::Named(Named::Enter)) && press.modifiers.command());

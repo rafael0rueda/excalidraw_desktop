@@ -227,6 +227,31 @@ impl Resize {
         (sx, sy, [fx, fy])
     }
 
+    /// A text on its own, pulled by its left or right side: it, and how wide
+    /// that makes it. Its size stays, and its lines are wrapped to fit
+    /// (`resizeSingleTextElement`).
+    pub fn text_width(&self, p: Point) -> Option<(&Element, f64)> {
+        let [e] = self.originals.as_slice() else { return None };
+        if e.kind != Kind::Text {
+            return None;
+        }
+        let x = geometry::to_local(e, p)[0] - self.grab[0];
+        match self.handle {
+            Handle::E => Some((e, x)),
+            Handle::W => Some((e, e.width - x)),
+            _ => None,
+        }
+    }
+
+    /// Where a text `e` goes when it becomes `w` by `h`: the top of the side
+    /// that was not pulled stays where it is.
+    pub fn text_place(&self, e: &Element, w: f64, h: f64) -> Point {
+        let left = self.handle == Handle::W;
+        let fixed = geometry::to_scene(e, [if left { e.width } else { 0.0 }, 0.0]);
+        let from_centre = rotate([if left { w / 2.0 } else { -w / 2.0 }, -h / 2.0], [0.0, 0.0], e.angle);
+        [fixed[0] - from_centre[0] - w / 2.0, fixed[1] - from_centre[1] - h / 2.0]
+    }
+
     pub fn updates(&self, p: Point, m: Modifiers) -> Vec<(String, Updates)> {
         match self.originals.as_slice() {
             [e] => {

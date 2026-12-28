@@ -225,6 +225,20 @@ impl App {
         )
     }
 
+    /// Copy to clipboard as SVG: its text, without the drawing inside.
+    pub fn copy_svg_of(&mut self, selection: bool) -> Task<Message> {
+        let job = match self.job(selection) {
+            Ok(job) => job,
+            Err(e) => {
+                self.report_error(e);
+                return Task::none();
+            }
+        };
+        Task::perform(off_thread(move || job.export().svg(None).map_err(|e| e.to_string())), |r| {
+            Message::SvgReady(r.unwrap_or_else(|| Err("the copy stopped".into())))
+        })
+    }
+
     pub fn exported(&mut self, result: Result<String, String>) {
         match result {
             Ok(done) => self.status = Some(done),

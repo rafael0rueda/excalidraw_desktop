@@ -15,6 +15,8 @@ pub enum Action {
     Copy,
     Paste,
     CopyPng,
+    CopySvg,
+    AutoResize,
     CopyStyles,
     PasteStyles,
     Group,
@@ -73,7 +75,7 @@ impl App {
         use Entry::{Item, Rule};
         let editor = &self.tab().doc.editor;
         if editor.selection.is_empty() {
-            let mut v = vec![Item("Paste", "Ctrl+V", Paste), Rule, Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Rule, Item("Select all", "Ctrl+A", SelectAll)];
+            let mut v = vec![Item("Paste", "Ctrl+V", Paste), Rule, Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Select all", "Ctrl+A", SelectAll)];
             if editor.any_locked() {
                 v.push(Item("Unlock all", "", UnlockAll));
             }
@@ -84,7 +86,7 @@ impl App {
         let selected = editor.selection.len();
         let grouped = editor.can_ungroup();
         let mut v = vec![Item("Cut", "Ctrl+X", Cut), Item("Copy", "Ctrl+C", Copy), Item("Paste", "Ctrl+V", Paste), Rule];
-        v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
+        v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
         if selected > 1 {
             v.push(Item("Group selection", "Ctrl+G", Group));
         }
@@ -100,6 +102,9 @@ impl App {
         }
         if editor.can_bind_text() {
             v.push(Item("Bind text to the container", "", BindText));
+        }
+        if editor.can_auto_resize() {
+            v.push(Item("Enable text auto-resizing", "", AutoResize));
         }
         if editor.can_wrap_text() {
             v.push(Item("Wrap text in a container", "", WrapText));
@@ -151,6 +156,11 @@ impl App {
                 let selection = !editor.selection.is_empty();
                 return self.copy_image_of(selection);
             }
+            Action::CopySvg => {
+                let selection = !editor.selection.is_empty();
+                return self.copy_svg_of(selection);
+            }
+            Action::AutoResize => editor.enable_auto_resize(),
             Action::CopyStyles => {
                 editor.copy_styles();
             }

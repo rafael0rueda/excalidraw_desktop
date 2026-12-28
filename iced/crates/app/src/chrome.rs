@@ -283,6 +283,7 @@ pub fn export_menu(app: &App) -> Element<'_, Message> {
         item(look, "Export SVG…", "", Message::Export(Kind::Svg)),
         rule(look),
         item(look, "Copy image to clipboard", "Ctrl+Shift+C", Message::CopyImage),
+        item(look, "Copy as SVG", "", Message::CopySvg),
         rule(look),
         item(look, "Transparent background", check(p.transparent), Message::ExportChoice(Choice::Transparent)),
         item(look, "Embed drawing in exported files", check(p.embed_scene), Message::ExportChoice(Choice::Embed)),
