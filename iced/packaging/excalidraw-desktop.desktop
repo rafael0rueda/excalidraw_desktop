@@ -1,18 +1,18 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Excalidraw Desktop (Iced)
+Name=Excalidraw Desktop
 GenericName=Drawing
-Comment=Local-first Excalidraw, the native Iced build
+Comment=Local-first Excalidraw
 Categories=Graphics;
 # The name the window gives as its Wayland app id and X11 class (APP_ID in
 # main.rs), so the desktop ties the window to this entry and its icon.
-Icon=excalidraw-desktop-iced
-StartupWMClass=excalidraw-desktop-iced
+Icon=excalidraw-desktop
+StartupWMClass=excalidraw-desktop
 # %F: several drawings selected in the file manager arrive in one launch,
 # and the running copy opens each in a tab.
-Exec=excalidraw-iced %F
-TryExec=excalidraw-iced
+Exec=excalidraw-desktop %F
+TryExec=excalidraw-desktop
 MimeType=application/vnd.excalidraw+json;
 Terminal=false
 StartupNotify=true

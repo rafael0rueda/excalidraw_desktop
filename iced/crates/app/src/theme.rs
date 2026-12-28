@@ -404,9 +404,11 @@ macro_rules! preset {
     }};
 }
 
-/// The built-in themes, as src/theme/presets.ts has them (a test holds the
-/// two to each other). Colours in field order: canvas, surface, surface
-/// alt, text, text muted, accent, on accent, danger, stroke, fill.
+/// The built-in themes. Palettes are each project's own hexes, not eyeballed;
+/// Kanagawa's are from `kanagawa.nvim/lua/kanagawa/colors.lua`, its surfaces
+/// mapped as that theme maps them (`bg`, `bg_p1`, `bg_p2`). In field order:
+/// canvas, surface, surface alt, text, text muted, accent, on accent, danger,
+/// stroke, fill.
 pub static PRESETS: std::sync::LazyLock<Vec<Theme>> = std::sync::LazyLock::new(|| {
     vec![
         preset!("light", "Light", false, ["#ffffff", "#ffffff", "#f1f0ff", "#1b1b1f", "#8a8a90", "#6965db", "#ffffff", "#db6965", "#1e1e1e", "transparent"]),
@@ -487,24 +489,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn presets_match_the_tauri_app() {
-        let ts = include_str!("../../../../src/theme/presets.ts");
-        let field = |key: &str| -> Vec<String> {
-            ts.lines()
-                .filter_map(|l| l.trim().strip_prefix(&format!("{key}: ")))
-                .map(|v| v.trim_end_matches(',').trim_matches('"').to_owned())
-                .collect()
-        };
-        let ids = field("id");
-        assert_eq!(ids.len(), PRESETS.len());
+    fn every_preset_is_a_valid_theme_with_an_id_of_its_own() {
         for (i, p) in PRESETS.iter().enumerate() {
-            assert_eq!(ids[i], p.id);
-            assert_eq!(field("name")[i], p.name);
-            assert_eq!(field("dark")[i], p.dark.to_string());
+            assert!(excalidraw_desktop_core::store::safe_id(&p.id).is_ok(), "{}", p.id);
+            assert!(PRESETS[..i].iter().all(|q| q.id != p.id && q.name != p.name), "{} twice", p.id);
             for (k, (key, _, _)) in FIELDS.iter().enumerate() {
-                assert_eq!(field(key)[i], p.colors.get(k), "{} {key}", p.id);
+                assert!(is_color_value(k, p.colors.get(k)), "{} {key}", p.id);
             }
         }
+        assert!(PRESETS.iter().any(|p| p.id == FALLBACK));
     }
 
     #[test]

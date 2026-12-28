@@ -4,6 +4,8 @@
 //   node scripts/version.mjs            # print what each place says
 //   node scripts/version.mjs 0.5.4      # set all of them (npm run bump -- 0.5.4)
 //
+// The packages take theirs from package.json (iced/packaging/package.sh).
+//
 // A bump used to be four files edited by hand and a follow-up commit for the
 // README, and `package-lock.json` was never one of the four: it sat at 0.5.0
 // for three releases. `scripts/check.mjs` imports `versions()` and fails when
@@ -26,17 +28,12 @@ const PLACES = [
       new RegExp(`("packages": \\{\\s*"": \\{\\s*"name": "excalidraw-desktop",\\s*"version": ")${VERSION}`),
     ],
   ],
-  ["src-tauri/tauri.conf.json", [new RegExp(`("productName": "Excalidraw Desktop",\\s*"version": ")${VERSION}`)]],
-  ["src-tauri/Cargo.toml", [new RegExp(`(\\[package\\]\\nname = "excalidraw-desktop"\\nversion = ")${VERSION}`)]],
-  ["src-tauri/Cargo.lock", [new RegExp(`(name = "excalidraw-desktop"\\nversion = ")${VERSION}`)]],
   [
     "README.md",
     [
       new RegExp(`(The commands name version )${VERSION}`, "g"),
-      new RegExp(`(Excalidraw Desktop-)${VERSION}(?=-1\\.x86_64)`, "g"),
-      new RegExp(`(Excalidraw Desktop_)${VERSION}(?=_amd64\\.deb)`, "g"),
-      new RegExp(`(excalidraw-desktop-iced-)${VERSION}(?=-1\\.x86_64)`, "g"),
-      new RegExp(`(excalidraw-desktop-iced_)${VERSION}(?=_amd64\\.deb)`, "g"),
+      new RegExp(`(excalidraw-desktop-)${VERSION}(?=-1\\.x86_64)`, "g"),
+      new RegExp(`(excalidraw-desktop_)${VERSION}(?=_amd64\\.deb)`, "g"),
     ],
   ],
 ];

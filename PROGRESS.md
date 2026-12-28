@@ -5,11 +5,13 @@ Last updated: 2026-12-28
 ## The Iced app (`iced/`, started 2026-11-11)
 
 A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`.
-**On `main` since 2026-12-28** (PR #11, from the branch `iced-port`), beside
-the Tauri app. It is packaged with each version, but Tauri stays the
-main app for now. **Decided 2026-12-28 (Rafa): the Iced app is to replace it**,
-after phase 13 (the rest of the tools, done) and phase 14 (the switch, next), both in the plan. Work on it now starts from
-`main`, like everything else.
+**On `main` since 2026-12-28** (PR #11, from the branch `iced-port`). **Decided
+2026-12-28 (Rafa): it replaces the Tauri app.** Phase 14, the switch, is on the
+branch `iced-phase-14`: from 0.6.0 the package `excalidraw-desktop` is the Iced
+app. `src/`, `src-tauri/` and the frontend's build files are deleted (Rafa's
+decision, 2026-12-28); they are at the tag `v0.5.7`, and the sections below about
+them are history. npm is left for the fonts, the scripts, the test references
+and the WebKitGTK benchmark page.
 Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
 `settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
 on; `src-tauri/src` keeps only thin `#[tauri::command]` wrappers.
@@ -57,6 +59,14 @@ the 0.5.5 Iced package has. What still differs is at the end of the plan.
 `iced-phase-13`): text wrapped by its side, cropping, snapping (Alt+S), search
 (Ctrl+F), elbow arrow segments and ends, copy as SVG. Compared with the Tauri
 app gesture by gesture; results at the end of the plan.
+**Phase 14 (replacing the Tauri app) is done** (2026-12-28, branch
+`iced-phase-14`): the first start copies the Tauri app's settings, themes,
+library, recent files and open drawings (`core/src/import.rs`, once, marked by
+`imported.json`; the old directory is only read); the package, binary, launcher
+entry and MIME file are `excalidraw-desktop`'s; README and CI are the Iced
+app's. The config directory stays `~/.config/excalidraw-desktop-iced`. A
+version of 0.6.0 or later is needed for the package to upgrade the Tauri one:
+`VERSION=0.6.0~rc1 iced/packaging/package.sh` makes one to try.
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
 fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the
@@ -70,6 +80,8 @@ checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
 (held below 0.18, which needs Rust 1.92).
 
 ## Decisions already made (do not re-litigate)
+
+Those about Tauri, WebKitGTK and its packages are the old app's.
 
 - **Tauri v2, not Electron.** Chosen after empirically testing Excalidraw 0.18.1
   inside WebKitGTK 2.52.5 (the engine Tauri embeds). See "Engine findings".
@@ -365,6 +377,10 @@ starts, writes a `meta.json` in the new shape with one tab, and its snapshot
 carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
+
+**0.6.0 (2026-12-28) is the first release with the Iced app alone.** It carries
+phase 14: the import from the Tauri app, the package name, and the Tauri code
+deleted. Tagged `v0.6.0`.
 
 **0.5.7 (2026-12-28) is a release for the Iced app.** It carries phase 13:
 text wrapping, cropping, snapping, search, elbow arrow segments and copy as
@@ -727,19 +743,14 @@ verification needs a human looking at the titlebar.
 ## Useful commands
 
 ```bash
-npm start                      # tauri dev
-npx tsc --noEmit               # typecheck
-npm run check                  # the gate: pure modules, versions, bundled libraries
-npm run lint                   # the React hooks rules, nothing else
-npm run bump -- 0.5.4          # every place the version is written, at once
-cargo test --lib --manifest-path src-tauri/Cargo.toml
-cargo test --manifest-path iced/Cargo.toml   # the shared core crate: config, session, atomic writes
-cargo build --manifest-path src-tauri/Cargo.toml
-npm run bundle                 # RPM and deb
-iced/packaging/package.sh      # the Iced build's RPM and deb (podman; --host to skip the container)
+npm run check                  # the gate: versions, bundled libraries, pure modules
+npm run bump -- 0.6.0          # every place the version is written, at once
+cargo test --manifest-path iced/Cargo.toml
+cargo clippy --manifest-path iced/Cargo.toml --all-targets -- -D warnings
+iced/packaging/package.sh      # RPM and deb (podman; --host to skip the container)
 
 # inspecting the package without installing it
-R="$(ls -t src-tauri/target/release/bundle/rpm/*.rpm | head -1)"
+R="$(ls -t iced/target/packages/*.rpm | head -1)"
 rpm -qip "$R"; rpm -qlp "$R"; rpm -qp --scripts "$R"
 rpm2cpio "$R" | (cd /tmp && cpio -idm)   # then read /tmp/usr/share/applications/*.desktop
 ```

@@ -299,7 +299,7 @@ Kept or added:
 | – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 agreed (end of this file) |
 | 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
 | 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
-| 14 | Replacing the Tauri app | Agreed 2026-12-28, after 13 |
+| 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1230,3 +1230,63 @@ Still missing, to add if missed: view and zen modes, the eyedropper, the frame
 actions, selecting several library items, Alt+arrow in flowcharts, resetting
 the canvas and its background colour. The benchmarks were not run again; they
 are part of phase 14.
+
+### Phase 14 result, 2026-12-28: replacing the Tauri app
+
+**The import** (`core/src/import.rs`). On the first start with
+`~/.config/excalidraw-desktop` there, its contents are copied into this app's
+own directory, which stays `~/.config/excalidraw-desktop-iced`:
+
+- Copied rather than shared: the old directory is only read, so it is a
+  backup, and the Tauri app still finds its own state.
+- Settings, export choices and themes are copied where this app has none.
+  Library shapes are added after its own, by id and by contents. The recent
+  lists are merged by date. Open drawings become tabs after its own.
+- A file open in both apps gets one tab. If the Tauri app had unsaved changes
+  to it, those come over as an untitled drawing, so neither version is lost.
+- Unsaved work after a crash of either app is asked about, as always.
+- Once only, marked by `imported.json`, so what is thrown away stays away. It
+  waits while the Tauri app is running (its instance lock).
+- What came over is said on the drawing; what could not, in a dialog.
+
+**The package** is `excalidraw-desktop`, from 0.6.0: an ordinary upgrade of the
+Tauri package of that name, and it replaces `excalidraw-desktop-iced`. The
+binary, the launcher entry (`excalidraw-desktop.desktop`; the Tauri app's was
+`Excalidraw Desktop.desktop`, so a pin of that one has to be made again), the
+icons, the MIME file and the window's name and app id go with it.
+
+**The README** describes this app only, and a test keeps its shortcut tables
+equal to the app's list. **CI** checks, tests and packages this app only.
+`src/`, `src-tauri/` and the frontend's build files are deleted (Rafa, the same
+day); the tag `v0.5.7` has them.
+
+Checked:
+
+- Six tests of the import, among them that the old directory is unchanged
+  byte for byte, both apps' state merged, a broken file, and the lock.
+- The app driven in the headless mutter on copies of a real pair of config
+  directories: from the Tauri app's alone, and with both. The drawings,
+  settings and library came over, and the old directory was unchanged.
+- The packages in containers: Fedora 45 and Ubuntu 26.04 upgraded from both
+  older packages, Debian 12 from the Iced one, Ubuntu 22.04 installed fresh.
+  Afterwards only the new package and its files were there.
+- Not tried: the upgrade on the desktop itself.
+
+#### Benchmarks
+
+Both release builds, run as for the second parity review: the same headless
+mutter, 1920×1080 at 180 Hz, eight seconds per animation, one run.
+
+| Scene | Metric | Iced | Tauri / Excalidraw in WebKitGTK | |
+|---|---|---|---|---|
+| 10k | pan, mean / p95 | 6.7 / 11.1 ms (149 fps) | 55.5 / 62 ms (18 fps) | 8.3× |
+| 10k | zoom, mean / p95 | 15.3 / 23.6 ms (65 fps) | 32.5 / 112 ms (31 fps) | 2.1× |
+| 2k | pan / zoom | 179 / 133 fps | 59 / 43 fps | |
+| small | pan / zoom | 180 / 177 fps | 60 / 60 fps | |
+| 10k / 2k / small | CPU per frame | 6.2 / 2.2 / 0.6 ms | 47.9 / 19.7 / 3.3 ms | 6–9× |
+| 10k / 2k / small | memory (PSS) | 242 / 86 / 54 MB | 649 / 394 / 266 MB | 37 / 22 / 20% |
+| 10k / 2k / small | start to drawing | 286 / 90 / 54 ms | 538 / 368 / 449 ms (without the Tauri shell) | 1.9–8× |
+| | package (rpm) | 36.3 MB | 17.7 MB, plus WebKitGTK and GTK 3 | |
+
+Phases 12 and 13 cost no speed. All four of the gate's measures still pass,
+zooming at 10k by little, as before.

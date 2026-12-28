@@ -4,8 +4,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// The directory's name under the config base. Set once, before anything
-/// reads or writes, by an app that must not share the default: the Iced
-/// build, until it replaces the Tauri one, keeps out of the real session.
+/// reads or writes. The default is the Tauri app's, which `import` reads.
 static APP_DIR: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 /// Names this app's config directory. Only the first call counts; returns
@@ -22,6 +21,11 @@ pub fn config_dir() -> PathBuf {
         std::env::var_os("HOME"),
     )
     .join(APP_DIR.get().copied().unwrap_or("excalidraw-desktop"))
+}
+
+/// Another app's config directory, beside this one's.
+pub fn sibling_dir(name: &str) -> PathBuf {
+    config_dir().with_file_name(name)
 }
 
 /// The config base, always absolute: with `HOME` unset, empty or relative
@@ -99,6 +103,25 @@ fn config_base(xdg: Option<OsString>, home: Option<OsString>) -> Option<PathBuf>
 /// holds the lock.
 pub fn instance_lock() -> Result<Option<std::fs::File>, String> {
     instance_lock_at(&config_dir())
+}
+
+/// Holds the instance lock of the app whose directory `dir` is, without
+/// creating anything there. `Err` when that app is running; `Ok(None)` when
+/// it never made a lock, or locking is not possible here.
+pub(crate) fn lock_existing(dir: &Path) -> Result<Option<std::fs::File>, ()> {
+    use std::os::fd::AsRawFd;
+    let Ok(file) = std::fs::File::open(dir.join("instance.lock")) else {
+        return Ok(None);
+    };
+    // SAFETY: `flock` on a descriptor this function owns and keeps open; it
+    // touches no memory.
+    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+        return Ok(Some(file));
+    }
+    match std::io::Error::last_os_error().raw_os_error() {
+        Some(libc::EWOULDBLOCK) => Err(()),
+        _ => Ok(None),
+    }
 }
 
 fn instance_lock_at(dir: &Path) -> Result<Option<std::fs::File>, String> {

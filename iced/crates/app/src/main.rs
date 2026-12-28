@@ -1,15 +1,16 @@
 //! Excalidraw Desktop on Iced (docs/iced-port/PLAN.md).
 //!
-//!   excalidraw-iced [drawing.excalidraw…]
+//!   excalidraw-desktop [drawing.excalidraw…]
 //!
 //! Tabs (Ctrl+N, Ctrl+W, Ctrl+Tab, Ctrl+1…9), files (Ctrl+O, Ctrl+S,
 //! Ctrl+Shift+S, the File menu with recent drawings), autosave and crash
 //! recovery, and one running copy: a second launch hands its drawings over.
 //! Draw with the tool bar or Excalidraw's keys; Ctrl+Q quits. Themes: the
-//! Theme menu, and the theme editor (Ctrl+,), as the Tauri app has them.
+//! Theme menu, and the theme editor (Ctrl+,).
 //!
-//! Until it replaces the Tauri app, this build keeps its state apart, in
-//! `~/.config/excalidraw-desktop-iced`, so it cannot touch the real session.
+//! State is in `~/.config/excalidraw-desktop-iced`. The first start copies
+//! there what the Tauri app, which this one replaces, kept in
+//! `~/.config/excalidraw-desktop`; that directory is only ever read.
 //!
 //! Development modes, which leave all of that alone and work on one drawing:
 //! `--bench SECONDS` pans, then zooms, and prints timings (the phase 1 gate).
@@ -60,6 +61,7 @@ include!(concat!(env!("OUT_DIR"), "/fonts.rs"));
 use chrome::{Answer, Menu, TAB_BAR};
 use doc::{fit, Document};
 use editor::Tool;
+use excalidraw_desktop_core::import;
 use excalidraw_desktop_core::recent::{self, RecentEntry};
 use excalidraw_desktop_core::scope::Allowed;
 use excalidraw_desktop_core::session::Session;
@@ -75,11 +77,14 @@ use view::{Input, SceneView, Timings, View};
 
 const WINDOW: Size = Size::new(1280.0, 800.0);
 
-/// This build's config directory, apart from the Tauri app's.
+/// This app's config directory, apart from the Tauri app's, whose contents
+/// are copied here on the first start (core's `import`).
 const APP_DIR: &str = "excalidraw-desktop-iced";
+/// The config directory of the Tauri app, which this one replaces.
+const TAURI_DIR: &str = "excalidraw-desktop";
 /// The Wayland app id and X11 class: the installed `.desktop` file's name,
 /// which is how the desktop finds the window's icon and name.
-const APP_ID: &str = "excalidraw-desktop-iced";
+const APP_ID: &str = "excalidraw-desktop";
 
 #[derive(Clone, Debug, Default)]
 struct Args {
@@ -96,6 +101,8 @@ struct Args {
     system_dark: bool,
     /// The window as the last run left it, which this one opens with.
     saved_window: Option<window_state::WindowState>,
+    /// What came over from the Tauri app, on the first start.
+    imported: Option<import::Outcome>,
     /// `--export OUT`: export the drawing and exit, no window.
     export: Option<String>,
 }
@@ -115,7 +122,7 @@ fn args() -> Args {
     let mut it = std::env::args_os().skip(1);
     while let Some(a) = it.next() {
         let Some(a) = a.to_str().map(str::to_owned) else {
-            eprintln!("excalidraw-iced: not opening {}: the name is not valid UTF-8", Path::new(&a).display());
+            eprintln!("excalidraw-desktop: not opening {}: the name is not valid UTF-8", Path::new(&a).display());
             continue;
         };
         let mut value = || it.next().and_then(|v| v.into_string().ok());
@@ -404,6 +411,9 @@ impl App {
             if let Some(p) = problem {
                 app.report_error(p);
             }
+            if let Some(outcome) = &args.imported {
+                app.tell_imported(outcome);
+            }
         }
         let synced = app.sync();
         // The first snapshot, which marks the run open.
@@ -488,6 +498,38 @@ impl App {
             }
         }
         self.recent = recent::list(&self.allowed);
+    }
+
+    /// Says what the first start brought over from the Tauri app.
+    fn tell_imported(&mut self, outcome: &import::Outcome) {
+        let report = match outcome {
+            import::Outcome::Nothing => return,
+            import::Outcome::Busy => {
+                self.status = Some("The old Excalidraw Desktop is open. Its drawings and settings are brought over the next time this one starts without it.".into());
+                return;
+            }
+            import::Outcome::Done(report) => report,
+        };
+        let count = |n: usize, one: &str| (n > 0).then(|| if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") });
+        let parts: Vec<String> = [
+            report.settings.then(|| "settings".to_owned()),
+            count(report.themes, "theme"),
+            count(report.shapes, "library shape"),
+            count(report.drawings, "open drawing"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if !parts.is_empty() {
+            self.status = Some(format!("Brought over from the old Excalidraw Desktop: {}", parts.join(", ")));
+        }
+        if !report.problems.is_empty() {
+            self.report_error(format!(
+                "Not everything could be brought over from the old Excalidraw Desktop. What is missing is still in {}.\n\n{}",
+                excalidraw_desktop_core::store::sibling_dir(TAURI_DIR).display(),
+                report.problems.join("\n")
+            ));
+        }
     }
 
     /// Once the session is settled: the command line's drawings, a blank tab
@@ -1492,7 +1534,7 @@ impl App {
 
     fn title(&self) -> String {
         let tab = self.tab();
-        format!("{}{} — Excalidraw (Iced)", if tab.dirty() { "• " } else { "" }, tab.title())
+        format!("{}{} — Excalidraw Desktop", if tab.dirty() { "• " } else { "" }, tab.title())
     }
 }
 
@@ -1519,7 +1561,7 @@ fn main() -> iced::Result {
     let mut args = args();
     if let Some(out) = &args.export {
         if let Err(e) = exporting::export_cli(out, args.paths.first().map(PathBuf::as_path), args.theme.as_deref()) {
-            eprintln!("excalidraw-iced: {e}");
+            eprintln!("excalidraw-desktop: {e}");
             std::process::exit(1);
         }
         return Ok(());
@@ -1535,7 +1577,7 @@ fn main() -> iced::Result {
             Ok(instance::Claim::First(lock)) => _lock = lock,
             Ok(instance::Claim::HandedOver) => return Ok(()),
             Err(why) => {
-                eprintln!("excalidraw-iced: {why}");
+                eprintln!("excalidraw-desktop: {why}");
                 std::process::exit(1);
             }
         }
@@ -1544,6 +1586,7 @@ fn main() -> iced::Result {
         args.system_dark = mundy::Preferences::once_blocking(mundy::Interest::ColorScheme, Duration::from_millis(300))
             .is_some_and(|p| p.color_scheme == mundy::ColorScheme::Dark);
         args.saved_window = window_state::load();
+        args.imported = Some(import::once(TAURI_DIR));
         // What a run that died mid-write left behind; nothing writes yet.
         for dir in ["", "session", "themes"] {
             files::sweep_temp_files(&store::config_dir().join(dir));
@@ -1559,7 +1602,7 @@ fn main() -> iced::Result {
             size: window_state.map_or(WINDOW, |w| w.size),
             maximized: window_state.is_some_and(|w| w.maximized),
             // X11 shows this; Wayland takes the icon from the .desktop file.
-            icon: window::icon::from_file_data(include_bytes!("../../../../src-tauri/icons/128x128.png"), None).ok(),
+            icon: window::icon::from_file_data(include_bytes!("../../../../resources/icons/128x128.png"), None).ok(),
             platform_specific: window::settings::PlatformSpecific { application_id: APP_ID.into(), ..Default::default() },
             ..window::Settings::default()
         })

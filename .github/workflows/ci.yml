@@ -1,5 +1,7 @@
-# The gate every change in this repo is already held to by hand:
-#   npm run check && npm run lint && npx tsc --noEmit && npx vite build && cargo test
+# The gate every change in this repo is held to:
+#   npm run check
+#   cargo test && cargo clippy --all-targets -- -D warnings   (in iced/)
+#   iced/packaging/package.sh
 # See PROGRESS.md for the state of the project and docs/reviews/ for why each
 # check exists.
 name: CI
@@ -18,68 +20,31 @@ permissions:
   contents: read
 
 jobs:
-  frontend:
+  # The versions and the bundled libraries. Seconds long; no build.
+  check:
     runs-on: ubuntu-latest
-    # The floor `engines` promises, and the version releases are built with.
-    strategy:
-      matrix:
-        node: ["20.19", "22"]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 22
           cache: npm
       - run: npm ci
-      # The theme engine, the tab model and the CSP guard. No DOM, no
-      # Excalidraw, no Tauri — esbuild bundles the pure modules and asserts
-      # over them.
       - run: npm run check
-      # Only the React hooks rules; see eslint.config.js.
-      - run: npm run lint
-      # `build` is `assets && tsc --noEmit && vite build`: the font copy has
-      # to happen first or Excalidraw resolves its fonts from a CDN.
-      - run: npm run build
-      # `npm audit` is not here: it fails on advisories published since the
-      # last push, which says nothing about the push. It has a workflow of its
-      # own, audit.yml.
 
   rust:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      # webkit2gtk for Tauri itself; gtk and rsvg because this app talks to
-      # GTK directly (the menu bar stylesheet, the clipboard, the portal).
-      - name: Install the system libraries Tauri builds against
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            patchelf
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
           toolchain: stable
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: |
-            src-tauri
-            iced
-      # The Tauri app and the `core` crate it shares with the Iced one. The
-      # rest of iced/ has never been through rustfmt.
-      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+          workspaces: iced
+      # Only `core` has been through rustfmt.
       - run: cargo fmt --manifest-path iced/Cargo.toml -p excalidraw-desktop-core --check
-      # `tauri build` needs dist/ to exist; the tests do not, and this job
-      # deliberately stays independent of the frontend one.
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
-      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-      # The shared `core` crate (config, session, atomic writes). Its tests run
-      # here, not in src-tauri's, which only builds it as a dependency.
       - run: cargo test --manifest-path iced/Cargo.toml
       - run: cargo clippy --manifest-path iced/Cargo.toml --all-targets -- -D warnings
 
@@ -102,45 +67,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Install the system libraries Tauri builds against
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
           toolchain: "1.88"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: src-tauri
+          workspaces: iced
           key: msrv
-      - run: cargo check --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo check --manifest-path iced/Cargo.toml --locked
 
-  # The packages themselves. Nothing above builds them, so a broken desktop
-  # template, file map or icon path used to be found only by hand, at release.
+  # The packages themselves. Nothing above builds them, so a broken launcher
+  # entry, file list or icon path would be found only by hand, at release.
   package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Install the system libraries Tauri builds against, and the tools that read a package
+      - name: Install the tools that write and read a package
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            patchelf \
-            rpm \
-            desktop-file-utils
+          sudo apt-get install -y rpm desktop-file-utils
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -150,31 +95,36 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: src-tauri
-          # A release build with LTO; nothing in common with the test job's.
+          workspaces: iced
+          # A release build; nothing in common with the test job's.
           key: package
+      # The fonts come from Excalidraw's npm package.
       - run: npm ci
-      - run: npm run bundle
-      - name: The RPM asks for the shared libraries, by soname
+      # --host: the container only lowers the glibc it asks for.
+      - run: iced/packaging/package.sh --host
+      - name: The RPM asks for what it needs, and replaces the older package
         run: |
-          rpm -qp --requires src-tauri/target/release/bundle/rpm/*.rpm | tee requires.txt
-          grep -qF 'libwebkit2gtk-4.1.so.0()(64bit)' requires.txt
-          grep -qF 'libgtk-3.so.0()(64bit)' requires.txt
+          rpm -qp --requires iced/target/packages/*.rpm | tee requires.txt
+          grep -qF 'libxkbcommon.so.0()(64bit)' requires.txt
           grep -qF 'libc.so.6(GLIBC_' requires.txt
-      - name: The deb asks for them by package, and its scripts can be run
+          ! grep -qiE 'webkit|gtk' requires.txt
+          rpm -qp --obsoletes iced/target/packages/*.rpm | grep -qF 'excalidraw-desktop-iced <'
+      - name: The deb does too, and its scripts can be run
         run: |
-          deb="$(ls src-tauri/target/release/bundle/deb/*.deb)"
+          deb="$(ls iced/target/packages/*.deb)"
           dpkg-deb -f "$deb" Depends | tee depends.txt
-          grep -qF 'libwebkit2gtk-4.1-0' depends.txt
-          grep -qF 'libgtk-3-0' depends.txt
+          grep -qF 'libxkbcommon0' depends.txt
           grep -qF 'libc6 (>=' depends.txt
+          dpkg-deb -f "$deb" Replaces | grep -qF 'excalidraw-desktop-iced'
           dpkg-deb -e "$deb" control
           head -1 control/postinst | grep -qxF '#!/bin/sh'
           head -1 control/postrm | grep -qxF '#!/bin/sh'
-      - name: The desktop entry is valid and opens files
+      - name: The launcher entry is valid, opens files, and names what is installed
         run: |
-          entry="$(find src-tauri/target/release/bundle/deb -name '*.desktop' | head -1)"
-          test -n "$entry"
+          stage=iced/target/packages/stage/usr
+          entry="$stage/share/applications/excalidraw-desktop.desktop"
           desktop-file-validate "$entry"
-          grep -q '^Exec=.*%F' "$entry"
+          grep -qxF 'Exec=excalidraw-desktop %F' "$entry"
           grep -q '^MimeType=.*application/vnd.excalidraw+json' "$entry"
+          test -x "$stage/bin/excalidraw-desktop"
+          test -f "$stage/share/icons/hicolor/scalable/apps/excalidraw-desktop.svg"

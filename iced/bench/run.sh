@@ -12,9 +12,9 @@ seconds=${1:-10}
 scenes=${*:-small 2k 10k}
 for s in $scenes; do
   drawing=target/bench/$s.excalidraw
-  bounds=$(./target/release/excalidraw-iced --screenshot /dev/null "$drawing" 2>&1 | awk '/^bounds/{print $2, $3, $4, $5}')
+  bounds=$(./target/release/excalidraw-desktop --screenshot /dev/null "$drawing" 2>&1 | awk '/^bounds/{print $2, $3, $4, $5}')
   echo "=== $s: iced"
-  ./target/release/excalidraw-iced --bench "$seconds" "$drawing" 2>&1 | grep -E "interval|CPU|first frame|load\+prepare"
+  ./target/release/excalidraw-desktop --bench "$seconds" "$drawing" 2>&1 | grep -E "interval|CPU|first frame|load\+prepare"
   echo "=== $s: Excalidraw in WebKitGTK"
   # shellcheck disable=SC2086
   python3 bench/webkit.py bench "$drawing" "$seconds" $bounds 2>&1 | grep -E "interval|CPU|loaded|canvas"
