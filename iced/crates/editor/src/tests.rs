@@ -1560,3 +1560,73 @@ fn cropping_a_flipped_image_and_keeping_its_shape() {
     assert!(ed.key(Key::Escape, NONE) && ed.cropping().is_none());
     assert_eq!(ed.selection.len(), 1, "still selected");
 }
+
+/// Three rectangles in a row, 100 wide, the last a little out of place.
+fn snapping_row() -> Editor {
+    let mut ed = empty();
+    for (x, y) in [(0.0, 0.0), (150.0, 0.0), (400.0, 300.0)] {
+        ed.tool = Tool::Rectangle;
+        drag(&mut ed, [x, y], [x + 100.0, y + 100.0], NONE);
+    }
+    ed.snapping = true;
+    ed
+}
+
+fn drag_with(ed: &mut Editor, a: Point, b: Point, m: Modifiers) -> Vec<SnapLine> {
+    ed.pointer_down(a, m);
+    ed.pointer_move(b, m);
+    let lines = ed.snap_lines.clone();
+    ed.pointer_up(b, m);
+    assert!(ed.snap_lines.is_empty());
+    lines
+}
+
+#[test]
+fn a_dragged_shape_lines_up_with_the_others() {
+    let mut ed = snapping_row();
+    // Its left side 5 short of the second one's: they meet, with a line
+    // through both sides' corners.
+    let lines = drag_with(&mut ed, [400.0, 350.0], [145.0, 350.0], NONE);
+    let last = ed.scene.elements[2].clone();
+    assert_eq!((last.x, last.y), (150.0, 300.0));
+    assert!(lines.contains(&SnapLine::Points(vec![[150.0, 0.0], [150.0, 100.0], [150.0, 300.0], [150.0, 400.0]])), "{lines:?}");
+    // Ctrl leaves the lines; a click moves nothing.
+    drag_with(&mut ed, [150.0, 350.0], [153.0, 350.0], Modifiers { ctrl: true, ..NONE });
+    assert_eq!(ed.scene.elements[2].x, 153.0);
+    drag_with(&mut ed, [153.0, 350.0], [153.0, 350.0], NONE);
+    assert_eq!(ed.scene.elements[2].x, 153.0);
+    // Off, nothing snaps, and Ctrl snaps instead.
+    ed.snapping = false;
+    drag_with(&mut ed, [153.0, 350.0], [154.0, 350.0], NONE);
+    assert_eq!(ed.scene.elements[2].x, 154.0);
+    drag_with(&mut ed, [154.0, 350.0], [155.0, 350.0], Modifiers { ctrl: true, ..NONE });
+    assert_eq!(ed.scene.elements[2].x, 150.0);
+}
+
+#[test]
+fn a_dragged_shape_keeps_the_distance_between_the_others() {
+    let mut ed = snapping_row();
+    // 50 between the first two: 50 after the second is 300.
+    let lines = drag_with(&mut ed, [400.0, 350.0], [303.0, 83.0], NONE);
+    let last = ed.scene.elements[2].clone();
+    assert_eq!((last.x, last.y), (300.0, 33.0));
+    let gap = |from: f64, to: f64| SnapLine::Gap { from: [from, 66.5], to: [to, 66.5], horizontal: true };
+    assert_eq!(lines, vec![gap(100.0, 150.0), gap(250.0, 300.0)]);
+}
+
+#[test]
+fn resizing_and_drawing_snap() {
+    let mut ed = snapping_row();
+    ed.selection = vec![ed.scene.elements[2].id.clone()];
+    // The left side, out to the second one's right side at 250.
+    drag_with(&mut ed, [396.0, 350.0], [250.0, 350.0], NONE);
+    let last = ed.scene.elements[2].clone();
+    assert_eq!((last.x, last.width), (250.0, 250.0));
+    // A new shape starts and ends on the lines of the others.
+    ed.tool = Tool::Ellipse;
+    ed.pointer_move([3.0, 200.0], NONE);
+    assert!(!ed.snap_lines.is_empty());
+    drag_with(&mut ed, [3.0, 200.0], [97.0, 250.0], NONE);
+    let new = ed.scene.elements[3].clone();
+    assert_eq!((new.x, new.width), (0.0, 100.0));
+}

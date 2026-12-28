@@ -181,7 +181,14 @@ impl Editor {
 
     pub(crate) fn crop_move(&mut self, e: &Element, handle: Option<Handle>, start: Point, p: Point, m: Modifiers) {
         let Some(natural) = self.crop.as_ref().map(|c| c.natural) else { return };
-        let p = if handle.is_some() { self.snap(p, m) } else { p };
+        let mut p = p;
+        if let Some(handle) = handle.filter(|_| p != start) {
+            p = self.snap(p, m);
+            if e.angle.abs() <= 0.01 {
+                let off = self.snap_sides(geometry::bounds(e), handle, [p[0] - start[0], p[1] - start[1]], m);
+                p = [p[0] + off[0], p[1] + off[1]];
+            }
+        }
         let d = geometry::rotate([p[0] - start[0], p[1] - start[1]], [0.0, 0.0], -e.angle);
         let updates = match handle {
             Some(handle) => cropped(e, natural, handle, d, m.shift),
@@ -196,6 +203,9 @@ impl Editor {
             self.change(&e.id, updates);
             let moving = std::collections::HashSet::from([e.id.clone()]);
             self.update_bound_arrows(&e.id, &moving);
+        }
+        if handle.is_some() && e.angle.abs() <= 0.01 {
+            self.show_box_snaps(m);
         }
     }
 }

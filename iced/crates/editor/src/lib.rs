@@ -23,6 +23,7 @@ mod insert;
 mod links;
 mod multipoint;
 mod props;
+mod snap;
 pub mod text;
 mod text_box;
 mod transform;
@@ -39,6 +40,7 @@ use std::collections::HashSet;
 pub use arrange::{Align, Axis};
 pub use insert::ImageFile;
 pub use links::{link_handle, normalize_link, LINK_SIZE};
+pub use snap::SnapLine;
 pub use props::{ArrowType, Field, Panel, Prop, FONT_SIZES};
 pub use text::Measure;
 pub use text_box::auto_resize;
@@ -122,9 +124,8 @@ enum Gesture {
     Drag {
         start: Point,
         origins: Vec<(String, f64, f64)>,
-        /// The selection's top left when it was picked up: what the grid
-        /// snaps.
-        corner: Point,
+        /// The selection as it was picked up: what snaps.
+        moving: snap::Moving,
         /// Alt was held: a copy is what is being dragged.
         copied: bool,
     },
@@ -140,6 +141,8 @@ enum Gesture {
     Create {
         id: String,
         origin: Point,
+        /// How far from the pointer it was started, to be on a shape's line.
+        offset: Point,
     },
     /// A line or arrow drawn a click at a time: open between clicks.
     /// `committed` points are down, and the next follows the pointer.
@@ -190,6 +193,13 @@ pub struct Editor {
     /// Scene units per screen pixel's worth of zoom: thresholds and handle
     /// sizes are fixed on screen.
     pub zoom: f64,
+    /// Shapes snap to each other (`objectsSnapModeEnabled`).
+    pub snapping: bool,
+    /// The part of the scene on screen, the only part snapped to.
+    pub shown: Option<Bounds>,
+    /// What the gesture under way is snapped to, for the overlay.
+    pub snap_lines: Vec<SnapLine>,
+    guides: Option<std::rc::Rc<snap::Guides>>,
     history: History,
     gesture: Option<Gesture>,
     changes: Changes,
@@ -213,9 +223,9 @@ pub struct Editor {
     pub erasing: HashSet<String>,
     /// Ctrl+Alt+C's element, and its label: what Ctrl+Alt+V pastes.
     copied_styles: Option<(Element, Option<Element>)>,
-    /// The group whose elements are being picked one by one.
     /// The image being cropped.
     crop: Option<crop::Cropping>,
+    /// The group whose elements are being picked one by one.
     editing_group: Option<String>,
     measure: Box<dyn Measure>,
 }
@@ -257,6 +267,10 @@ impl Editor {
             style: Style::default(),
             tool_locked: false,
             zoom: 1.0,
+            snapping: false,
+            shown: None,
+            snap_lines: Vec::new(),
+            guides: None,
             history: History::default(),
             gesture: None,
             changes: Changes::default(),
@@ -342,6 +356,7 @@ impl Editor {
 
     fn begin(&mut self) {
         self.finish_open();
+        self.guides = None;
         self.history.begin(&self.scene);
     }
 
@@ -583,7 +598,9 @@ impl Editor {
             return;
         }
         if let Some(kind) = self.tool.element_type() {
-            let p = if kind == "freedraw" { p } else { self.snap(p, m) };
+            let pressed = if kind == "freedraw" { p } else { self.snap(p, m) };
+            let (off, _) = self.snap_pointer(p, m);
+            let p = [0, 1].map(|i| if off[i] == 0.0 { pressed[i] } else { p[i] + off[i] });
             self.begin();
             let mut raw = new_element(kind, p[0], p[1], &self.style);
             if kind == "frame" {
@@ -596,7 +613,7 @@ impl Editor {
             }
             if let Some(id) = self.add(self.scene.elements.len(), raw) {
                 self.selection = vec![id.clone()];
-                self.gesture = Some(Gesture::Create { id, origin: p });
+                self.gesture = Some(Gesture::Create { id, origin: p, offset: [p[0] - pressed[0], p[1] - pressed[1]] });
             }
             return;
         }
@@ -680,12 +697,13 @@ impl Editor {
             .filter(|e| !arrange::is_locked(e))
             .map(|e| (e.id.clone(), e.x, e.y))
             .collect();
-        let corner = self.selection_bounds().map_or(p, |b| [b[0], b[1]]);
+        let moving = snap::Moving::new(&self.selected(), p);
         self.begin();
-        self.gesture = Some(Gesture::Drag { start: p, origins, corner, copied: false });
+        self.gesture = Some(Gesture::Drag { start: p, origins, moving, copied: false });
     }
 
     pub fn pointer_move(&mut self, p: Point, m: Modifiers) {
+        self.snap_lines.clear();
         match self.gesture.take() {
             Some(Gesture::Erase { last }) => {
                 // The release repeats the last point: nothing new there.
@@ -718,23 +736,34 @@ impl Editor {
                 self.select(ids);
                 self.gesture = Some(Gesture::Marquee { start, base });
             }
-            Some(Gesture::Drag { start, mut origins, corner, mut copied }) => {
+            Some(Gesture::Drag { start, mut origins, moving: shape, mut copied }) => {
                 if m.alt && !copied && !self.is_click(start, p) {
                     origins = self.leave_copy(origins);
+                    self.guides = None;
                     copied = true;
                 }
                 let (mut dx, mut dy) = (p[0] - start[0], p[1] - start[1]);
+                let mut free = [true; 2];
                 if m.shift {
                     // Shift keeps the drag on one axis.
                     if dx.abs() > dy.abs() {
                         dy = 0.0;
+                        free[1] = false;
                     } else {
                         dx = 0.0;
+                        free[0] = false;
                     }
                 }
-                // The selection's top left lands on the grid.
-                let to = self.snap([corner[0] + dx, corner[1] + dy], m);
-                let (dx, dy) = (to[0] - corner[0], to[1] - corner[1]);
+                // Not moved, or back where it was: it stays, snapped or not.
+                if p != start {
+                    // It lines up with another shape, or else its top left
+                    // lands on the grid (`calculateOffset`).
+                    let off = self.snap_drag(&shape, [dx, dy], free, m);
+                    let to = self.snap([shape.bounds[0] + dx, shape.bounds[1] + dy], m);
+                    dx = if off[0] == 0.0 { to[0] - shape.bounds[0] } else { dx + off[0] };
+                    dy = if off[1] == 0.0 { to[1] - shape.bounds[1] } else { dy + off[1] };
+                    self.show_drag_snaps(&shape, [dx, dy], m);
+                }
                 for (id, x, y) in &origins {
                     self.change(id, vec![update_num("x", x + dx), update_num("y", y + dy)]);
                 }
@@ -743,10 +772,18 @@ impl Editor {
                     self.update_bound_arrows(id, &moving);
                 }
                 self.frame_hint = self.frame_at(p, &moving);
-                self.gesture = Some(Gesture::Drag { start, origins, corner, copied });
+                self.gesture = Some(Gesture::Drag { start, origins, moving: shape, copied });
             }
             Some(Gesture::Resize(r)) => {
-                let p = self.snap(p, m);
+                let snapped = (p != r.start).then(|| self.snap(p, m));
+                let p = match (snapped, r.snap_box()) {
+                    (None, _) => p,
+                    (Some(p), None) => p,
+                    (Some(p), Some(b)) => {
+                        let off = self.snap_sides(b, r.handle, [p[0] - r.start[0], p[1] - r.start[1]], m);
+                        [p[0] + off[0], p[1] + off[1]]
+                    }
+                };
                 let updates = match r.text_width(p) {
                     Some((e, width)) => vec![(e.id.clone(), self.wrapped_to(e, width, |w, h| r.text_place(e, w, h)))],
                     None => r.updates(p, m),
@@ -757,6 +794,9 @@ impl Editor {
                     // `handleBindTextResize`: the label is wrapped again.
                     self.sync_label(&id, true);
                     self.update_bound_arrows(&id, &moving);
+                }
+                if snapped.is_some() && r.snap_box().is_some() {
+                    self.show_box_snaps(m);
                 }
                 self.gesture = Some(Gesture::Resize(r));
             }
@@ -778,10 +818,19 @@ impl Editor {
                 self.move_point(&id, index, self.snap(p, m), m);
                 self.gesture = Some(Gesture::Point { id, index });
             }
-            Some(Gesture::Create { id, origin }) => {
-                let freehand = self.scene.by_id(&id).is_some_and(|e| e.kind == Kind::FreeDraw);
-                let q = if freehand { p } else { self.snap(p, m) };
+            Some(Gesture::Create { id, origin, offset }) => {
+                let kind = self.scene.by_id(&id).map(|e| e.kind);
+                let mut q = if kind == Some(Kind::FreeDraw) { p } else { self.snap(p, m) };
+                q = [q[0] + offset[0], q[1] + offset[1]];
+                let boxed = !matches!(kind, Some(Kind::FreeDraw | Kind::Line | Kind::Arrow)) && q != origin;
+                if boxed {
+                    let off = self.snap_corner(q, m);
+                    q = [q[0] + off[0], q[1] + off[1]];
+                }
                 self.create_to(&id, origin, q, m);
+                if boxed {
+                    self.show_box_snaps(m);
+                }
                 // What the arrow's end would bind to, shown while drawing.
                 self.binding_hint = self
                     .scene
@@ -794,14 +843,15 @@ impl Editor {
                             .map(|q| geometry::to_scene(e, *q))
                     })
                     .and_then(|q| self.bindable_at(q, &id));
-                self.gesture = Some(Gesture::Create { id, origin });
+                self.gesture = Some(Gesture::Create { id, origin, offset });
             }
             Some(Gesture::Points { id, origin, committed }) => {
                 self.points_move(&id, origin, committed, p, m);
                 self.gesture = Some(Gesture::Points { id, origin, committed });
             }
             Some(open @ Gesture::Flowchart { .. }) => self.gesture = Some(open),
-            None => {}
+            // Where a shape would start, before it is.
+            None => self.snap_lines = self.snap_pointer(p, m).1,
         }
     }
 
@@ -873,13 +923,14 @@ impl Editor {
 
     pub fn pointer_up(&mut self, p: Point, m: Modifiers) {
         self.pointer_move(p, m);
+        self.snap_lines.clear();
         self.marquee = None;
         self.binding_hint = None;
         self.frame_hint = None;
         match self.gesture.take() {
             // Neither ends with the button.
             Some(open @ (Gesture::Points { .. } | Gesture::Flowchart { .. })) => self.gesture = Some(open),
-            Some(Gesture::Create { id, origin })
+            Some(Gesture::Create { id, origin, .. })
                 if self.is_click(origin, p) && self.scene.by_id(&id).is_some_and(|e| matches!(e.kind, Kind::Line | Kind::Arrow)) =>
             {
                 // A click: the first point of a line drawn by clicks.
@@ -973,6 +1024,7 @@ impl Editor {
 
     /// Escape in the middle of a gesture: everything goes back.
     pub fn cancel_gesture(&mut self) {
+        self.snap_lines.clear();
         if matches!(self.gesture, Some(Gesture::Erase { .. })) {
             // Escape: nothing is erased.
             self.gesture = None;

@@ -90,7 +90,9 @@ impl Handles {
 }
 
 pub fn handles(selected: &[&Element], zoom: f64) -> Option<Handles> {
-    let pad = PADDING_PX / zoom;
+    // An image's handles are on its very edge.
+    let image = matches!(selected, [e] if e.kind == Kind::Image);
+    let pad = if image { 0.0 } else { PADDING_PX / zoom };
     let (local, frame): ([f64; 4], Box<dyn Fn(Point) -> Point>) = match selected {
         [] => return None,
         [e] => {
@@ -118,12 +120,7 @@ pub fn handles(selected: &[&Element], zoom: f64) -> Option<Handles> {
             (*h, frame([if sx < 0 { x0 } else { x1 }, if sy < 0 { y0 } else { y1 }]))
         })
         .collect();
-    let [l, t, r, b] = local;
-    let mut sides = match selected {
-        // An image is resized from its very edge.
-        [e] if e.kind == Kind::Image => Some([[l, t], [r, t], [r, b], [l, b]].map(&frame)),
-        _ => Some(corners),
-    };
+    let mut sides = Some(corners);
     // A two-point line is resized by its ends in Excalidraw, not a box; until
     // that editor exists (phase 3) it has no box handles, only rotation.
     if let [e] = selected {
@@ -156,7 +153,9 @@ fn sign(x: f64) -> f64 {
 
 pub(crate) struct Resize {
     originals: Vec<Element>,
-    handle: Handle,
+    pub handle: Handle,
+    /// Where the pointer took hold of it.
+    pub start: Point,
     /// The box being resized: the element's own (local) box for one, the
     /// scene box around several.
     frame: Bounds,
@@ -184,8 +183,17 @@ impl Resize {
         Self {
             originals,
             handle,
+            start: p,
             frame,
             grab,
+        }
+    }
+
+    /// The box whose sides snap to other shapes: none for a turned element.
+    pub fn snap_box(&self) -> Option<Bounds> {
+        match self.originals.as_slice() {
+            [e] if e.angle.abs() > 0.01 => None,
+            all => bounds_of(all.iter()),
         }
     }
 

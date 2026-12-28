@@ -214,6 +214,51 @@ impl<Message> SceneView<'_, Message> {
         }
     }
 
+    /// What the gesture under way is lined up with (`renderSnaps`).
+    fn snap_lines(&self, frame: &mut Frame<Renderer>) {
+        // `SNAP_COLOR_LIGHT`, `SNAP_COLOR_DARK`.
+        let dark = self.background.relative_luminance() < 0.5;
+        let color = if dark { Color::from_rgb8(0xff, 0, 0) } else { Color::from_rgb8(0xff, 0x6b, 0x6b) };
+        let line = Stroke::default().with_width(1.0).with_color(color);
+        let to = |p: [f64; 2]| self.view.to_screen(p);
+        let path = Path::new(|b| {
+            let mut draw = |from: Point, to: Point| {
+                b.move_to(from);
+                b.line_to(to);
+            };
+            for snap in &self.editor.snap_lines {
+                let crosses = match snap {
+                    editor::SnapLine::Points(points) => {
+                        if let (Some(first), Some(last)) = (points.first(), points.last()) {
+                            draw(to(*first), to(*last));
+                        }
+                        points.as_slice()
+                    }
+                    editor::SnapLine::Pointer(at, pointer) => {
+                        draw(to(*at), to(*pointer));
+                        std::slice::from_ref(at)
+                    }
+                    editor::SnapLine::Gap { from, to: end, horizontal } => {
+                        let (from, end) = (to(*from), to(*end));
+                        // Bars at both ends, and two short ones in the middle.
+                        let (across, along) = if *horizontal { (Vector::new(0.0, 8.0), Vector::new(2.0, 0.0)) } else { (Vector::new(8.0, 0.0), Vector::new(0.0, 2.0)) };
+                        let middle = from + (end - from) * 0.5;
+                        draw(from, end);
+                        for (at, half) in [(from, across), (end, across), (middle - along, across * 0.5), (middle + along, across * 0.5)] {
+                            draw(at - half, at + half);
+                        }
+                        &[]
+                    }
+                };
+                for p in crosses.iter().map(|p| to(*p)) {
+                    draw(p - Vector::new(2.0, 2.0), p + Vector::new(2.0, 2.0));
+                    draw(p - Vector::new(-2.0, 2.0), p + Vector::new(-2.0, 2.0));
+                }
+            }
+        });
+        frame.stroke(&path, line);
+    }
+
     /// Selection outlines, handles and the rubber band, in screen pixels.
     fn overlay(&self, frame: &mut Frame<Renderer>) {
         let to = |p: [f64; 2]| self.view.to_screen(p);
@@ -283,6 +328,9 @@ impl<Message> SceneView<'_, Message> {
                 ..selection
             });
             frame.stroke(&outline(&editor::geometry::corners(e).map(to)), wide);
+        }
+        if !ed.snap_lines.is_empty() {
+            self.snap_lines(frame);
         }
         // Link icons, top right of linked elements not selected
         // (`renderLinkIcon`), in Excalidraw's blue on a white tile.

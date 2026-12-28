@@ -292,6 +292,8 @@ pub struct App {
     ticks: u32,
     /// Space held: dragging pans.
     space: bool,
+    /// Shapes snap to each other, in every tab (Alt+S).
+    snapping: bool,
     /// The last pointer position, in the scene: where pastes land.
     pointer: [f64; 2],
     status: Option<String>,
@@ -374,6 +376,7 @@ impl App {
             zoom: args.zoom.unwrap_or(1.0),
             ticks: 0,
             space: false,
+            snapping: false,
             pointer: [0.0, 0.0],
             status: None,
             export_prefs: Default::default(),
@@ -610,6 +613,10 @@ impl App {
         }
         tab.doc.layers.apply(&tab.doc.editor.scene, changes);
         tab.doc.editor.zoom = f64::from(tab.view.zoom);
+        tab.doc.editor.snapping = self.snapping;
+        let [x, y] = tab.view.to_scene(Point::ORIGIN);
+        let [x2, y2] = tab.view.to_scene(Point::new(self.size.width, self.size.height));
+        tab.doc.editor.shown = Some([x, y, x2, y2]);
         let editing = tab.doc.editor.editing_text().map(|(e, typed)| (e.id.clone(), typed));
         match editing {
             Some((id, typed)) if tab.text_box.as_ref().is_none_or(|(box_id, _)| *box_id != id) => {
@@ -1256,6 +1263,7 @@ impl App {
                     (_, "e") if ctrl && shift => return self.export_start(exporting::Kind::Png),
                     (_, "c") if ctrl && shift => return self.copy_image(),
                     (_, "s") if ctrl => return self.handle(Message::Save),
+                    (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
                     (_, "o") if ctrl => return Self::pick_open(),
                     (_, "n") if ctrl => self.new_tab(),
                     (_, "w") if ctrl => {

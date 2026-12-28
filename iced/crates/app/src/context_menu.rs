@@ -39,6 +39,7 @@ pub enum Action {
     SelectAll,
     UnlockAll,
     ToggleGrid,
+    ToggleSnapping,
 }
 
 /// The menu's width, and an entry's height, for keeping it on screen.
@@ -81,6 +82,7 @@ impl App {
                 v.push(Item("Unlock all", "", UnlockAll));
             }
             v.push(Rule);
+            v.push(Item(if self.snapping { "Stop snapping to objects" } else { "Snap to objects" }, "Alt+S", ToggleSnapping));
             v.push(Item(if editor.grid_size().is_some() { "Hide grid" } else { "Show grid" }, "Ctrl+'", ToggleGrid));
             return v;
         }
@@ -191,6 +193,7 @@ impl App {
             Action::SelectAll => editor.select_all(),
             Action::UnlockAll => editor.unlock_all(),
             Action::ToggleGrid => self.toggle_grid(),
+            Action::ToggleSnapping => self.toggle_snapping(),
         }
         Task::none()
     }
@@ -232,5 +235,12 @@ impl App {
     /// Ctrl+' and the menu: the grid of the drawing in view.
     pub fn toggle_grid(&mut self) {
         self.tab_mut().doc.editor.toggle_grid();
+    }
+
+    /// Alt+S and the menu: shapes snap to each other, or stop.
+    pub fn toggle_snapping(&mut self) {
+        self.snapping = !self.snapping;
+        self.tab_mut().doc.editor.snap_lines.clear();
+        self.status = Some(if self.snapping { "Snapping to objects" } else { "Not snapping to objects" }.into());
     }
 }

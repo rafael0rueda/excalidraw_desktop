@@ -49,6 +49,7 @@ const LEFT: &[Section] = &[
             ("Move up or down a page", "PageUp, PageDown"),
             ("Move left or right a page", "Shift+PageUp, Shift+PageDown"),
             ("Grid", "Ctrl+'"),
+            ("Snap to objects", "Alt+S, or hold Ctrl"),
         ],
     ),
 ];
