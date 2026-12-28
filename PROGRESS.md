@@ -351,9 +351,19 @@ carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
 
-**0.5.5 is built, installed and tagged (`v0.5.5`), 2026-12-28.** Rafa went
-through the by-hand list on the installed RPM and reported that all of it
-passed. It carries:
+**0.5.5 is built, not tagged yet (2026-12-28, PR #15).** Rafa went through the
+by-hand list on its first RPM. One item failed: after closing another tab,
+undo did not work in the tab that stayed. Two causes, both fixed:
+- A new, empty tab counted as unsaved, since FE-1's hash of an empty drawing is
+  not 0. Closing it asked, which showed it and cleared the other tab's undo.
+- A click on the tab bar left the keyboard there, so Ctrl+Z and the tool
+  letters did nothing until the canvas was clicked. `focusCanvas` in `App.tsx`.
+
+Both were seen fixed by driving the real app with `WebKitWebDriver` (it needs
+`TAURI_WEBVIEW_AUTOMATION=true`) under a headless `mutter`. **Next:** Rafa
+checks that item on the rebuilt RPM, then merge #15 and tag `v0.5.5`.
+
+It carries:
 - Review 2026-11-04 (`docs/reviews/2026-11-04.md`), all of it: PRs #1 to #8,
   and ST-8 on 2026-12-28 (`src-tauri` and `iced/crates/core` are formatted,
   and CI checks it; the rest of `iced/` is not).
@@ -379,8 +389,8 @@ What a human has actually seen, and on which version:
 | Embedded web content is refused; its link opens in the browser | 0.5.2 |
 | The Kanagawa ERD shapes insert and their connectors behave as arrows | 0.5.2 |
 | The by-hand lists of review 2026-10-07, phases 0 to 5 (one "Ok" per phase) | 0.5.4 |
-| Review 2026-11-04: the unsaved dot, undo after a theme switch, closing other tabs, the unsaved prompt, shortcuts and Ctrl+Q, the theme editor's hex fields, images through save and export | 0.5.5 |
-| A drawing double-clicked in Files opens in the running window; one whose name is not UTF-8 does not stop the app from starting | 0.5.5 |
+| Review 2026-11-04: the unsaved dot, undo after a theme switch, the unsaved prompt, shortcuts and Ctrl+Q, the theme editor's hex fields, images through save and export | 0.5.5, first build |
+| A drawing double-clicked in Files opens in the running window; one whose name is not UTF-8 does not stop the app from starting | 0.5.5, first build |
 | Save and open, the theme, Open Recent; a clean quit brings the tabs back without a question; `kill -9` with two unsaved tabs offers both back | 2026-12-28, built from `iced-port` |
 
 Open, and not ours to fix: as of 2026-12-28, `npm audit --omit=dev` reports
@@ -578,7 +588,7 @@ what state the project is in.
 | `2026-09-22.md` | C1, B1–B4, H1–H4, T1, I1–I2; shipped as 0.5.1 |
 | `2026-09-29-security.md` | S1–S3: clipboard decoding, capabilities, embeds; shipped as 0.5.2 |
 | `2026-10-07.md` | D, F, V, K, R and T findings in seven phases; shipped as 0.5.4 |
-| `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs; shipped as 0.5.5 |
+| `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs; goes out as 0.5.5 |
 | `2026-11-15-iced-port.md` | IR-1..IR-12: the Iced app's session, dialogs, library drag, renderer cap; `store.rs` home fallback |
 | `2026-12-28-iced-port.md` | IS-1..IS-10: the Iced app's recovery, pointer, images, rotated lines, labels, exports, undo |
 

@@ -21,6 +21,13 @@ export function sceneVersion(elements: readonly ExcalidrawElement[]): number {
   return hashElementsVersion(elements);
 }
 
+/**
+ * The mark of a drawing with nothing in it. Not 0: the hash starts from a seed,
+ * so a new tab whose saved mark was 0 counted as changed before anything was
+ * drawn in it, and closing or quitting asked about an empty drawing.
+ */
+export const EMPTY_VERSION = sceneVersion([]);
+
 export function serializeScene(api: ExcalidrawImperativeAPI): string {
   // The same filter `parseScene` applies on the way in. Pasting is a way in
   // that bypasses it (review 2026-11-04, SEC-1), so it is applied on every
