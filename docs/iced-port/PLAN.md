@@ -295,7 +295,8 @@ Kept or added:
 | 8 | Parity review | **Done** 2026-11-13: not at parity, decision: keep both, phases 9–11 |
 | 9 | Properties panel | **Done** 2026-11-13 (results below) |
 | 10 | The rest of the editor | **Done** 2026-11-13 (results below) |
-| 11 | Desktop parity | **Done** 2026-11-15, except the by-hand checks (results below) |
+| 11 | Desktop parity | **Done** 2026-11-15 (results below); by-hand checks mostly done 2026-12-28, see the second review |
+| – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 proposed (end of this file) |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1024,3 +1025,97 @@ Still to check by hand, on a desktop (this environment has none):
 
 Phases 9–11 are done apart from those checks, and the review of phase 8
 can be run again.
+
+### Second parity review, 2026-12-28
+
+**Verdict: close, but not at parity.** Of what the README lists around the
+editor, only picking several library items at once is missing. The
+properties panel and the tools that failed the first review are there. What
+is left is in the editor, and four of the gaps are everyday gestures that
+neither the first review nor phase 10's "Not done" list had noticed.
+
+Method: both apps' source, Excalidraw 0.18.1's registered actions and its
+help dialog's shortcut list, and the same mouse and keyboard input sent to
+both release builds in a headless mutter, comparing the session snapshots.
+Rows marked *run* were seen in both apps; the rest is from reading the code.
+
+#### Gaps that matter: everyday gestures
+
+| Gesture | Excalidraw | Iced build | |
+|---|---|---|---|
+| Click, click, click with the line or arrow tool | A line with a point per click, until Escape or Enter | Nothing: only dragging draws, and a click is thrown away | *run* |
+| Alt+drag a shape | Leaves the original, drags a copy | Moves the original | *run* |
+| Double-click a shape in a group | Enters the group: that shape can be picked and moved alone | Never enters; the group has to be ungrouped | *run* |
+| Ctrl+arrow on a shape | Adds a connected shape on that side (flowchart) | Nudges the shape | *run* |
+
+#### Smaller gaps
+
+| Area | Missing |
+|---|---|
+| Text | Text into a shape already there (bind, unbind), wrap in a container, the caret on the shorter lines of a centred label, resizing a text box to wrap it |
+| Images | Cropping (a crop already in a file is drawn) |
+| Clipboard | Copy as SVG, paste as plain text (Ctrl+Shift+V), a pasted table as a chart |
+| Frames | Select all in a frame, remove all from it, wrap the selection in one |
+| Elbow arrows | Dragging a segment |
+| Snapping | To other shapes (Alt+S; off by default) |
+| Moving about | PageUp/PageDown, search (Ctrl+F) |
+| Colours | The eyedropper, S and G to open the pickers |
+| Canvas | Reset the canvas, its background colour (kept only until a tab switch in the Tauri app), stats (Alt+/), zen and view modes |
+| Help | The shortcut list (?), the command palette |
+| Presenting | Laser pointer (K) |
+| Library | Selecting several items at once |
+
+A bug found on the way: Alt with a tool's letter picks the tool (*run*: Alt+R
+picks the rectangle, where Excalidraw turns on view mode). Ctrl+9 goes to the
+last tab here and to the ninth in the Tauri app.
+
+#### Where the Iced build is ahead
+
+Undo is kept per tab, the grid takes the theme's colours, the window's title
+follows the drawing (seen in mutter), and it needs neither WebKitGTK nor
+GTK, and glibc 2.35 instead of 2.39.
+
+#### Benchmarks
+
+Both release builds in the same headless mutter, 1920×1080 at 180 Hz, eight
+seconds per animation. Compare the columns with each other, not with the
+earlier tables, which were taken on the desktop.
+
+| Scene | Metric | Iced | Tauri / Excalidraw in WebKitGTK | |
+|---|---|---|---|---|
+| 10k | pan, mean / p95 | 8.0 / 11.2 ms (126 fps) | 57.1 / 62 ms (18 fps) | 7.2× |
+| 10k | zoom, mean / p95 | 15.2 / 23.3 ms (66 fps) | 32.5 / 107 ms (31 fps) | 2.1× |
+| 2k | pan / zoom | 179 / 131 fps | 59 / 43 fps | |
+| small | pan / zoom | 180 / 177 fps | 60 / 60 fps | |
+| 10k / 2k / small | CPU per frame | 6.5 / 2.3 / 0.5 ms | 48.5 / 20.2 / 3.4 ms | 6–9× |
+| 10k / 2k / small | memory (PSS) | 236 / 79 / 43 MB | 605 / 389 / 214 MB | 39 / 20 / 20% |
+| 10k / 2k / small | start to drawing | 292 / 93 / 55 ms | 552 / 392 / 460 ms (without the Tauri shell) | 1.9–8× |
+| | package (rpm) | 36.2 MB | 17.7 MB, plus WebKitGTK and GTK 3 | |
+
+All four of the gate's measures pass here, zooming only just. Memory at 10k
+has grown again (201 MB in November).
+
+#### By-hand checks
+
+Done 2026-12-28: light/dark while running, dead keys, library drag and hover,
+the window size, the launcher entry and icon. Doing them found the invisible
+caret (PR #16). Not confirmed: opening a drawing from the file manager, the
+window size under niri, and an input method (ibus is not running on this
+desktop).
+
+#### Recommendation
+
+Keep both for now, and do one more phase. After it the Iced build could be
+the one to use daily, with the Tauri app kept for what is left out.
+
+| # | Phase | Size | Contents |
+|---|---|---|---|
+| 12 | Everyday gestures | M | Lines and arrows by clicking; Alt+drag to duplicate; entering a group; Ctrl+arrow flowcharts; the caret on centred labels; text into a shape and out of it; PageUp/PageDown; Ctrl+Shift+V; the Alt+letter bug; a shortcut list |
+
+Later, if missed: cropping, search, snapping to shapes, elbow segments,
+copy as SVG, the frame actions, the eyedropper, view and zen modes. Not
+worth it: charts from tables, stats, the command palette, the laser pointer.
+
+README: a short section now, saying that a native build exists, is not yet
+at parity, and how to build its package. Installing instructions of its own
+once phase 12 is done.

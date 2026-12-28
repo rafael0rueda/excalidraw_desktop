@@ -41,14 +41,17 @@ driving the 0.5.5 package's binary in a headless mutter (its RemoteDesktop and
 ScreenCast interfaces, a stand-in settings portal): live light/dark switching,
 dead keys (Spanish layout), library drag and cell hover, the remembered window
 size. That found the caret in the text box never drawn (iced draws it in the
-text's colour, which was transparent); fixed after 0.5.5, on `iced-caret`. On
+text's colour, which was transparent); fixed after 0.5.5. On
 a centred label of several lines the caret still sits off the shorter lines
 (iced's `text_editor` has no alignment). The installed RPM shows in
 the launcher with its icon (Rafa, 2026-12-28). Not confirmed on the desktop:
 IME (ibus), opening a drawing from the file manager, and the window size under
-niri. **Next: those checks, then the parity review again**, which also decides on what is still missing (the plan's
-phase 10 "Not done" list) and on the README, which does not mention the Iced
-app yet.
+niri. The caret fix is merged (PR #16).
+**The second parity review is done** (2026-12-28, end of
+`docs/iced-port/PLAN.md`): close, not at parity. Four everyday gestures are
+missing: lines by clicking, Alt+drag to duplicate, entering a group, and
+Ctrl+arrow flowcharts. **Next: Rafa decides on phase 12 (those and a few small
+gaps) and on a README section** (it does not mention the Iced app yet).
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
 fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the
