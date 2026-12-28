@@ -298,6 +298,8 @@ Kept or added:
 | 11 | Desktop parity | **Done** 2026-11-15 (results below); by-hand checks mostly done 2026-12-28, see the second review |
 | – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 agreed (end of this file) |
 | 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
+| 13 | The rest of the tools | Started 2026-12-28 (end of this file) |
+| 14 | Replacing the Tauri app | Agreed 2026-12-28, after 13 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1171,3 +1173,12 @@ middle of its sides, as in Excalidraw. A side is resized from all along the
 line just outside it, and a press on the outline itself moves the shape. Three
 such presses gave the same result in both apps. The shortcut list's keys are in
 the normal text colour, readable on dark themes (PR #19).
+
+### Phases 13 and 14, agreed 2026-12-28
+
+**Decision (Rafa): the Iced app is to replace the Tauri app.**
+
+| # | Phase | Contents |
+|---|---|---|
+| 13 | The rest of the tools | Resizing a text box so its text wraps; image cropping; search (Ctrl+F); snapping to other shapes; dragging the segments of elbow arrows; copy as SVG |
+| 14 | Replacing the Tauri app | Import its settings, themes, library and session on the first start; take over the package name, launcher entry and file association; run the benchmarks again; retire the Tauri app from the README and CI |

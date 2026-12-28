@@ -7,7 +7,8 @@ Last updated: 2026-12-28
 A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`.
 **On `main` since 2026-12-28** (PR #11, from the branch `iced-port`), beside
 the Tauri app. It is packaged with each version, but Tauri stays the
-main app; replacing it is a separate decision, not made yet. Work on it now starts from
+main app for now. **Decided 2026-12-28 (Rafa): the Iced app is to replace it**,
+after phase 13 (the rest of the tools) and phase 14 (the switch), both in the plan. Work on it now starts from
 `main`, like everything else.
 Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
 `settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
