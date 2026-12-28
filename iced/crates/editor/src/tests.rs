@@ -409,14 +409,8 @@ fn a_label_wraps_inside_its_shape_and_grows_it() {
     assert_eq!(ed.element_at(inside).map(|e| e.id.clone()), Some(r.clone()));
 
     // Narrowing the shape wraps the label again.
-    let e = ed
-        .handles()
-        .unwrap()
-        .handles
-        .iter()
-        .find(|(h, _)| *h == Handle::E)
-        .unwrap()
-        .1;
+    let b = geometry::bounds(get(&ed, &r));
+    let e = [b[2] + 4.0, (b[1] + b[3]) / 2.0];
     drag(&mut ed, e, [e[0] - 40.0, e[1]], NONE);
     assert!(label_of(&ed, &r).text.unwrap().text.lines().count() > 3);
 
@@ -1442,4 +1436,28 @@ fn a_labelled_shape_is_picked_anywhere_inside() {
     ed.set_text("hi");
     ed.finish_text();
     assert_eq!(ed.element_at([30.0, 160.0]).map(|e| e.id.clone()), Some(r));
+}
+
+#[test]
+fn a_side_is_resized_from_just_outside_and_moved_from_its_outline() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 0.0, 0.0, 200.0, 100.0);
+    let at = |ed: &Editor, p| ed.handles().unwrap().at(p, ed.zoom);
+    assert_eq!(ed.handles().unwrap().handles.len(), 5, "no handles drawn on the sides");
+    // All along the side, not only in its middle.
+    assert_eq!(at(&ed, [-3.0, 50.0]), Some(Handle::W));
+    assert_eq!(at(&ed, [-3.0, 30.0]), Some(Handle::W));
+    assert_eq!(at(&ed, [100.0, 105.0]), Some(Handle::S));
+    // On the outline, and too far out.
+    assert_eq!(at(&ed, [0.0, 50.0]), None);
+    assert_eq!(at(&ed, [-9.0, 50.0]), None);
+    drag(&mut ed, [0.0, 50.0], [40.0, 70.0], NONE);
+    let e = get(&ed, &id);
+    assert_eq!((e.x, e.y, e.width, e.height), (40.0, 20.0, 200.0, 100.0), "moved");
+    drag(&mut ed, [36.0, 70.0], [16.0, 70.0], NONE);
+    let e = get(&ed, &id);
+    assert!((e.x - 20.0).abs() < 1e-9 && (e.width - 220.0).abs() < 1e-9, "resized: {} {}", e.x, e.width);
+    // Zoomed out, the reach is the same on screen.
+    ed.zoom = 0.5;
+    assert_eq!(at(&ed, [6.0, 70.0]), Some(Handle::W));
 }

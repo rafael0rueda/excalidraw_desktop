@@ -12,6 +12,8 @@ use std::f64::consts::{PI, TAU};
 const HANDLE_PX: f64 = 8.0;
 const PADDING_PX: f64 = 4.0;
 const ROTATION_GAP_PX: f64 = 16.0;
+/// `SIDE_RESIZING_THRESHOLD`: nearer than this to a side is on it.
+const SIDE_PX: f64 = 4.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Handle {
@@ -27,16 +29,11 @@ pub enum Handle {
 }
 
 impl Handle {
-    const RESIZE: [Handle; 8] = [
-        Handle::NW,
-        Handle::N,
-        Handle::NE,
-        Handle::E,
-        Handle::SE,
-        Handle::S,
-        Handle::SW,
-        Handle::W,
-    ];
+    const CORNERS: [Handle; 4] = [Handle::NW, Handle::NE, Handle::SE, Handle::SW];
+
+    fn is_corner(self) -> bool {
+        Self::CORNERS.contains(&self)
+    }
 
     /// Which sides it moves: (-1 left / 0 / 1 right, -1 top / 0 / 1 bottom).
     fn sides(self) -> (i8, i8) {
@@ -53,9 +50,6 @@ impl Handle {
         }
     }
 
-    pub fn is_corner(self) -> bool {
-        matches!(self, Handle::NE | Handle::NW | Handle::SE | Handle::SW)
-    }
 }
 
 /// Where the selection box and its handles are, in the scene.
@@ -64,7 +58,11 @@ pub struct Handles {
     /// The box's corners, clockwise from top left: rotated with a single
     /// rotated element, axis-aligned around several.
     pub corners: [Point; 4],
+    /// The corners and the rotation handle. The sides have none drawn, as in
+    /// Excalidraw on a desktop, but are resized from all along them.
     pub handles: Vec<(Handle, Point)>,
+    /// The corners of the lines the sides are resized from, if they can be.
+    sides: Option<[Point; 4]>,
     /// The size of a handle square, in scene units.
     pub size: f64,
 }
@@ -76,6 +74,18 @@ impl Handles {
             .iter()
             .find(|(_, c)| (p[0] - c[0]).abs() <= reach && (p[1] - c[1]).abs() <= reach)
             .map(|(h, _)| *h)
+            .or_else(|| self.side_at(p, zoom))
+    }
+
+    /// The side `p` is on. The lines are just outside the box, so a press on
+    /// the outline of the shape itself moves it.
+    fn side_at(&self, p: Point, zoom: f64) -> Option<Handle> {
+        let c = self.sides?;
+        [Handle::N, Handle::E, Handle::S, Handle::W]
+            .into_iter()
+            .enumerate()
+            .find(|(i, _)| geometry::dist_to_segment(p, c[*i], c[(i + 1) % 4]) < SIDE_PX / zoom - 1e-9)
+            .map(|(_, h)| h)
     }
 }
 
@@ -99,41 +109,34 @@ pub fn handles(selected: &[&Element], zoom: f64) -> Option<Handles> {
         local[2] + pad,
         local[3] + pad,
     ];
-    let (cx, cy) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+    let cx = (x0 + x1) / 2.0;
     let corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(&frame);
-    let mut handles: Vec<(Handle, Point)> = Handle::RESIZE
+    let mut handles: Vec<(Handle, Point)> = Handle::CORNERS
         .iter()
         .map(|h| {
             let (sx, sy) = h.sides();
-            let x = match sx {
-                -1 => x0,
-                1 => x1,
-                _ => cx,
-            };
-            let y = match sy {
-                -1 => y0,
-                1 => y1,
-                _ => cy,
-            };
-            (*h, frame([x, y]))
+            (*h, frame([if sx < 0 { x0 } else { x1 }, if sy < 0 { y0 } else { y1 }]))
         })
         .collect();
-    // A box too small for side handles keeps only its corners, as Excalidraw's does.
-    let small = (x1 - x0) * zoom < HANDLE_PX * 4.0 || (y1 - y0) * zoom < HANDLE_PX * 4.0;
-    if small {
-        handles.retain(|(h, _)| h.is_corner());
-    }
+    let [l, t, r, b] = local;
+    let mut sides = match selected {
+        // An image is resized from its very edge.
+        [e] if e.kind == Kind::Image => Some([[l, t], [r, t], [r, b], [l, b]].map(&frame)),
+        _ => Some(corners),
+    };
     // A two-point line is resized by its ends in Excalidraw, not a box; until
     // that editor exists (phase 3) it has no box handles, only rotation.
     if let [e] = selected {
         if e.linear.as_ref().is_some_and(|l| l.points.len() <= 2) {
             handles.clear();
+            sides = None;
         }
     }
     handles.push((Handle::Rotation, frame([cx, y0 - ROTATION_GAP_PX / zoom])));
     Some(Handles {
         corners,
         handles,
+        sides,
         size: HANDLE_PX / zoom,
     })
 }

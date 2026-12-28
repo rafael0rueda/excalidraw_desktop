@@ -6,8 +6,8 @@ Last updated: 2026-12-28
 
 A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`.
 **On `main` since 2026-12-28** (PR #11, from the branch `iced-port`), beside
-the Tauri app. It is **not released**: `main` keeps releasing Tauri, and
-replacing it is a separate decision, not made yet. Work on it now starts from
+the Tauri app. It is packaged with each version, but Tauri stays the
+main app; replacing it is a separate decision, not made yet. Work on it now starts from
 `main`, like everything else.
 Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
 `settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
@@ -360,6 +360,11 @@ starts, writes a `meta.json` in the new shape with one tab, and its snapshot
 carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
+
+**0.5.6 (2026-12-28) is a release for the Iced app.** It carries phase 12, the
+visible caret, the fix for the crash on rounded lines of three points, and
+resizing from the sides as Excalidraw does it. The Tauri app is 0.5.5's code
+with the new version number. Tagged `v0.5.6`.
 
 **0.5.5 is built, installed and tagged (`v0.5.5`), 2026-12-28 (PR #15).** Rafa
 went through the by-hand list on its first RPM; everything passed but undo
