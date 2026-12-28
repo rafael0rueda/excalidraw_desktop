@@ -48,7 +48,7 @@ niri. The caret fix is merged (PR #16).
 **The second parity review is done** (2026-12-28, end of
 `docs/iced-port/PLAN.md`): close, not at parity.
 **Phase 12 (everyday gestures) is done** (2026-12-28, branch `iced-phase-12`,
-on top of PR #17): lines by clicking, Alt+drag, entering groups, Ctrl+arrow
+after PR #17, merged): lines by clicking, Alt+drag, entering groups, Ctrl+arrow
 flowcharts, text in and out of shapes, the caret on centred text, the shortcut
 list. It also fixes a crash on selecting a rounded line of three points, which
 the 0.5.5 Iced package has. What still differs is at the end of the plan.
