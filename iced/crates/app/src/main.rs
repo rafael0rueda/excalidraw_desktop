@@ -31,6 +31,7 @@ mod context_menu;
 mod cropping;
 mod doc;
 mod exporting;
+mod eyedropper;
 mod help;
 mod icons;
 mod images;
@@ -73,6 +74,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use properties::Popup;
 use tabs::Tab;
 use view::{Input, SceneView, Timings, View};
 
@@ -212,6 +214,7 @@ pub enum Message {
     ExportChoice(exporting::Choice),
     Library(library::Msg),
     Props(properties::Msg),
+    Eyedropper(eyedropper::Msg),
     /// An entry of the right-click menu.
     Context(context_menu::Action),
     /// The zoom buttons, and their keys.
@@ -324,6 +327,8 @@ pub struct App {
     /// fonts), and its hex field as typed.
     popup: Option<properties::Popup>,
     hex: String,
+    /// Picking a colour from the window.
+    eyedropper: Option<eyedropper::Eyedropper>,
     /// The right-click menu, open where it was asked for.
     context: Option<Point>,
     /// The caret of the text being typed: when it last moved, and whether
@@ -407,6 +412,7 @@ impl App {
             search: None,
             popup: None,
             hex: String::new(),
+            eyedropper: None,
             context: None,
             caret_since: launched,
             caret_on: true,
@@ -456,7 +462,6 @@ impl App {
             // `popup stroke|background|start|end|fonts`: open in the screenshot.
             let text = std::fs::read_to_string(file).unwrap_or_default();
             if let Some(last) = text.lines().rev().find_map(|l| l.trim().strip_prefix("popup ")) {
-                use properties::Popup;
                 self.popup = match last.trim() {
                     "stroke" => Some(Popup::Stroke),
                     "background" => Some(Popup::Background),
@@ -1039,6 +1044,7 @@ impl App {
     }
 
     fn handle(&mut self, message: Message) -> Task<Message> {
+        self.eyedropper_before(&message);
         // While a question is up, it is the only thing that can be answered.
         if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
@@ -1128,6 +1134,7 @@ impl App {
                     return iced::widget::operation::focus(TEXT_BOX);
                 }
             }
+            Message::Eyedropper(m) => return self.eyedropper_message(m),
             Message::Undo => self.tab_mut().doc.editor.undo(),
             Message::Redo => self.tab_mut().doc.editor.redo(),
             Message::Key(event) => {
@@ -1301,9 +1308,13 @@ impl App {
                 if !m.alt() {
                     self.tab_mut().doc.editor.alt_released();
                 }
+                self.eyedropper_alt(m.alt());
             }
             keyboard::Event::KeyReleased { key: Key::Named(Named::Control), .. } => self.keep_flowchart(),
-            keyboard::Event::KeyReleased { key: Key::Named(Named::Alt), .. } => self.tab_mut().doc.editor.alt_released(),
+            keyboard::Event::KeyReleased { key: Key::Named(Named::Alt), .. } => {
+                self.tab_mut().doc.editor.alt_released();
+                self.eyedropper_alt(false);
+            }
             keyboard::Event::KeyPressed { key, modified_key, modifiers, physical_key, .. } => {
                 // `key` is without Shift: what the two type together.
                 let typed = if let Key::Character(c) = &modified_key { c.as_str() } else { "" };
@@ -1312,6 +1323,13 @@ impl App {
                     let list = matches!(self.prompt, Some(Prompt::Shortcuts)) && typed == "?";
                     if list || key == Key::Named(Named::Escape) && !matches!(self.prompt, Some(Prompt::Recover { .. })) {
                         return self.answer(Answer::Cancel);
+                    }
+                    return Task::none();
+                }
+                if self.eyedropper.is_some() {
+                    // Only Escape means anything while picking a colour.
+                    if key == Key::Named(Named::Escape) {
+                        self.put_away();
                     }
                     return Task::none();
                 }
@@ -1339,6 +1357,8 @@ impl App {
                 if self.view_mode && !modes::works_viewing(&key, &lower, typed, modifiers) {
                     return Task::none();
                 }
+                // A letter as a shortcut of its own, and not being typed.
+                let plain = !ctrl && !modifiers.alt() && self.tab().doc.editor.editing.is_none();
                 match (key.as_ref(), lower.as_str()) {
                     (Key::Named(Named::Space), _) => self.space = true,
                     (Key::Named(Named::Tab), _) if ctrl => {
@@ -1384,6 +1404,17 @@ impl App {
                     (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
                     (_, "r") if modifiers.alt() && !ctrl && !shift => self.toggle_view_mode(),
                     (_, "z") if modifiers.alt() && !ctrl && !shift => self.toggle_zen(),
+                    (Key::Named(Named::Alt), _) if !ctrl => return self.pick_while_alt(),
+                    // Colours from the window, and the colour and font popups.
+                    (_, "s") if shift && plain => return self.pick_colour(Popup::Stroke),
+                    (_, "i") if !shift && plain => {
+                        let which = if self.popup == Some(Popup::Stroke) { Popup::Stroke } else { Popup::Background };
+                        return self.pick_colour(which);
+                    }
+                    (_, "g") if shift && plain => return self.pick_colour(Popup::Background),
+                    (_, "s") if plain => self.open_popup(Popup::Stroke),
+                    (_, "g") if plain => self.open_popup(Popup::Background),
+                    (_, "f") if shift && plain => self.open_popup(Popup::Fonts),
                     (_, "o") if ctrl => return Self::pick_open(),
                     (_, "n") if ctrl => self.new_tab(),
                     (_, "f") if ctrl && !shift => return self.handle(Message::Search(search::Msg::Key)),
@@ -1515,6 +1546,9 @@ impl App {
         if let Some(ghost) = library::ghost(self) {
             window = window.push(ghost);
         }
+        if let Some(eyedropper) = eyedropper::view(self) {
+            window = window.push(eyedropper);
+        }
         if let Some(prompt) = &self.prompt {
             window = window.push(opaque(chrome::prompt(look, prompt)));
         }
@@ -1590,6 +1624,12 @@ impl App {
                     Some(Message::Library(library::Msg::Cancel))
                 }
                 _ => None,
+            }));
+        }
+        if self.eyedropper.is_some() {
+            // As Excalidraw: given up when the window loses the keyboard.
+            subs.push(iced::event::listen_with(|event, _, _| {
+                matches!(event, iced::Event::Window(iced::window::Event::Unfocused)).then_some(Message::Eyedropper(eyedropper::Msg::Cancel))
             }));
         }
         if self.search.is_some() {

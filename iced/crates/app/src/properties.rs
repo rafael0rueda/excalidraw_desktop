@@ -132,6 +132,19 @@ fn swatch_button<'a>(look: Look, c: &str, on: bool, m: Msg, size: f32) -> Elemen
 }
 
 impl App {
+    /// S, G and Shift+F: that popup, if the panel has it.
+    pub fn open_popup(&mut self, p: Popup) {
+        let Some(panel) = self.tab().doc.editor.panel().filter(|_| !self.zen) else { return };
+        let there = match p {
+            Popup::Stroke => panel.stroke_color.is_some(),
+            Popup::Background => panel.background_color.is_some(),
+            _ => panel.font_family.is_some(),
+        };
+        if there && self.popup != Some(p) {
+            self.props(Msg::Popup(p));
+        }
+    }
+
     pub fn props(&mut self, m: Msg) {
         let editor = &mut self.tabs[self.active].doc.editor;
         match m {
@@ -204,7 +217,7 @@ fn colour_section<'a>(app: &'a App, look: Look, which: Popup, current: Option<St
     if open {
         // `DEFAULT_ELEMENT_STROKE_COLOR_INDEX`, `…_BACKGROUND_COLOR_INDEX`.
         let shade = if which == Popup::Stroke { 4 } else { 1 };
-        body = body.push(palette(app, look, &cur, set, shade));
+        body = body.push(palette(app, look, which, &cur, set, shade));
     }
     section(look, title, body)
 }
@@ -212,7 +225,7 @@ fn colour_section<'a>(app: &'a App, look: Look, which: Popup, current: Option<St
 /// The palette popup, as Excalidraw lays it out: the fifteen colours, each
 /// at the shade in use (the default one for the kind of colour otherwise),
 /// the five shades of the current one, and a hex field.
-fn palette<'a>(app: &'a App, look: Look, current: &str, set: fn(String) -> Prop, default_shade: usize) -> Element<'a, Message> {
+fn palette<'a>(app: &'a App, look: Look, which: Popup, current: &str, set: fn(String) -> Prop, default_shade: usize) -> Element<'a, Message> {
     let found = find(current);
     let shade = found.filter(|(i, _)| PALETTE[*i].1.len() > 1).map_or(default_shade, |(_, k)| k);
     let mut grid = column![].spacing(3);
@@ -241,7 +254,10 @@ fn palette<'a>(app: &'a App, look: Look, current: &str, set: fn(String) -> Prop,
         }
         st
     });
-    body = body.push(row![small("#").color(look.muted), hex].spacing(4).align_y(Alignment::Center));
+    let picking = app.eyedropper.is_some();
+    let pick = button(icon(Icon::Eyedropper, look.text, 16.0)).on_press(Message::Eyedropper(crate::eyedropper::Msg::Toggle(which))).padding(4).style(chip(look, picking));
+    let pick = tip(look, pick, "Pick color from canvas — I, or hold Alt");
+    body = body.push(row![small("#").color(look.muted), hex, pick].spacing(4).align_y(Alignment::Center));
     container(body).padding(6).style(move |_| container::Style {
         background: Some(look.canvas.into()),
         border: iced::Border { color: look.surface_alt, width: 1.0, radius: 6.0.into() },

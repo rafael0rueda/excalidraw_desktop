@@ -242,6 +242,10 @@ key's position, and tab numbers always use the number row.
 | Reset the canvas | Ctrl+Delete |
 | Move | Arrow keys, further with Shift |
 | Copy, paste styles | Ctrl+Alt+C, Ctrl+Alt+V |
+| Stroke, background colour | S, G |
+| Font | Shift+F |
+| Pick the stroke colour from the window | Shift+S |
+| Pick the background colour from the window | I or Shift+G |
 | Smaller, larger text | Ctrl+Shift+<, Ctrl+Shift+> |
 | Link | Ctrl+K |
 | Lock or unlock | Ctrl+Shift+L |

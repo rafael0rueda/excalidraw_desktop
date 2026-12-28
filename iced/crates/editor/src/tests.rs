@@ -1855,3 +1855,27 @@ fn alt_arrow_goes_from_shape_to_shape() {
     ed.key(Key::Right, ALT);
     assert_eq!(get(&ed, &start).x, 1.0);
 }
+
+#[test]
+fn a_previewed_colour_leaves_nothing_behind() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    ed.undo();
+    ed.redo();
+    ed.select(vec![id.clone()]);
+    ed.mark_saved();
+    let (was, style) = (get(&ed, &id).raw().clone(), ed.style.stroke_color.clone());
+    ed.preview_prop(Prop::StrokeColor("#e03131".into()));
+    ed.preview_prop(Prop::BackgroundColor("#ffffff".into()));
+    assert_eq!(get(&ed, &id).background_color, "#ffffff");
+    assert_ne!(get(&ed, &id).stroke_color, "#e03131", "one at a time");
+    ed.take_changes();
+    ed.drop_preview();
+    assert!(ed.take_changes().ids.contains(&id), "drawn again");
+    assert_eq!(*get(&ed, &id).raw(), was);
+    assert_eq!(ed.style.stroke_color, style);
+    assert!(!ed.is_dirty());
+    ed.set_prop(Prop::StrokeColor("#e03131".into()));
+    ed.undo();
+    assert_eq!(get(&ed, &id).stroke_color, style, "one undo step for the one kept");
+}

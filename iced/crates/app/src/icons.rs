@@ -56,6 +56,7 @@ pub enum Icon {
     Group,
     Ungroup,
     Link,
+    Eyedropper,
     /// Aligning elements to the selection's edge or middle.
     Align(editor::Align),
     Distribute(editor::Axis),
@@ -517,6 +518,11 @@ fn paint(icon: Icon, p: &mut Pen) {
                 p.line(&[(4.0, 21.0), (20.0, 21.0)]);
                 p.rect((7.0, 8.5), (10.0, 7.0), 1.0, Some(faint));
             }
+        }
+        Icon::Eyedropper => {
+            // tabler's color-picker: a pipette from the bottom left.
+            p.line(&[(11.0, 7.0), (17.0, 13.0)]);
+            p.shape(&[(4.0, 16.0), (15.7, 4.3), (17.5, 4.3), (19.7, 6.5), (19.7, 8.3), (8.0, 20.0), (4.0, 20.0)], false);
         }
         Icon::Link => {
             p.curve((10.5, 13.5), (12.0, 15.0), (14.0, 15.0), (15.5, 13.5));

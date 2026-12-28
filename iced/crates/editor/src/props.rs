@@ -378,9 +378,32 @@ impl Editor {
         });
     }
 
+    /// Shows a change that `drop_preview` takes back: the eyedropper's
+    /// colour while its button is held. Not while typing, which is an
+    /// action of its own.
+    pub fn preview_prop(&mut self, prop: Prop) {
+        if self.editing.is_some() || self.gesture.is_some() {
+            return;
+        }
+        self.drop_preview();
+        self.begin();
+        self.previewing = Some((self.style.clone(), self.dirty));
+        self.set_prop(prop);
+    }
+
+    /// Everything as it was before `preview_prop`.
+    pub fn drop_preview(&mut self) {
+        let Some((style, dirty)) = self.previewing.take() else { return };
+        self.changes.ids.extend(self.change_targets(true));
+        self.history.cancel(&mut self.scene);
+        self.style = style;
+        self.dirty = dirty;
+    }
+
     /// Runs `f` as one undo step, or as part of the typing in progress.
     fn edit(&mut self, f: impl FnOnce(&mut Self)) {
-        let typing = self.editing.is_some();
+        // Nor is a preview a step: it is taken back.
+        let typing = self.editing.is_some() || self.previewing.is_some();
         if !typing {
             self.begin();
         }

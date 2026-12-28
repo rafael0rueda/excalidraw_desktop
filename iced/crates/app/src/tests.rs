@@ -1035,3 +1035,90 @@ fn frames_from_the_right_click_menu() {
     send(&mut app, Message::Context(Action::EmptyFrame));
     assert!(app.tab().doc.editor.frame_children(&frame).is_empty());
 }
+
+/// A 4 × 4 window: red above, blue below.
+fn red_over_blue() -> window::Screenshot {
+    let rgba: Vec<u8> = (0..16).flat_map(|i| if i < 8 { [0xe0, 0x31, 0x31, 255] } else { [0x19, 0x71, 0xc2, 255] }).collect();
+    window::Screenshot::new(rgba, Size::new(4, 4), 2.0)
+}
+
+#[test]
+fn the_eyedropper_picks_from_the_window() {
+    use eyedropper::Msg;
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let colours = |app: &App| {
+        let e = app.tab().doc.editor.scene.visible().next().unwrap();
+        (e.stroke_color.clone(), e.background_color.clone())
+    };
+    let first = colours(&app);
+    let to = |app: &mut App, m: Msg| send(app, Message::Eyedropper(m));
+    press(&mut app, Key::Character("s".into()), keyboard::Modifiers::SHIFT);
+    assert!(app.eyedropper.is_some());
+    to(&mut app, Msg::Picture(red_over_blue()));
+    // Held, it shows on the selection; Escape takes it back.
+    to(&mut app, Msg::Move(Point::new(1.0, 1.5)));
+    assert_eq!(colours(&app), first);
+    to(&mut app, Msg::Press);
+    assert_eq!(colours(&app).0, "#1971c2");
+    press(&mut app, Key::Named(Named::Escape), keyboard::Modifiers::empty());
+    assert!(app.eyedropper.is_none());
+    assert_eq!(colours(&app), first);
+    // Let go, it is picked, in one undo step.
+    press(&mut app, Key::Character("s".into()), keyboard::Modifiers::SHIFT);
+    to(&mut app, Msg::Picture(red_over_blue()));
+    to(&mut app, Msg::Press);
+    to(&mut app, Msg::Move(Point::new(1.0, 1.5)));
+    to(&mut app, Msg::Move(Point::new(1.0, 0.5)));
+    to(&mut app, Msg::Release);
+    assert!(app.eyedropper.is_none());
+    assert_eq!(colours(&app), ("#e03131".into(), first.1.clone()));
+    send(&mut app, Message::Undo);
+    assert_eq!(colours(&app), first);
+    // I is the background; with Alt, the other one.
+    for (alt, want) in [(false, (first.0.clone(), "#1971c2".to_owned())), (true, ("#1971c2".to_owned(), "#1971c2".to_owned()))] {
+        press(&mut app, Key::Character("i".into()), keyboard::Modifiers::empty());
+        to(&mut app, Msg::Picture(red_over_blue()));
+        to(&mut app, Msg::Move(Point::new(1.0, 1.5)));
+        if alt {
+            send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::ALT)));
+        }
+        to(&mut app, Msg::Press);
+        to(&mut app, Msg::Release);
+        assert_eq!(colours(&app), want);
+    }
+    // Anything else done ends it.
+    press(&mut app, Key::Character("i".into()), keyboard::Modifiers::empty());
+    to(&mut app, Msg::Picture(red_over_blue()));
+    to(&mut app, Msg::Move(Point::new(1.0, 0.5)));
+    to(&mut app, Msg::Press);
+    send(&mut app, Message::NewTab);
+    assert!(app.eyedropper.is_none());
+    send(&mut app, Message::SelectTab(0));
+    assert_eq!(colours(&app).1, "#1971c2");
+}
+
+#[test]
+fn alt_picks_while_held_with_a_colour_popup_open() {
+    use eyedropper::Msg;
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    press(&mut app, Key::Character("g".into()), keyboard::Modifiers::empty());
+    assert_eq!(app.popup, Some(Popup::Background));
+    press(&mut app, Key::Named(Named::Alt), keyboard::Modifiers::ALT);
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::ALT)));
+    for m in [Msg::Picture(red_over_blue()), Msg::Move(Point::new(1.0, 0.5)), Msg::Press, Msg::Release] {
+        send(&mut app, Message::Eyedropper(m));
+    }
+    assert!(app.eyedropper.is_some(), "still out");
+    assert_eq!(app.tab().doc.editor.scene.visible().next().unwrap().background_color, "#e03131");
+    assert_eq!(app.hex, "e03131");
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    assert!(app.eyedropper.is_none());
+    assert_eq!(app.popup, Some(Popup::Background), "the popup stays");
+    // Without a selection, S and G open nothing.
+    app.popup = None;
+    app.tab_mut().doc.editor.selection.clear();
+    press(&mut app, Key::Character("s".into()), keyboard::Modifiers::empty());
+    assert_eq!(app.popup, None);
+}

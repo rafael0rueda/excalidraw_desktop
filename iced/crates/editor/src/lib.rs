@@ -243,6 +243,9 @@ pub struct Editor {
     editing_group: Option<String>,
     /// Where Alt+arrow has been.
     tour: navigate::Tour,
+    /// A change being shown but not made: the style and whether the
+    /// drawing was changed, before it.
+    previewing: Option<(Style, bool)>,
     measure: Box<dyn Measure>,
 }
 
@@ -303,6 +306,7 @@ impl Editor {
             copied_styles: None,
             editing_group: None,
             tour: navigate::Tour::default(),
+            previewing: None,
             crop: None,
             measure: Box::new(Approx),
         }
