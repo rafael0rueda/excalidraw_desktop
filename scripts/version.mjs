@@ -4,8 +4,7 @@
 //   node scripts/version.mjs            # print what each place says
 //   node scripts/version.mjs 0.5.4      # set all of them (npm run bump -- 0.5.4)
 //
-// The packages take theirs from package.json (iced/packaging/package.sh). The
-// Tauri app's files are not here: it stays at 0.5.7, its last release.
+// The packages take theirs from package.json (iced/packaging/package.sh).
 //
 // A bump used to be four files edited by hand and a follow-up commit for the
 // README, and `package-lock.json` was never one of the four: it sat at 0.5.0

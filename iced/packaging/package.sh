@@ -88,10 +88,10 @@ install -Dm644 "$HERE/$NAME.desktop" "$STAGE/usr/share/applications/$NAME.deskto
 install -Dm644 "$REPO/packaging/excalidraw-desktop.xml" "$STAGE/usr/share/mime/packages/$NAME.xml"
 ICONS="$STAGE/usr/share/icons/hicolor"
 for size in 32 64 128; do
-    install -Dm644 "$REPO/src-tauri/icons/${size}x${size}.png" "$ICONS/${size}x${size}/apps/$NAME.png"
+    install -Dm644 "$REPO/resources/icons/${size}x${size}.png" "$ICONS/${size}x${size}/apps/$NAME.png"
 done
-install -Dm644 "$REPO/src-tauri/icons/128x128@2x.png" "$ICONS/256x256/apps/$NAME.png"
-install -Dm644 "$REPO/src-tauri/icons/icon.png" "$ICONS/512x512/apps/$NAME.png"
+install -Dm644 "$REPO/resources/icons/128x128@2x.png" "$ICONS/256x256/apps/$NAME.png"
+install -Dm644 "$REPO/resources/icons/512x512.png" "$ICONS/512x512/apps/$NAME.png"
 install -Dm644 "$REPO/resources/icon.svg" "$ICONS/scalable/apps/$NAME.svg"
 
 DESCRIPTION="A fully offline, themeable Excalidraw drawing application for Linux,

@@ -4,8 +4,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// The directory's name under the config base. Set once, before anything
-/// reads or writes, by an app that must not share the default: the Iced
-/// build, until it replaces the Tauri one, keeps out of the real session.
+/// reads or writes. The default is the Tauri app's, which `import` reads.
 static APP_DIR: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 /// Names this app's config directory. Only the first call counts; returns

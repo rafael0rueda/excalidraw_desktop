@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.5.7. If you built a different version, use the one
+The commands name version 0.6.0. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.5.7-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.6.0-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.5.7_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.6.0_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -442,10 +442,9 @@ iced/packaging/         The packages: package.sh, and the launcher entry
 iced/bench/             Benchmarks, against Excalidraw in WebKitGTK
 iced/fuzz/              Fuzzing of the file reader
 packaging/              The MIME definition, and what the packages run once installed
-resources/              The icon, and the libraries of ER shapes
+resources/              The icons, and the libraries of ER shapes
 scripts/                Checks (`npm run check`), the version (`npm run bump`), the ER shapes
 docs/iced-port/PLAN.md  How the app was ported to Iced, phase by phase
-src/, src-tauri/        The Tauri app this one replaced, up to 0.5.7. No longer built or released
 ```
 
 **Offline guarantee.** Excalidraw's fonts are built into the binary, and the app

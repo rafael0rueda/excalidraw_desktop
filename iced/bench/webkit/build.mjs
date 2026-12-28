@@ -19,6 +19,6 @@ await build({
   absWorkingDir: join(here, "../../.."),
   loader: { ".woff2": "file" },
 });
-const assets = join(here, "../../../public/");
+const assets = join(here, "../../../node_modules/@excalidraw/excalidraw/dist/prod/");
 writeFileSync(join(out, "index.html"), `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="page.css"><style>html,body{margin:0;height:100%;overflow:hidden}</style><div id="root"></div><script>window.EXCALIDRAW_ASSET_PATH = ${JSON.stringify("file://" + assets)};</script><script type="module" src="page.js"></script>`);
 console.log("built", out);

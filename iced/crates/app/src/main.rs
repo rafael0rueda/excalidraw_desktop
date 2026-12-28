@@ -1602,7 +1602,7 @@ fn main() -> iced::Result {
             size: window_state.map_or(WINDOW, |w| w.size),
             maximized: window_state.is_some_and(|w| w.maximized),
             // X11 shows this; Wayland takes the icon from the .desktop file.
-            icon: window::icon::from_file_data(include_bytes!("../../../../src-tauri/icons/128x128.png"), None).ok(),
+            icon: window::icon::from_file_data(include_bytes!("../../../../resources/icons/128x128.png"), None).ok(),
             platform_specific: window::settings::PlatformSpecific { application_id: APP_ID.into(), ..Default::default() },
             ..window::Settings::default()
         })

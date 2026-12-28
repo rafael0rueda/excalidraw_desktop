@@ -1,42 +1,24 @@
 {
   "name": "excalidraw-desktop",
   "private": true,
-  "version": "0.5.7",
+  "version": "0.6.0",
   "type": "module",
-  "description": "Local-first Excalidraw desktop app for Fedora Linux",
+  "description": "Local-first Excalidraw desktop app for Linux: the fonts, test references and scripts it takes from npm",
   "license": "MIT",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "assets": "node scripts/copy-assets.mjs",
-    "dev": "npm run assets && vite",
-    "build": "npm run assets && tsc --noEmit && vite build",
     "check": "node scripts/check.mjs",
-    "lint": "eslint src",
-    "bump": "node scripts/version.mjs",
-    "tauri": "tauri",
-    "start": "npm run assets && tauri dev",
-    "bundle": "npm run assets && tauri build"
+    "bump": "node scripts/version.mjs"
   },
   "dependencies": {
-    "@excalidraw/excalidraw": "0.18.1",
-    "@tauri-apps/api": "^2.9.0",
-    "@tauri-apps/plugin-dialog": "^2.4.0",
-    "@tauri-apps/plugin-opener": "^2.5.5",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "@excalidraw/excalidraw": "0.18.1"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.9.0",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^5.1.0",
-    "eslint": "^10.12.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "typescript": "^5.9.0",
-    "typescript-eslint": "^8.71.1",
-    "vite": "^7.1.0"
+    "esbuild": "^0.28.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "overrides": {
     "lodash-es": "^4.18.1",

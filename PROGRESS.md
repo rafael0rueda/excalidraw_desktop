@@ -8,11 +8,10 @@ A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`.
 **On `main` since 2026-12-28** (PR #11, from the branch `iced-port`). **Decided
 2026-12-28 (Rafa): it replaces the Tauri app.** Phase 14, the switch, is on the
 branch `iced-phase-14`: from 0.6.0 the package `excalidraw-desktop` is the Iced
-app. `src/` and `src-tauri/` are still in the tree at 0.5.7, but nothing builds,
-checks or releases them; the sections below about them are history. Whether to
-delete them is Rafa's to decide. Three things there are still used: the icons in
-`src-tauri/icons/`, `src/theme/presets.ts` (read by a test and the gate) and the
-other pure modules `npm run check` covers.
+app. `src/`, `src-tauri/` and the frontend's build files are deleted (Rafa's
+decision, 2026-12-28); they are at the tag `v0.5.7`, and the sections below about
+them are history. npm is left for the fonts, the scripts, the test references
+and the WebKitGTK benchmark page.
 Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
 `settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
 on; `src-tauri/src` keeps only thin `#[tauri::command]` wrappers.
@@ -60,7 +59,7 @@ the 0.5.5 Iced package has. What still differs is at the end of the plan.
 `iced-phase-13`): text wrapped by its side, cropping, snapping (Alt+S), search
 (Ctrl+F), elbow arrow segments and ends, copy as SVG. Compared with the Tauri
 app gesture by gesture; results at the end of the plan.
-**Phase 14 (replacing the Tauri app) is built** (2026-12-28, branch
+**Phase 14 (replacing the Tauri app) is done** (2026-12-28, branch
 `iced-phase-14`): the first start copies the Tauri app's settings, themes,
 library, recent files and open drawings (`core/src/import.rs`, once, marked by
 `imported.json`; the old directory is only read); the package, binary, launcher
@@ -378,6 +377,10 @@ starts, writes a `meta.json` in the new shape with one tab, and its snapshot
 carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
+
+**0.6.0 (2026-12-28) is the first release with the Iced app alone.** It carries
+phase 14: the import from the Tauri app, the package name, and the Tauri code
+deleted. Tagged `v0.6.0`.
 
 **0.5.7 (2026-12-28) is a release for the Iced app.** It carries phase 13:
 text wrapping, cropping, snapping, search, elbow arrow segments and copy as

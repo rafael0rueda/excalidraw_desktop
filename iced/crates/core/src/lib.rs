@@ -1,9 +1,9 @@
 //! What Excalidraw Desktop keeps on disk, and the rules for writing it.
 //!
-//! Shared by the Tauri app (`src-tauri`) and the Iced port, so it depends on
-//! neither and on no UI toolkit: each app wraps these functions in its own
-//! commands or messages. Moved here from `src-tauri/src` in phase 0 of
-//! `docs/iced-port/PLAN.md`, behaviour unchanged.
+//! No UI toolkit in it. It began in the Tauri app, which this one replaced in
+//! 0.6.0, and both used it for a while (`docs/iced-port/PLAN.md`, phase 0).
+//! The code here and elsewhere that is said to follow that app can be compared
+//! with it at the tag `v0.5.7`, in `src/` and `src-tauri/`.
 
 pub mod files;
 pub mod import;

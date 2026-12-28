@@ -299,7 +299,7 @@ Kept or added:
 | – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 agreed (end of this file) |
 | 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
 | 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
-| 14 | Replacing the Tauri app | **Built** 2026-12-28 (results at the end of this file); to be tried installed, then released as 0.6.0 |
+| 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1257,8 +1257,8 @@ icons, the MIME file and the window's name and app id go with it.
 
 **The README** describes this app only, and a test keeps its shortcut tables
 equal to the app's list. **CI** checks, tests and packages this app only.
-`src/` and `src-tauri/` stay in the tree at 0.5.7, unbuilt, until it is decided
-to delete them.
+`src/`, `src-tauri/` and the frontend's build files are deleted (Rafa, the same
+day); the tag `v0.5.7` has them.
 
 Checked:
 

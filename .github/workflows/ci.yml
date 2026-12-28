@@ -3,8 +3,7 @@
 #   cargo test && cargo clippy --all-targets -- -D warnings   (in iced/)
 #   iced/packaging/package.sh
 # See PROGRESS.md for the state of the project and docs/reviews/ for why each
-# check exists. The Tauri app in src/ and src-tauri/ was replaced by the one in
-# iced/ (docs/iced-port/PLAN.md, phase 14) and is no longer built here.
+# check exists.
 name: CI
 
 on:
@@ -21,8 +20,7 @@ permissions:
   contents: read
 
 jobs:
-  # The versions, the bundled libraries and the theme presets, all of which
-  # the app is built with. Seconds long; no build.
+  # The versions and the bundled libraries. Seconds long; no build.
   check:
     runs-on: ubuntu-latest
     steps:

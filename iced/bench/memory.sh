@@ -12,7 +12,9 @@
 # Desktop is open.
 set -eu
 cd "$(dirname "$0")/.."
-tauri=../src-tauri/target/release/excalidraw-desktop
+# TAURI: the binary of the Tauri app this one replaced (built from v0.5.7), to
+# measure it as well.
+tauri=${TAURI:-}
 scenes=${*:-small 2k 10k}
 
 pss_tree() {
@@ -38,6 +40,7 @@ for s in $scenes; do
   kill $pid
   sleep 1
   rm -rf "$config"
+  [ -n "$tauri" ] || continue
   config=$(mktemp -d)
   XDG_CONFIG_HOME=$config "$tauri" "$drawing" >/dev/null 2>&1 &
   pid=$!
