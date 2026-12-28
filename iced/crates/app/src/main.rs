@@ -40,6 +40,7 @@ mod layers;
 mod library;
 mod links;
 mod measure;
+mod modes;
 mod paint;
 mod properties;
 mod script;
@@ -305,6 +306,10 @@ pub struct App {
     space: bool,
     /// Shapes snap to each other, in every tab (Alt+S).
     snapping: bool,
+    /// Alt+R: the drawing is only looked at. Alt+Z: only it and the tools
+    /// are shown (modes.rs).
+    view_mode: bool,
+    zen: bool,
     /// The last pointer position, in the scene: where pastes land.
     pointer: [f64; 2],
     status: Option<String>,
@@ -389,6 +394,8 @@ impl App {
             ticks: 0,
             space: false,
             snapping: false,
+            view_mode: false,
+            zen: false,
             pointer: [0.0, 0.0],
             status: None,
             export_prefs: Default::default(),
@@ -700,6 +707,9 @@ impl App {
             self.tab_mut().doc.editor.finish_text();
             let _ = self.sync();
             self.active = i;
+            if self.view_mode {
+                self.view_only();
+            }
             self.snapshot();
         }
     }
@@ -1019,12 +1029,18 @@ impl App {
         );
         if self.menu.is_some() && action {
             self.menu = None;
-            if matches!(message, Message::Input(Input::Down(..) | Input::DoubleClick(_))) {
+            if matches!(message, Message::Input(Input::Down(..) | Input::DoubleClick(_) | Input::Click(_))) {
                 return Task::none();
             }
         }
         match message {
-            Message::Input(Input::View(view)) => self.set_view(view),
+            Message::Input(Input::View(view)) => {
+                if self.view_mode {
+                    self.context = None;
+                }
+                self.set_view(view);
+            }
+            Message::Input(Input::Click(p)) => self.view_click(p),
             Message::Input(Input::Down(p, m)) if self.tab().doc.editor.tool == Tool::Selection && !m.shift && !m.ctrl && self.tab().doc.editor.link_at(p).is_some() => {
                 // A link's icon: followed, not clicked through.
                 self.popup = None;
@@ -1064,7 +1080,7 @@ impl App {
                         }
                         self.tab_mut().doc.editor.double_click(p);
                     }
-                    Input::View(_) | Input::Context(..) => {}
+                    Input::View(_) | Input::Context(..) | Input::Click(_) => {}
                 }
             }
             Message::Tool(tool) => {
@@ -1286,6 +1302,9 @@ impl App {
                 // Letters as the layout types them, or by position where it
                 // types no Latin ones; digits by position.
                 let lower = shortcuts::shortcut_key(&key, &physical_key);
+                if self.view_mode && !modes::works_viewing(&key, &lower, typed, modifiers) {
+                    return Task::none();
+                }
                 match (key.as_ref(), lower.as_str()) {
                     (Key::Named(Named::Space), _) => self.space = true,
                     (Key::Named(Named::Tab), _) if ctrl => {
@@ -1328,6 +1347,8 @@ impl App {
                     (_, "c") if ctrl && shift => return self.copy_image(),
                     (_, "s") if ctrl => return self.handle(Message::Save),
                     (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
+                    (_, "r") if modifiers.alt() && !ctrl && !shift => self.toggle_view_mode(),
+                    (_, "z") if modifiers.alt() && !ctrl && !shift => self.toggle_zen(),
                     (_, "o") if ctrl => return Self::pick_open(),
                     (_, "n") if ctrl => self.new_tab(),
                     (_, "f") if ctrl && !shift => return self.handle(Message::Search(search::Msg::Key)),
@@ -1398,7 +1419,9 @@ impl App {
             crop_ghost: self.crop_ghost(),
             found: self.search.as_ref().map_or(&[], |s| &s.matches),
             found_at: self.search.as_ref().and_then(|s| s.at),
-            panning: self.space || d.editor.tool == Tool::Hand,
+            panning: self.space || self.view_mode || d.editor.tool == Tool::Hand,
+            view_only: self.view_mode,
+            zen: self.zen,
             timings: self.bench.as_ref().map(|_| &self.timings),
             on_input: Box::new(Message::Input),
         };
@@ -1416,12 +1439,19 @@ impl App {
         let status = text(self.status.clone().unwrap_or_default()).size(12).color(look.muted);
         // Centred in what the theme editor leaves of the drawing.
         let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
-        let top = column![toolbar::toolbar(look, &d.editor), container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
+        let tools = if self.view_mode { container(iced::widget::Space::new().height(8)).into() } else { toolbar::toolbar(look, &d.editor, self.zen) };
+        let top = column![tools, container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
         layers = layers.push(container(top).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
-        if let Some(props) = properties::view(self) {
+        if let Some(props) = (!self.view_mode && !self.zen).then(|| properties::view(self)).flatten() {
             layers = layers.push(props);
         }
-        layers = layers.push(zoom::view(self));
+        if !self.zen {
+            layers = layers.push(zoom::view(self));
+        }
+        if let Some(exit) = modes::exit_zen(self) {
+            // Beside the panel on the right, if one is open.
+            layers = layers.push(container(exit).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
+        }
         if let Some(menu) = context_menu::view(self) {
             layers = layers.push(menu);
         }

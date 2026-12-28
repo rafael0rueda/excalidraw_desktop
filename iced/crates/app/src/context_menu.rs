@@ -40,6 +40,8 @@ pub enum Action {
     UnlockAll,
     ToggleGrid,
     ToggleSnapping,
+    ToggleZen,
+    ToggleView,
 }
 
 /// The menu's width, and an entry's height, for keeping it on screen.
@@ -76,14 +78,27 @@ impl App {
         use Action::*;
         use Entry::{Item, Rule};
         let editor = &self.tab().doc.editor;
+        let grid = Item(if editor.grid_size().is_some() { "Hide grid" } else { "Show grid" }, "Ctrl+'", ToggleGrid);
+        let zen = Item(if self.zen { "Exit zen mode" } else { "Zen mode" }, "Alt+Z", ToggleZen);
+        let view = Item(if self.view_mode { "Exit view mode" } else { "View mode" }, "Alt+R", ToggleView);
+        if self.view_mode {
+            let copies = [Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg)];
+            let mut v = Vec::new();
+            if !editor.selection.is_empty() {
+                v.push(Item("Copy", "Ctrl+C", Copy));
+            }
+            v.extend(copies);
+            v.extend([Rule, grid, zen, view]);
+            return v;
+        }
         if editor.selection.is_empty() {
             let mut v = vec![Item("Paste", "Ctrl+V", Paste), Rule, Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Select all", "Ctrl+A", SelectAll)];
             if editor.any_locked() {
                 v.push(Item("Unlock all", "", UnlockAll));
             }
-            v.push(Rule);
+            v.extend([Rule, grid]);
             v.push(Item(if self.snapping { "Stop snapping to objects" } else { "Snap to objects" }, "Alt+S", ToggleSnapping));
-            v.push(Item(if editor.grid_size().is_some() { "Hide grid" } else { "Show grid" }, "Ctrl+'", ToggleGrid));
+            v.extend([zen, view]);
             return v;
         }
         let selected = editor.selection.len();
@@ -194,6 +209,8 @@ impl App {
             Action::UnlockAll => editor.unlock_all(),
             Action::ToggleGrid => self.toggle_grid(),
             Action::ToggleSnapping => self.toggle_snapping(),
+            Action::ToggleZen => self.toggle_zen(),
+            Action::ToggleView => self.toggle_view_mode(),
         }
         Task::none()
     }

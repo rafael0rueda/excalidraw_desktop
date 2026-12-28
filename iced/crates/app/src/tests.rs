@@ -906,3 +906,77 @@ fn an_image_is_cropped_and_drawn_so() {
     assert!(app.crop_ghost().is_none() && app.tab().doc.layers.cropping.is_none());
     assert_eq!(app.tab().doc.editor.selection, [id]);
 }
+
+fn alt(app: &mut App, c: &str) {
+    press(app, Key::Character(c.into()), keyboard::Modifiers::ALT);
+}
+
+fn elements(app: &App) -> usize {
+    app.tab().doc.editor.scene.visible().count()
+}
+
+#[test]
+fn view_mode_only_looks() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    send(&mut app, Message::Tool(Tool::Rectangle));
+    app.popup = Some(properties::Popup::Stroke);
+    alt(&mut app, "r");
+    assert!(app.view_mode && app.popup.is_none());
+    assert_eq!(app.tab().doc.editor.tool, Tool::Selection);
+    // Nothing that changes the drawing works.
+    let command = keyboard::Modifiers::CTRL;
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    press(&mut app, Key::Character("a".into()), command);
+    assert!(app.tab().doc.editor.selection.is_empty());
+    press(&mut app, Key::Character("r".into()), keyboard::Modifiers::empty());
+    assert_eq!(app.tab().doc.editor.tool, Tool::Selection);
+    press(&mut app, Key::Character("z".into()), command);
+    assert_eq!(elements(&app), 1);
+    alt(&mut app, "s");
+    assert!(!app.snapping);
+    // Zooming and the grid do.
+    press(&mut app, Key::Character("0".into()), command);
+    press(&mut app, Key::Character("=".into()), command);
+    assert!((app.tab().view.zoom - 1.1).abs() < 1e-6);
+    press(&mut app, Key::Character("'".into()), command);
+    assert!(app.tab().doc.editor.grid_size().is_some());
+    // A right click selects, to copy; a click lets go again.
+    send(&mut app, Message::Input(Input::Context([0.0, 20.0], Point::new(50.0, 50.0))));
+    assert_eq!(app.tab().doc.editor.selection.len(), 1);
+    send(&mut app, Message::Input(Input::Click([300.0, 300.0])));
+    assert!(app.context.is_none(), "the first click closes the menu");
+    send(&mut app, Message::Input(Input::Click([300.0, 300.0])));
+    assert!(app.tab().doc.editor.selection.is_empty());
+    // Out again, and all of it works.
+    alt(&mut app, "r");
+    press(&mut app, Key::Character("a".into()), command);
+    assert_eq!(app.tab().doc.editor.selection.len(), 1);
+}
+
+#[test]
+fn view_mode_ends_what_is_half_done() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    // A drag under way goes back.
+    let before = app.tab().doc.editor.scene.to_file_json();
+    send(&mut app, Message::Input(Input::Down([0.0, 20.0], NONE)));
+    send(&mut app, Message::Input(Input::Move([60.0, 90.0], NONE)));
+    alt(&mut app, "r");
+    assert!(!app.tab().doc.editor.is_busy());
+    let place = |json: &str| scene::Scene::parse(json).unwrap().elements.iter().map(|e| (e.x, e.y)).collect::<Vec<_>>();
+    assert_eq!(place(&app.tab().doc.editor.scene.to_file_json()), place(&before));
+}
+
+#[test]
+fn zen_mode_closes_the_side_panels_and_works_in_view_mode() {
+    let mut app = blank();
+    app.library.open = true;
+    alt(&mut app, "z");
+    assert!(app.zen && !app.library.open);
+    alt(&mut app, "r");
+    alt(&mut app, "z");
+    assert!(!app.zen && app.view_mode);
+    send(&mut app, Message::Context(context_menu::Action::ToggleZen));
+    assert!(app.zen);
+}
