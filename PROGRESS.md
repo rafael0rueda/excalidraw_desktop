@@ -351,17 +351,21 @@ carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
 
-**0.5.5 is built, not tagged yet (2026-12-28, PR #15).** Rafa went through the
-by-hand list on its first RPM. One item failed: after closing another tab,
-undo did not work in the tab that stayed. Two causes, both fixed:
+**0.5.5 is built, installed and tagged (`v0.5.5`), 2026-12-28 (PR #15).** Rafa
+went through the by-hand list on its first RPM; everything passed but undo
+after closing another tab. Two causes, fixed in the RPM released:
 - A new, empty tab counted as unsaved, since FE-1's hash of an empty drawing is
   not 0. Closing it asked, which showed it and cleared the other tab's undo.
 - A click on the tab bar left the keyboard there, so Ctrl+Z and the tool
   letters did nothing until the canvas was clicked. `focusCanvas` in `App.tsx`.
 
-Both were seen fixed by driving the real app with `WebKitWebDriver` (it needs
-`TAURI_WEBVIEW_AUTOMATION=true`) under a headless `mutter`. **Next:** Rafa
-checks that item on the rebuilt RPM, then merge #15 and tag `v0.5.5`.
+Both were seen fixed on the installed RPM by driving the app with
+`WebKitWebDriver` (it needs `TAURI_WEBVIEW_AUTOMATION=true`) under a headless
+`mutter`. What is left is the known limitation: any switch of tabs clears undo,
+so an edit made before leaving a tab cannot be undone after coming back, though
+Excalidraw's undo button still looks enabled. Rafa ran into it and chose to
+release (2026-12-28). Undo per tab would be work of its own: Excalidraw's API
+can only clear its history.
 
 It carries:
 - Review 2026-11-04 (`docs/reviews/2026-11-04.md`), all of it: PRs #1 to #8,
@@ -588,7 +592,7 @@ what state the project is in.
 | `2026-09-22.md` | C1, B1–B4, H1–H4, T1, I1–I2; shipped as 0.5.1 |
 | `2026-09-29-security.md` | S1–S3: clipboard decoding, capabilities, embeds; shipped as 0.5.2 |
 | `2026-10-07.md` | D, F, V, K, R and T findings in seven phases; shipped as 0.5.4 |
-| `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs; goes out as 0.5.5 |
+| `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs; shipped as 0.5.5 |
 | `2026-11-15-iced-port.md` | IR-1..IR-12: the Iced app's session, dialogs, library drag, renderer cap; `store.rs` home fallback |
 | `2026-12-28-iced-port.md` | IS-1..IS-10: the Iced app's recovery, pointer, images, rotated lines, labels, exports, undo |
 
