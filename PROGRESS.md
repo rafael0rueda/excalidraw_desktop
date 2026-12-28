@@ -78,6 +78,10 @@ Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
 fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) were
 checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
 (held below 0.18, which needs Rust 1.92).
+**Phase 15 (the missing extras) is done** (2026-12-28, branch `iced-phase-15`,
+not released): view and zen modes, resetting the canvas, the frame actions, the
+eyedropper, selecting several library items, Alt+arrow between joined shapes.
+What differs and what is still missing is at the end of the plan.
 
 ## Decisions already made (do not re-litigate)
 

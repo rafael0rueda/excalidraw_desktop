@@ -300,6 +300,7 @@ Kept or added:
 | 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
 | 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
+| 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); not released |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1291,3 +1292,42 @@ mutter, 1920×1080 at 180 Hz, eight seconds per animation, one run.
 
 Phases 12 and 13 cost no speed. All four of the gate's measures still pass,
 zooming at 10k by little, as before.
+
+### Phase 15 result, 2026-12-28
+
+What phase 13 left "to add if missed" (Rafa asked for it after 0.6.0), each as
+Excalidraw 0.18.1 does it, from its source:
+
+- **View mode (Alt+R) and zen mode (Alt+Z)**, `app/src/modes.rs`, also in the
+  right-click menu. View mode: any drag pans, a click follows a link, what
+  changes the drawing is hidden or does nothing. Zen mode: only the drawing and
+  the tools, snap lines as their crosses. Both are the app's, not a tab's, and
+  are off again at the next start.
+- **Reset the canvas** (Ctrl+Delete, File menu), after a question, in one undo
+  step. The grid, the theme and the tool stay.
+- **Frames**, from the right-click menu: select what is in one, empty it, wrap
+  the selection in one.
+- **The eyedropper** (Shift+S, I or Shift+G, a button in the colour popups, Alt
+  held with one open), `app/src/eyedropper.rs`. S, G and Shift+F open the
+  colour and font popups.
+- **Several library items** selected by their boxes or Shift+click, then put on
+  the drawing (in a square grid), exported or removed together.
+- **Alt+arrow** goes from shape to joined shape, `editor/src/navigate.rs`.
+
+Different from Excalidraw, on purpose:
+
+- The eyedropper reads one picture of the window taken when it starts, so it
+  also picks from the panels, and the wheel does nothing while it is out.
+- Picking a colour with a shortcut also sets it for new elements, as the
+  panel does.
+- Shift+click in the library selects a range upwards too, where Excalidraw's
+  selects nothing.
+
+Checked with new tests of the editor and the app, and by driving a debug build
+in the headless mutter: both modes, the eyedropper from a popup, the reset
+question, the library's boxes, range and drag, Alt+arrow, and wrapping a
+selection in a frame. Selecting what is in a frame and emptying one are covered
+by tests only. Not tried on the desktop yet.
+
+Still missing: the laser pointer, the command palette, stats, importing Mermaid
+and spreadsheet cells, the canvas background colour (the theme's here).

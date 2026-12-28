@@ -425,10 +425,8 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **A few of Excalidraw's extras are missing:** view and zen modes, the
-  eyedropper, the laser pointer, the command palette, stats, importing Mermaid
-  and spreadsheet cells, resetting the canvas, and the menu actions for
-  selecting or emptying a frame. The lists in
+- **A few of Excalidraw's extras are missing:** the laser pointer, the command
+  palette, stats, and importing Mermaid and spreadsheet cells. The lists in
   [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open
