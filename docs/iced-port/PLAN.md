@@ -296,7 +296,7 @@ Kept or added:
 | 9 | Properties panel | **Done** 2026-11-13 (results below) |
 | 10 | The rest of the editor | **Done** 2026-11-13 (results below) |
 | 11 | Desktop parity | **Done** 2026-11-15 (results below); by-hand checks mostly done 2026-12-28, see the second review |
-| – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 proposed (end of this file) |
+| – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 agreed (end of this file) |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1119,3 +1119,5 @@ worth it: charts from tables, stats, the command palette, the laser pointer.
 README: a short section now, saying that a native build exists, is not yet
 at parity, and how to build its package. Installing instructions of its own
 once phase 12 is done.
+
+**Decision, 2026-12-28 (Rafa): keep both, do phase 12, add the README section.**

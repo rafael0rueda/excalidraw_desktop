@@ -194,6 +194,29 @@ Fedora 44 its bundled `strip` is also too old for the `.relr.dyn` sections in
 current system libraries, so it needs `NO_STRIP=1`. Untested, so it is not
 listed above.
 
+## The native build (Iced)
+
+`iced/` holds a second version of this app, written in Rust with
+[Iced](https://iced.rs) instead of a web view. It opens and saves the same
+drawings, and has the same tabs, themes, export options and library. It uses
+less memory, stays smoother on large drawings, and needs neither WebKitGTK nor
+GTK.
+
+**It is not a replacement yet.** Some of Excalidraw's gestures and tools are
+missing; the list is in the second parity review at the end of
+[docs/iced-port/PLAN.md](docs/iced-port/PLAN.md). The Tauri app described in
+the rest of this file remains the main one.
+
+To build its packages, with `podman` installed:
+
+```bash
+iced/packaging/package.sh     # → iced/target/packages/*.rpm and *.deb
+```
+
+It installs beside the Tauri app as **Excalidraw Desktop (Iced)**, and keeps
+its settings, library and session apart, in
+`~/.config/excalidraw-desktop-iced/`.
+
 ## Running from source
 
 ```bash

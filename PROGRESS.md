@@ -50,8 +50,9 @@ niri. The caret fix is merged (PR #16).
 **The second parity review is done** (2026-12-28, end of
 `docs/iced-port/PLAN.md`): close, not at parity. Four everyday gestures are
 missing: lines by clicking, Alt+drag to duplicate, entering a group, and
-Ctrl+arrow flowcharts. **Next: Rafa decides on phase 12 (those and a few small
-gaps) and on a README section** (it does not mention the Iced app yet).
+Ctrl+arrow flowcharts. **Next: phase 12** (those
+and a few small gaps), agreed by Rafa on 2026-12-28. The README has a short
+section on the Iced app; install instructions wait for the end of phase 12.
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
 fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the
