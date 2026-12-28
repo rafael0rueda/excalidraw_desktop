@@ -33,9 +33,11 @@ const LEFT: &[Section] = &[
             ("Line or arrow with many points", "Click, click, …"),
             ("Finish it", "Escape or Enter"),
             ("Edit a line's points", "Double-click"),
+            ("Let go of an elbow arrow's segment", "Double-click its handle"),
             ("Add a joined shape", "Ctrl+Arrow"),
             ("Add or edit text", "Double-click or Enter"),
             ("Finish typing", "Escape or Ctrl+Enter"),
+            ("Crop an image", "Double-click or Enter"),
         ],
     ),
     (
@@ -48,6 +50,7 @@ const LEFT: &[Section] = &[
             ("Move up or down a page", "PageUp, PageDown"),
             ("Move left or right a page", "Shift+PageUp, Shift+PageDown"),
             ("Grid", "Ctrl+'"),
+            ("Snap to objects", "Alt+S, or hold Ctrl"),
         ],
     ),
 ];
@@ -62,6 +65,7 @@ const RIGHT: &[Section] = &[
             ("Paste as plain text", "Ctrl+Shift+V"),
             ("Duplicate", "Ctrl+D or Alt+Drag"),
             ("Select all", "Ctrl+A"),
+            ("Find text", "Ctrl+F"),
             ("Delete", "Delete"),
             ("Move", "Arrow keys, further with Shift"),
             ("Copy, paste styles", "Ctrl+Alt+C, Ctrl+Alt+V"),

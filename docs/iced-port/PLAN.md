@@ -298,6 +298,8 @@ Kept or added:
 | 11 | Desktop parity | **Done** 2026-11-15 (results below); by-hand checks mostly done 2026-12-28, see the second review |
 | – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 agreed (end of this file) |
 | 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
+| 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
+| 14 | Replacing the Tauri app | Agreed 2026-12-28, after 13 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1171,3 +1173,60 @@ middle of its sides, as in Excalidraw. A side is resized from all along the
 line just outside it, and a press on the outline itself moves the shape. Three
 such presses gave the same result in both apps. The shortcut list's keys are in
 the normal text colour, readable on dark themes (PR #19).
+
+### Phases 13 and 14, agreed 2026-12-28
+
+**Decision (Rafa): the Iced app is to replace the Tauri app.**
+
+| # | Phase | Contents |
+|---|---|---|
+| 13 | The rest of the tools | Resizing a text box so its text wraps; image cropping; search (Ctrl+F); snapping to other shapes; dragging the segments of elbow arrows; copy as SVG |
+| 14 | Replacing the Tauri app | Import its settings, themes, library and session on the first start; take over the package name, launcher entry and file association; run the benchmarks again; retire the Tauri app from the README and CI |
+
+### Phase 13 result, 2026-12-28: the rest of the tools
+
+All of the phase's contents are in, following Excalidraw 0.18.1:
+
+- **Text wrapped by pulling its side** (`text_box.rs`), and "Enable text
+  auto-resizing" in the right-click menu to undo it.
+- **Cropping images** (`crop.rs`): double click or Enter starts it; the
+  corners and sides cut, dragging the picture moves it behind the cut.
+- **Snapping to other shapes** (`snap.rs`): Alt+S, or Ctrl held for once,
+  while dragging, resizing, cropping and drawing. It lines up corners,
+  middles and centres, and keeps equal gaps.
+- **Finding text** (`search.rs`): Ctrl+F or the File menu; a panel with every
+  match, marked on the drawing. Enter and the arrows go through them.
+- **Elbow arrows' segments** (`elbow_fixed.rs`, `segments.rs`): dragged by
+  their middles, they stay; a double click on the handle lets one go. Their
+  ends can now be dragged too, which they could not before.
+- **Copy as SVG**, in the Export and right-click menus.
+
+Fixed on the way: an elbow arrow made "elbow" again from the panel was
+flattened to a straight line; with the grid on, a click on a shape off the
+grid moved it.
+
+Checked:
+
+- `tests/elbow.rs` replays 579 steps (segments moved and let go, ends moved,
+  drags ended) recorded from Excalidraw's own code; all give the same arrow.
+- The same gestures in both apps in the headless mutter, comparing the saved
+  elements: four snaps (sides, equal gaps, a resize, a new ellipse), a crop by
+  the side and by the corner, a text's side pulled in, and three drags of an
+  elbow arrow's parts. All the same, but for a pixel where the script put the
+  pointer.
+- Search and copy as SVG were driven in the Iced app only: Ctrl+F did not open
+  Excalidraw's search in the driven Tauri app.
+
+Different on purpose:
+
+- The picture being cropped follows the pointer; Excalidraw moves it by the
+  picture's own pixels, so it runs ahead or falls behind.
+- With Shift, a dragged shape does not snap off the axis it is kept on.
+- Snapping, like the Tauri app's, is kept from tab to tab but not between runs.
+- The text tool shows no snap lines before a click: Excalidraw shows them, but
+  puts the text at the pointer all the same.
+
+Still missing, to add if missed: view and zen modes, the eyedropper, the frame
+actions, selecting several library items, Alt+arrow in flowcharts, resetting
+the canvas and its background colour. The benchmarks were not run again; they
+are part of phase 14.

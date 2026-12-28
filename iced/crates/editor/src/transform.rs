@@ -1,6 +1,8 @@
 //! The selection box, its handles, and resizing and rotating with them.
 
 use crate::geometry::{self, bounds_of, rotate, Bounds};
+use crate::elbow_fixed::Segment;
+use crate::segments::segments_value;
 use crate::Modifiers;
 use rough::Point;
 use scene::edit::{num, update, update_num, update_points, Updates};
@@ -36,7 +38,7 @@ impl Handle {
     }
 
     /// Which sides it moves: (-1 left / 0 / 1 right, -1 top / 0 / 1 bottom).
-    fn sides(self) -> (i8, i8) {
+    pub(crate) fn sides(self) -> (i8, i8) {
         match self {
             Handle::N => (0, -1),
             Handle::S => (0, 1),
@@ -90,7 +92,9 @@ impl Handles {
 }
 
 pub fn handles(selected: &[&Element], zoom: f64) -> Option<Handles> {
-    let pad = PADDING_PX / zoom;
+    // An image's handles are on its very edge.
+    let image = matches!(selected, [e] if e.kind == Kind::Image);
+    let pad = if image { 0.0 } else { PADDING_PX / zoom };
     let (local, frame): ([f64; 4], Box<dyn Fn(Point) -> Point>) = match selected {
         [] => return None,
         [e] => {
@@ -118,12 +122,7 @@ pub fn handles(selected: &[&Element], zoom: f64) -> Option<Handles> {
             (*h, frame([if sx < 0 { x0 } else { x1 }, if sy < 0 { y0 } else { y1 }]))
         })
         .collect();
-    let [l, t, r, b] = local;
-    let mut sides = match selected {
-        // An image is resized from its very edge.
-        [e] if e.kind == Kind::Image => Some([[l, t], [r, t], [r, b], [l, b]].map(&frame)),
-        _ => Some(corners),
-    };
+    let mut sides = Some(corners);
     // A two-point line is resized by its ends in Excalidraw, not a box; until
     // that editor exists (phase 3) it has no box handles, only rotation.
     if let [e] = selected {
@@ -156,7 +155,9 @@ fn sign(x: f64) -> f64 {
 
 pub(crate) struct Resize {
     originals: Vec<Element>,
-    handle: Handle,
+    pub handle: Handle,
+    /// Where the pointer took hold of it.
+    pub start: Point,
     /// The box being resized: the element's own (local) box for one, the
     /// scene box around several.
     frame: Bounds,
@@ -184,8 +185,17 @@ impl Resize {
         Self {
             originals,
             handle,
+            start: p,
             frame,
             grab,
+        }
+    }
+
+    /// The box whose sides snap to other shapes: none for a turned element.
+    pub fn snap_box(&self) -> Option<Bounds> {
+        match self.originals.as_slice() {
+            [e] if e.angle.abs() > 0.01 => None,
+            all => bounds_of(all.iter()),
         }
     }
 
@@ -225,6 +235,31 @@ impl Resize {
             }
         }
         (sx, sy, [fx, fy])
+    }
+
+    /// A text on its own, pulled by its left or right side: it, and how wide
+    /// that makes it. Its size stays, and its lines are wrapped to fit
+    /// (`resizeSingleTextElement`).
+    pub fn text_width(&self, p: Point) -> Option<(&Element, f64)> {
+        let [e] = self.originals.as_slice() else { return None };
+        if e.kind != Kind::Text {
+            return None;
+        }
+        let x = geometry::to_local(e, p)[0] - self.grab[0];
+        match self.handle {
+            Handle::E => Some((e, x)),
+            Handle::W => Some((e, e.width - x)),
+            _ => None,
+        }
+    }
+
+    /// Where a text `e` goes when it becomes `w` by `h`: the top of the side
+    /// that was not pulled stays where it is.
+    pub fn text_place(&self, e: &Element, w: f64, h: f64) -> Point {
+        let left = self.handle == Handle::W;
+        let fixed = geometry::to_scene(e, [if left { e.width } else { 0.0 }, 0.0]);
+        let from_centre = rotate([if left { w / 2.0 } else { -w / 2.0 }, -h / 2.0], [0.0, 0.0], e.angle);
+        [fixed[0] - from_centre[0] - w / 2.0, fixed[1] - from_centre[1] - h / 2.0]
     }
 
     pub fn updates(&self, p: Point, m: Modifiers) -> Vec<(String, Updates)> {
@@ -299,6 +334,12 @@ fn scaled(
         let pts: Vec<Point> = pts.iter().map(|p| [p[0] - o[0], p[1] - o[1]]).collect();
         let b = box_of(&pts);
         out.push(update_points(&pts));
+        // Segments of an elbow arrow put in place go with it.
+        if let Some(fixed) = e.raw().get("fixedSegments").and_then(serde_json::Value::as_array).filter(|f| !f.is_empty()) {
+            let index = |s: &serde_json::Value| s.get("index")?.as_u64().map(|i| i as usize).filter(|i| *i > 0 && *i < pts.len());
+            let fixed: Vec<Segment> = fixed.iter().filter_map(index).map(|i| Segment { index: i, start: pts[i - 1], end: pts[i] }).collect();
+            out.push(update("fixedSegments", segments_value(&fixed)));
+        }
         (o, b)
     } else if let Some(f) = &e.free_draw {
         let pts: Vec<Point> = f.points.iter().map(|p| map(*p)).collect();

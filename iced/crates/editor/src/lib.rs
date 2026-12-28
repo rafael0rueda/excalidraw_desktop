@@ -11,7 +11,9 @@
 mod arrange;
 mod binding;
 mod bound_text;
+mod crop;
 pub mod elbow;
+pub mod elbow_fixed;
 mod erase;
 mod flowchart;
 mod frames;
@@ -22,7 +24,11 @@ mod insert;
 mod links;
 mod multipoint;
 mod props;
+mod search;
+mod segments;
+mod snap;
 pub mod text;
+mod text_box;
 mod transform;
 
 use geometry::{bounds_of, contains, Bounds};
@@ -37,8 +43,11 @@ use std::collections::HashSet;
 pub use arrange::{Align, Axis};
 pub use insert::ImageFile;
 pub use links::{link_handle, normalize_link, LINK_SIZE};
+pub use search::Match;
+pub use snap::SnapLine;
 pub use props::{ArrowType, Field, Panel, Prop, FONT_SIZES};
 pub use text::Measure;
+pub use text_box::auto_resize;
 pub use transform::Handle;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -119,17 +128,25 @@ enum Gesture {
     Drag {
         start: Point,
         origins: Vec<(String, f64, f64)>,
-        /// The selection's top left when it was picked up: what the grid
-        /// snaps.
-        corner: Point,
+        /// The selection as it was picked up: what snaps.
+        moving: snap::Moving,
         /// Alt was held: a copy is what is being dragged.
         copied: bool,
     },
     Resize(transform::Resize),
     Rotate(transform::Rotate),
+    /// Cropping an image by a corner or side, or, with none, moving its
+    /// picture behind the cut.
+    Crop {
+        original: Box<Element>,
+        handle: Option<Handle>,
+        start: Point,
+    },
     Create {
         id: String,
         origin: Point,
+        /// How far from the pointer it was started, to be on a shape's line.
+        offset: Point,
     },
     /// A line or arrow drawn a click at a time: open between clicks.
     /// `committed` points are down, and the next follows the pointer.
@@ -150,6 +167,13 @@ enum Gesture {
     Erase {
         last: Point,
     },
+    /// Dragging a segment of an elbow arrow: the one ending at point `index`.
+    Segment {
+        id: String,
+        index: usize,
+        start: Point,
+        moved: bool,
+    },
     /// Dragging one point of a line or arrow.
     Point {
         id: String,
@@ -163,6 +187,8 @@ enum Gesture {
 pub enum PointHandle {
     Point(usize, Point),
     Mid(usize, Point),
+    /// The middle of an elbow arrow's segment that was put in place.
+    Fixed(usize, Point),
 }
 
 /// Point handles' radius on screen.
@@ -180,6 +206,13 @@ pub struct Editor {
     /// Scene units per screen pixel's worth of zoom: thresholds and handle
     /// sizes are fixed on screen.
     pub zoom: f64,
+    /// Shapes snap to each other (`objectsSnapModeEnabled`).
+    pub snapping: bool,
+    /// The part of the scene on screen, the only part snapped to.
+    pub shown: Option<Bounds>,
+    /// What the gesture under way is snapped to, for the overlay.
+    pub snap_lines: Vec<SnapLine>,
+    guides: Option<std::rc::Rc<snap::Guides>>,
     history: History,
     gesture: Option<Gesture>,
     changes: Changes,
@@ -203,6 +236,8 @@ pub struct Editor {
     pub erasing: HashSet<String>,
     /// Ctrl+Alt+C's element, and its label: what Ctrl+Alt+V pastes.
     copied_styles: Option<(Element, Option<Element>)>,
+    /// The image being cropped.
+    crop: Option<crop::Cropping>,
     /// The group whose elements are being picked one by one.
     editing_group: Option<String>,
     measure: Box<dyn Measure>,
@@ -245,6 +280,10 @@ impl Editor {
             style: Style::default(),
             tool_locked: false,
             zoom: 1.0,
+            snapping: false,
+            shown: None,
+            snap_lines: Vec::new(),
+            guides: None,
             history: History::default(),
             gesture: None,
             changes: Changes::default(),
@@ -260,6 +299,7 @@ impl Editor {
             erasing: HashSet::new(),
             copied_styles: None,
             editing_group: None,
+            crop: None,
             measure: Box::new(Approx),
         }
     }
@@ -329,6 +369,7 @@ impl Editor {
 
     fn begin(&mut self) {
         self.finish_open();
+        self.guides = None;
         self.history.begin(&self.scene);
     }
 
@@ -570,7 +611,9 @@ impl Editor {
             return;
         }
         if let Some(kind) = self.tool.element_type() {
-            let p = if kind == "freedraw" { p } else { self.snap(p, m) };
+            let pressed = if kind == "freedraw" { p } else { self.snap(p, m) };
+            let (off, _) = self.snap_pointer(p, m);
+            let p = [0, 1].map(|i| if off[i] == 0.0 { pressed[i] } else { p[i] + off[i] });
             self.begin();
             let mut raw = new_element(kind, p[0], p[1], &self.style);
             if kind == "frame" {
@@ -583,7 +626,7 @@ impl Editor {
             }
             if let Some(id) = self.add(self.scene.elements.len(), raw) {
                 self.selection = vec![id.clone()];
-                self.gesture = Some(Gesture::Create { id, origin: p });
+                self.gesture = Some(Gesture::Create { id, origin: p, offset: [p[0] - pressed[0], p[1] - pressed[1]] });
             }
             return;
         }
@@ -595,9 +638,14 @@ impl Editor {
                 return;
             };
             self.begin();
+            let elbow = self.scene.by_id(&id).and_then(|e| e.linear.as_ref()).is_some_and(|l| l.elbowed);
             let index = match handle {
                 PointHandle::Point(i, _) => i,
-                PointHandle::Mid(i, at) => {
+                PointHandle::Mid(i, _) | PointHandle::Fixed(i, _) if elbow => {
+                    self.gesture = Some(Gesture::Segment { id, index: i + 1, start: p, moved: false });
+                    return;
+                }
+                PointHandle::Mid(i, at) | PointHandle::Fixed(i, at) => {
                     // A new point where the middle handle was.
                     let Some(e) = self.scene.by_id(&id).cloned() else {
                         return;
@@ -610,11 +658,15 @@ impl Editor {
                     i + 1
                 }
             };
-            self.selected_point = Some(index);
+            // An elbow arrow's points are its route's: none can be deleted.
+            self.selected_point = (!elbow).then_some(index);
             self.gesture = Some(Gesture::Point { id, index });
             return;
         }
-        if let Some(handle) = self.handle_at(p) {
+        if self.crop.is_some() && self.crop_down(p) {
+            return;
+        }
+        if let Some(handle) = self.handle_at(p).filter(|_| self.crop.is_none()) {
             let selected: Vec<Element> = self.selected().into_iter().cloned().collect();
             self.begin();
             self.gesture = Some(match handle {
@@ -664,12 +716,13 @@ impl Editor {
             .filter(|e| !arrange::is_locked(e))
             .map(|e| (e.id.clone(), e.x, e.y))
             .collect();
-        let corner = self.selection_bounds().map_or(p, |b| [b[0], b[1]]);
+        let moving = snap::Moving::new(&self.selected(), p);
         self.begin();
-        self.gesture = Some(Gesture::Drag { start: p, origins, corner, copied: false });
+        self.gesture = Some(Gesture::Drag { start: p, origins, moving, copied: false });
     }
 
     pub fn pointer_move(&mut self, p: Point, m: Modifiers) {
+        self.snap_lines.clear();
         match self.gesture.take() {
             Some(Gesture::Erase { last }) => {
                 // The release repeats the last point: nothing new there.
@@ -702,23 +755,34 @@ impl Editor {
                 self.select(ids);
                 self.gesture = Some(Gesture::Marquee { start, base });
             }
-            Some(Gesture::Drag { start, mut origins, corner, mut copied }) => {
+            Some(Gesture::Drag { start, mut origins, moving: shape, mut copied }) => {
                 if m.alt && !copied && !self.is_click(start, p) {
                     origins = self.leave_copy(origins);
+                    self.guides = None;
                     copied = true;
                 }
                 let (mut dx, mut dy) = (p[0] - start[0], p[1] - start[1]);
+                let mut free = [true; 2];
                 if m.shift {
                     // Shift keeps the drag on one axis.
                     if dx.abs() > dy.abs() {
                         dy = 0.0;
+                        free[1] = false;
                     } else {
                         dx = 0.0;
+                        free[0] = false;
                     }
                 }
-                // The selection's top left lands on the grid.
-                let to = self.snap([corner[0] + dx, corner[1] + dy], m);
-                let (dx, dy) = (to[0] - corner[0], to[1] - corner[1]);
+                // Not moved, or back where it was: it stays, snapped or not.
+                if p != start {
+                    // It lines up with another shape, or else its top left
+                    // lands on the grid (`calculateOffset`).
+                    let off = self.snap_drag(&shape, [dx, dy], free, m);
+                    let to = self.snap([shape.bounds[0] + dx, shape.bounds[1] + dy], m);
+                    dx = if off[0] == 0.0 { to[0] - shape.bounds[0] } else { dx + off[0] };
+                    dy = if off[1] == 0.0 { to[1] - shape.bounds[1] } else { dy + off[1] };
+                    self.show_drag_snaps(&shape, [dx, dy], m);
+                }
                 for (id, x, y) in &origins {
                     self.change(id, vec![update_num("x", x + dx), update_num("y", y + dy)]);
                 }
@@ -727,10 +791,22 @@ impl Editor {
                     self.update_bound_arrows(id, &moving);
                 }
                 self.frame_hint = self.frame_at(p, &moving);
-                self.gesture = Some(Gesture::Drag { start, origins, corner, copied });
+                self.gesture = Some(Gesture::Drag { start, origins, moving: shape, copied });
             }
             Some(Gesture::Resize(r)) => {
-                let updates = r.updates(self.snap(p, m), m);
+                let snapped = (p != r.start).then(|| self.snap(p, m));
+                let p = match (snapped, r.snap_box()) {
+                    (None, _) => p,
+                    (Some(p), None) => p,
+                    (Some(p), Some(b)) => {
+                        let off = self.snap_sides(b, r.handle, [p[0] - r.start[0], p[1] - r.start[1]], m);
+                        [p[0] + off[0], p[1] + off[1]]
+                    }
+                };
+                let updates = match r.text_width(p) {
+                    Some((e, width)) => vec![(e.id.clone(), self.wrapped_to(e, width, |w, h| r.text_place(e, w, h)))],
+                    None => r.updates(p, m),
+                };
                 let moving: HashSet<String> = updates.iter().map(|u| u.0.clone()).collect();
                 for (id, updates) in updates {
                     self.change(&id, updates);
@@ -738,7 +814,14 @@ impl Editor {
                     self.sync_label(&id, true);
                     self.update_bound_arrows(&id, &moving);
                 }
+                if snapped.is_some() && r.snap_box().is_some() {
+                    self.show_box_snaps(m);
+                }
                 self.gesture = Some(Gesture::Resize(r));
+            }
+            Some(Gesture::Crop { original, handle, start }) => {
+                self.crop_move(&original, handle, start, p, m);
+                self.gesture = Some(Gesture::Crop { original, handle, start });
             }
             Some(Gesture::Rotate(r)) => {
                 let updates = r.updates(p, m);
@@ -750,14 +833,30 @@ impl Editor {
                 }
                 self.gesture = Some(Gesture::Rotate(r));
             }
+            Some(Gesture::Segment { id, mut index, start, moved }) => {
+                let moved = moved || p != start;
+                if moved {
+                    index = self.drag_segment(&id, index, self.snap(p, m));
+                }
+                self.gesture = Some(Gesture::Segment { id, index, start, moved });
+            }
             Some(Gesture::Point { id, index }) => {
                 self.move_point(&id, index, self.snap(p, m), m);
                 self.gesture = Some(Gesture::Point { id, index });
             }
-            Some(Gesture::Create { id, origin }) => {
-                let freehand = self.scene.by_id(&id).is_some_and(|e| e.kind == Kind::FreeDraw);
-                let q = if freehand { p } else { self.snap(p, m) };
+            Some(Gesture::Create { id, origin, offset }) => {
+                let kind = self.scene.by_id(&id).map(|e| e.kind);
+                let mut q = if kind == Some(Kind::FreeDraw) { p } else { self.snap(p, m) };
+                q = [q[0] + offset[0], q[1] + offset[1]];
+                let boxed = !matches!(kind, Some(Kind::FreeDraw | Kind::Line | Kind::Arrow)) && q != origin;
+                if boxed {
+                    let off = self.snap_corner(q, m);
+                    q = [q[0] + off[0], q[1] + off[1]];
+                }
                 self.create_to(&id, origin, q, m);
+                if boxed {
+                    self.show_box_snaps(m);
+                }
                 // What the arrow's end would bind to, shown while drawing.
                 self.binding_hint = self
                     .scene
@@ -770,14 +869,15 @@ impl Editor {
                             .map(|q| geometry::to_scene(e, *q))
                     })
                     .and_then(|q| self.bindable_at(q, &id));
-                self.gesture = Some(Gesture::Create { id, origin });
+                self.gesture = Some(Gesture::Create { id, origin, offset });
             }
             Some(Gesture::Points { id, origin, committed }) => {
                 self.points_move(&id, origin, committed, p, m);
                 self.gesture = Some(Gesture::Points { id, origin, committed });
             }
             Some(open @ Gesture::Flowchart { .. }) => self.gesture = Some(open),
-            None => {}
+            // Where a shape would start, before it is.
+            None => self.snap_lines = self.snap_pointer(p, m).1,
         }
     }
 
@@ -849,13 +949,14 @@ impl Editor {
 
     pub fn pointer_up(&mut self, p: Point, m: Modifiers) {
         self.pointer_move(p, m);
+        self.snap_lines.clear();
         self.marquee = None;
         self.binding_hint = None;
         self.frame_hint = None;
         match self.gesture.take() {
             // Neither ends with the button.
             Some(open @ (Gesture::Points { .. } | Gesture::Flowchart { .. })) => self.gesture = Some(open),
-            Some(Gesture::Create { id, origin })
+            Some(Gesture::Create { id, origin, .. })
                 if self.is_click(origin, p) && self.scene.by_id(&id).is_some_and(|e| matches!(e.kind, Kind::Line | Kind::Arrow)) =>
             {
                 // A click: the first point of a line drawn by clicks.
@@ -903,11 +1004,14 @@ impl Editor {
                     .and_then(|e| {
                         e.linear
                             .as_ref()
-                            .map(|l| index == 0 || index + 1 == l.points.len())
+                            // An elbow arrow's route changes as it is
+                            // dragged, and only its ends are.
+                            .map(|l| l.elbowed || index == 0 || index + 1 == l.points.len())
                     })
                     .unwrap_or(false);
                 if is_end {
                     self.rebind(&id);
+                    self.tidy_elbow(&id);
                 }
                 self.commit();
             }
@@ -935,7 +1039,14 @@ impl Editor {
                 let moved = origins.iter().any(|(id, x, y)| self.scene.by_id(id).is_some_and(|e| e.x != *x || e.y != *y));
                 if moved {
                     self.update_frames_after_drag(&moving, p);
+                    for arrow in moving.iter().flat_map(|id| self.bound_arrows_of(id)).collect::<HashSet<_>>() {
+                        self.tidy_elbow(&arrow);
+                    }
                 }
+                self.commit();
+            }
+            Some(Gesture::Segment { id, .. }) => {
+                self.tidy_elbow(&id);
                 self.commit();
             }
             Some(_) => self.commit(),
@@ -949,6 +1060,7 @@ impl Editor {
 
     /// Escape in the middle of a gesture: everything goes back.
     pub fn cancel_gesture(&mut self) {
+        self.snap_lines.clear();
         if matches!(self.gesture, Some(Gesture::Erase { .. })) {
             // Escape: nothing is erased.
             self.gesture = None;
@@ -996,6 +1108,9 @@ impl Editor {
                 return true;
             }
             return false;
+        }
+        if matches!(key, Key::Escape | Key::Enter) && self.finish_crop() {
+            return true;
         }
         if self.editing.is_some() {
             // Typing goes to the app's text box; only these reach here.
@@ -1189,7 +1304,7 @@ impl Editor {
     /// The handles of the line editor, for drawing them.
     pub fn point_handles(&self) -> Vec<PointHandle> {
         let Some(e) = self.point_edited() else {
-            return Vec::new();
+            return self.elbow_handles();
         };
         let Some(l) = e.linear.as_ref() else {
             return Vec::new();
@@ -1218,7 +1333,7 @@ impl Editor {
     fn point_handle_at(&self, p: Point) -> Option<PointHandle> {
         let reach = (POINT_HANDLE_PX + 3.0) / self.zoom;
         self.point_handles().into_iter().find(|h| {
-            let (PointHandle::Point(_, at) | PointHandle::Mid(_, at)) = *h;
+            let (PointHandle::Point(_, at) | PointHandle::Mid(_, at) | PointHandle::Fixed(_, at)) = *h;
             geometry::distance(at, p) <= reach
         })
     }
@@ -1242,6 +1357,9 @@ impl Editor {
     }
 
     fn move_point(&mut self, id: &str, index: usize, p: Point, m: Modifiers) {
+        if self.drag_elbow_end(id, index == 0, p) {
+            return;
+        }
         let Some(e) = self.scene.by_id(id).cloned() else {
             return;
         };
@@ -1425,54 +1543,6 @@ impl Editor {
         if l.elbowed {
             self.reroute(id);
         }
-    }
-
-    /// An elbow arrow routed again between its ends, bound ones at their
-    /// fixed points (`updateElbowArrowPoints`).
-    fn reroute(&mut self, id: &str) {
-        let Some(a) = self.scene.by_id(id).cloned() else { return };
-        let Some(l) = a.linear.clone() else { return };
-        if !l.elbowed || l.points.len() < 2 {
-            return;
-        }
-        let bound = |key: &str| -> Option<(Element, [f64; 2])> {
-            let b = a.raw().get(key)?;
-            let e = self.visible(b.get("elementId")?.as_str()?)?.clone();
-            let fp = b.get("fixedPoint")?.as_array()?;
-            Some((e, [fp.first()?.as_f64()?, fp.get(1)?.as_f64()?]))
-        };
-        let (sb, eb) = (bound("startBinding"), bound("endBinding"));
-        let start = elbow::End {
-            point: geometry::to_scene(&a, l.points[0]),
-            bound: sb.as_ref().map(|(e, fp)| (e, *fp)),
-            hovered: None,
-            arrowhead: l.start_arrowhead.is_some(),
-        };
-        let end = elbow::End {
-            point: geometry::to_scene(&a, l.points[l.points.len() - 1]),
-            bound: eb.as_ref().map(|(e, fp)| (e, *fp)),
-            hovered: None,
-            arrowhead: l.end_arrowhead.is_some(),
-        };
-        if let Some((x, y, points)) = elbow::route(&start, &end, false) {
-            self.set_elbow_route(id, x, y, &points);
-        }
-    }
-
-    /// `normalizeArrowElementUpdate`'s fields: the route, no fixed segments.
-    fn set_elbow_route(&mut self, id: &str, x: f64, y: f64, points: &[Point]) {
-        self.change(
-            id,
-            vec![
-                update_points(points),
-                update_num("x", x),
-                update_num("y", y),
-                update("fixedSegments", Value::Null),
-                update("startIsSpecial", Value::Null),
-                update("endIsSpecial", Value::Null),
-            ],
-        );
-        self.sync_label(id, false);
     }
 
     /// `updateBoundElements`: the arrows bound to `id` follow it, except
@@ -1834,6 +1904,9 @@ impl Editor {
         if self.tool != Tool::Selection {
             return;
         }
+        if self.release_segment_at(p) {
+            return;
+        }
         let hit = self.element_at(p).map(|e| e.id.clone());
         match hit {
             Some(id) if self.enter_group(&id) => {}
@@ -1876,6 +1949,13 @@ impl Editor {
             return;
         }
         let font = Self::font_of(&e);
+        if !auto_resize(&e) {
+            // Its width was set by hand: only the lines change.
+            let wrapped = text::wrap(&typed, font, e.width, self.measure.as_ref());
+            let (_, h) = text::measure(&wrapped, font, self.measure.as_ref());
+            self.change(&edit.id, vec![update("text", wrapped), update("originalText", typed), update_num("height", h)]);
+            return;
+        }
         let (w, h) = text::measure(&typed, font, self.measure.as_ref());
         // Left-aligned text grows to the right; centred grows both ways.
         let dx = match e.text.as_ref().map_or("left", |t| t.text_align.as_str()) {

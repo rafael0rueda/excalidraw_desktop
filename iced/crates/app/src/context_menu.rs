@@ -15,6 +15,9 @@ pub enum Action {
     Copy,
     Paste,
     CopyPng,
+    CopySvg,
+    AutoResize,
+    Crop,
     CopyStyles,
     PasteStyles,
     Group,
@@ -36,6 +39,7 @@ pub enum Action {
     SelectAll,
     UnlockAll,
     ToggleGrid,
+    ToggleSnapping,
 }
 
 /// The menu's width, and an entry's height, for keeping it on screen.
@@ -73,18 +77,19 @@ impl App {
         use Entry::{Item, Rule};
         let editor = &self.tab().doc.editor;
         if editor.selection.is_empty() {
-            let mut v = vec![Item("Paste", "Ctrl+V", Paste), Rule, Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Rule, Item("Select all", "Ctrl+A", SelectAll)];
+            let mut v = vec![Item("Paste", "Ctrl+V", Paste), Rule, Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Select all", "Ctrl+A", SelectAll)];
             if editor.any_locked() {
                 v.push(Item("Unlock all", "", UnlockAll));
             }
             v.push(Rule);
+            v.push(Item(if self.snapping { "Stop snapping to objects" } else { "Snap to objects" }, "Alt+S", ToggleSnapping));
             v.push(Item(if editor.grid_size().is_some() { "Hide grid" } else { "Show grid" }, "Ctrl+'", ToggleGrid));
             return v;
         }
         let selected = editor.selection.len();
         let grouped = editor.can_ungroup();
         let mut v = vec![Item("Cut", "Ctrl+X", Cut), Item("Copy", "Ctrl+C", Copy), Item("Paste", "Ctrl+V", Paste), Rule];
-        v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
+        v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
         if selected > 1 {
             v.push(Item("Group selection", "Ctrl+G", Group));
         }
@@ -100,6 +105,12 @@ impl App {
         }
         if editor.can_bind_text() {
             v.push(Item("Bind text to the container", "", BindText));
+        }
+        if editor.can_auto_resize() {
+            v.push(Item("Enable text auto-resizing", "", AutoResize));
+        }
+        if editor.croppable().is_some() {
+            v.push(Item("Crop image", "Enter", Crop));
         }
         if editor.can_wrap_text() {
             v.push(Item("Wrap text in a container", "", WrapText));
@@ -151,6 +162,14 @@ impl App {
                 let selection = !editor.selection.is_empty();
                 return self.copy_image_of(selection);
             }
+            Action::CopySvg => {
+                let selection = !editor.selection.is_empty();
+                return self.copy_svg_of(selection);
+            }
+            Action::AutoResize => editor.enable_auto_resize(),
+            Action::Crop => {
+                self.start_crop();
+            }
             Action::CopyStyles => {
                 editor.copy_styles();
             }
@@ -174,6 +193,7 @@ impl App {
             Action::SelectAll => editor.select_all(),
             Action::UnlockAll => editor.unlock_all(),
             Action::ToggleGrid => self.toggle_grid(),
+            Action::ToggleSnapping => self.toggle_snapping(),
         }
         Task::none()
     }
@@ -215,5 +235,12 @@ impl App {
     /// Ctrl+' and the menu: the grid of the drawing in view.
     pub fn toggle_grid(&mut self) {
         self.tab_mut().doc.editor.toggle_grid();
+    }
+
+    /// Alt+S and the menu: shapes snap to each other, or stop.
+    pub fn toggle_snapping(&mut self) {
+        self.snapping = !self.snapping;
+        self.tab_mut().doc.editor.snap_lines.clear();
+        self.status = Some(if self.snapping { "Snapping to objects" } else { "Not snapping to objects" }.into());
     }
 }

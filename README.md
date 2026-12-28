@@ -202,11 +202,11 @@ drawings, and has the same tabs, themes, export options and library. It uses
 less memory, stays smoother on large drawings, and needs neither WebKitGTK nor
 GTK.
 
-**It does not do everything yet.** It draws and edits with the same gestures
-and shortcuts, but some of Excalidraw's tools are missing, such as image
-cropping, search, snapping to other shapes and copying as SVG. What differs is
-listed at the end of [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md). The
-Tauri app described in the rest of this file remains the main one.
+It draws and edits with the same tools, gestures and shortcuts. A few of
+Excalidraw's extras are missing, such as view and zen modes and the
+eyedropper; what differs is listed at the end of
+[docs/iced-port/PLAN.md](docs/iced-port/PLAN.md). It is to replace the Tauri
+app described in the rest of this file, which remains the main one for now.
 
 There is no download of it: build its packages, with `podman` and `rpmbuild`
 installed and after `npm install`, then install the one for your system.

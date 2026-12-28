@@ -245,7 +245,7 @@ pub fn file_menu(app: &App) -> Element<'_, Message> {
         }
         items = items.push(item(look, "Clear recent", "", Message::ClearRecent));
     }
-    items = items.push(rule(look)).push(item(look, "Keyboard shortcuts", "?", Message::Shortcuts)).push(item(look, "Quit", "Ctrl+Q", Message::Quit));
+    items = items.push(rule(look)).push(item(look, "Find…", "Ctrl+F", Message::Search(crate::search::Msg::Open))).push(item(look, "Keyboard shortcuts", "?", Message::Shortcuts)).push(item(look, "Quit", "Ctrl+Q", Message::Quit));
     dropdown(look, 8.0, items)
 }
 
@@ -283,6 +283,7 @@ pub fn export_menu(app: &App) -> Element<'_, Message> {
         item(look, "Export SVG…", "", Message::Export(Kind::Svg)),
         rule(look),
         item(look, "Copy image to clipboard", "Ctrl+Shift+C", Message::CopyImage),
+        item(look, "Copy as SVG", "", Message::CopySvg),
         rule(look),
         item(look, "Transparent background", check(p.transparent), Message::ExportChoice(Choice::Transparent)),
         item(look, "Embed drawing in exported files", check(p.embed_scene), Message::ExportChoice(Choice::Embed)),

@@ -413,7 +413,8 @@ impl Editor {
                 let was = e.linear.as_ref().is_some_and(|l| l.elbowed);
                 let elbow = *t == ArrowType::Elbow;
                 let mut u = vec![update("roundness", if *t == ArrowType::Round { json!({ "type": 2 }) } else { Value::Null }), update("elbowed", elbow)];
-                if was || elbow {
+                if was != elbow {
+                    u.extend(["fixedSegments", "startIsSpecial", "endIsSpecial"].map(|k| update(k, Value::Null)));
                     if let Some(l) = &e.linear {
                         if let (Some(a), Some(b)) = (l.points.first(), l.points.last()) {
                             u.push(scene::edit::update_points(&[*a, *b]));
@@ -465,7 +466,7 @@ impl Editor {
         let font = Self::font_of(&e);
         let raw = e.raw();
         let original = raw.get("originalText").and_then(Value::as_str).unwrap_or(&t.text).to_owned();
-        let auto = raw.get("autoResize").and_then(Value::as_bool).unwrap_or(true);
+        let auto = crate::auto_resize(&e);
         let wrapped = if auto { original } else { text::wrap(&original, font, e.width, self.measure.as_ref()) };
         let (w, h) = text::measure(&wrapped, font, self.measure.as_ref());
         let width = if auto { w } else { e.width };

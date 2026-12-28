@@ -8,7 +8,8 @@
 
 use crate::measure::Shaped;
 use crate::{App, Message};
-use editor::{text::normalize, Editor, Measure};
+use editor::text::{normalize, source_lines as lines, SourceLine as Line};
+use editor::{Editor, Measure};
 use iced::widget::text_editor::{Action, Content, Cursor, Position};
 use iced::Point;
 use scene::Element;
@@ -23,31 +24,6 @@ pub const BLINK: Duration = Duration::from_millis(500);
 pub struct Marks {
     pub caret: Option<[f64; 4]>,
     pub selection: Vec<[f64; 4]>,
-}
-
-/// A line as shown: its text, and where that starts in what was typed.
-#[derive(Debug, PartialEq)]
-struct Line<'a> {
-    start: usize,
-    text: &'a str,
-}
-
-/// Where each line of `shown` (wrapped) comes from in `typed`. Wrapping only
-/// breaks lines, and drops the spaces it breaks them at.
-fn lines<'a>(typed: &str, shown: &'a str) -> Vec<Line<'a>> {
-    let mut at = 0;
-    let mut out = Vec::new();
-    for text in shown.split('\n') {
-        out.push(Line { start: at, text });
-        at = (at + text.len()).min(typed.len());
-        let rest = typed.get(at..).unwrap_or_default();
-        let dropped = rest.len() - rest.trim_start_matches(|c: char| c != '\n' && c.is_whitespace()).len();
-        at += dropped;
-        if typed[at..].starts_with('\n') {
-            at += 1;
-        }
-    }
-    out
 }
 
 /// The line `offset` is on, and how far into it. Where a line was wrapped,

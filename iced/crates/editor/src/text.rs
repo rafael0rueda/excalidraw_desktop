@@ -282,6 +282,31 @@ pub fn bound_position(
     (x, y)
 }
 
+/// A line as shown: its text, and where that starts in what was typed.
+#[derive(Debug, PartialEq)]
+pub struct SourceLine<'a> {
+    pub start: usize,
+    pub text: &'a str,
+}
+
+/// Where each line of `shown` (wrapped) comes from in `typed`. Wrapping only
+/// breaks lines, and drops the spaces it breaks them at.
+pub fn source_lines<'a>(typed: &str, shown: &'a str) -> Vec<SourceLine<'a>> {
+    let mut at = 0;
+    let mut out = Vec::new();
+    for text in shown.split('\n') {
+        out.push(SourceLine { start: at, text });
+        at = (at + text.len()).min(typed.len());
+        let rest = typed.get(at..).unwrap_or_default();
+        let dropped = rest.len() - rest.trim_start_matches(|c: char| c != '\n' && c.is_whitespace()).len();
+        at += dropped;
+        if typed[at..].starts_with('\n') {
+            at += 1;
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

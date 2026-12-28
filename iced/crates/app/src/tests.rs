@@ -884,3 +884,25 @@ fn the_caret_follows_a_centred_label() {
     send(&mut app, Message::TextAction(Action::Move(Motion::Home)));
     assert!(caret(&app)[0] < 40.0);
 }
+
+#[test]
+fn an_image_is_cropped_and_drawn_so() {
+    use iced::widget::image::Handle;
+    let mut app = blank();
+    let tab = app.tab().id.clone();
+    let file = images::from_rgba(200, 100, [[255u8, 0, 0, 255], [0, 0, 255, 255]].iter().flat_map(|p| p.repeat(100)).collect::<Vec<u8>>().repeat(100)).unwrap();
+    send(&mut app, Message::ImageReady(tab, Ok(file), [100.0, 50.0], false));
+    let id = app.tab().doc.editor.selection[0].clone();
+    press(&mut app, Key::Named(Named::Enter), keyboard::Modifiers::empty());
+    assert!(app.tab().doc.editor.cropping().is_some());
+    // The left half, red, cut away.
+    send(&mut app, Message::Input(Input::Down([-2.0, 50.0], NONE)));
+    send(&mut app, Message::Input(Input::Move([98.0, 50.0], NONE)));
+    send(&mut app, Message::Input(Input::Up([98.0, 50.0], NONE)));
+    let Handle::Rgba { width, pixels, .. } = &app.tab().doc.layers.images[&id] else { panic!("decoded to pixels") };
+    assert_eq!((*width, &pixels[..3]), (100, &[0u8, 0, 255][..]));
+    assert!(app.crop_ghost().is_some());
+    press(&mut app, Key::Named(Named::Escape), keyboard::Modifiers::empty());
+    assert!(app.crop_ghost().is_none() && app.tab().doc.layers.cropping.is_none());
+    assert_eq!(app.tab().doc.editor.selection, [id]);
+}

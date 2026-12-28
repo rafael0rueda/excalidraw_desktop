@@ -109,6 +109,11 @@ pub struct SceneView<'a, Message> {
     /// caret is on just now.
     pub marks: Marks,
     pub caret_on: bool,
+    /// The whole picture of the image being cropped.
+    pub crop_ghost: Option<&'a iced::widget::image::Handle>,
+    /// What a search found, marked, and the one gone to.
+    pub found: &'a [editor::Match],
+    pub found_at: Option<usize>,
     /// Dragging pans instead of editing: the Hand tool, or Space held.
     pub panning: bool,
     pub timings: Option<&'a RefCell<Timings>>,
@@ -184,6 +189,79 @@ impl<Message> SceneView<'_, Message> {
         }
     }
 
+    /// The image being cropped: all of its picture, faint, and its corners
+    /// marked (`renderCropHandles`).
+    fn crop_marks(&self, frame: &mut Frame<Renderer>, e: &scene::Element) {
+        let z = self.view.zoom;
+        if let (Some(ghost), Some((centre, [w, h]))) = (self.crop_ghost, self.editor.uncropped()) {
+            let size = Size::new(w as f32 * z, h as f32 * z);
+            let c = self.view.to_screen(centre);
+            let at = Point::new(c.x - size.width / 2.0, c.y - size.height / 2.0);
+            frame.draw_image(Rectangle::new(at, size), canvas::Image::new(ghost.clone()).rotation(e.angle as f32).opacity(0.1f32));
+        }
+        let wide = Stroke::default().with_width(3.0).with_color(self.selection);
+        let corners = editor::geometry::corners(e).map(|p| self.view.to_screen(p));
+        for i in 0..4 {
+            let (before, at, after) = (corners[(i + 3) % 4], corners[i], corners[(i + 1) % 4]);
+            let along = |to: Point| {
+                let v = to - at;
+                let len = v.x.hypot(v.y);
+                at + v * (if len > 0.0 { 20f32.min(len / 2.0) / len } else { 0.0 })
+            };
+            let mark = Path::new(|b| {
+                b.move_to(along(before));
+                b.line_to(at);
+                b.line_to(along(after));
+            });
+            frame.stroke(&mark, wide);
+        }
+    }
+
+    /// What the gesture under way is lined up with (`renderSnaps`).
+    fn snap_lines(&self, frame: &mut Frame<Renderer>) {
+        // `SNAP_COLOR_LIGHT`, `SNAP_COLOR_DARK`.
+        let dark = self.background.relative_luminance() < 0.5;
+        let color = if dark { Color::from_rgb8(0xff, 0, 0) } else { Color::from_rgb8(0xff, 0x6b, 0x6b) };
+        let line = Stroke::default().with_width(1.0).with_color(color);
+        let to = |p: [f64; 2]| self.view.to_screen(p);
+        let path = Path::new(|b| {
+            let mut draw = |from: Point, to: Point| {
+                b.move_to(from);
+                b.line_to(to);
+            };
+            for snap in &self.editor.snap_lines {
+                let crosses = match snap {
+                    editor::SnapLine::Points(points) => {
+                        if let (Some(first), Some(last)) = (points.first(), points.last()) {
+                            draw(to(*first), to(*last));
+                        }
+                        points.as_slice()
+                    }
+                    editor::SnapLine::Pointer(at, pointer) => {
+                        draw(to(*at), to(*pointer));
+                        std::slice::from_ref(at)
+                    }
+                    editor::SnapLine::Gap { from, to: end, horizontal } => {
+                        let (from, end) = (to(*from), to(*end));
+                        // Bars at both ends, and two short ones in the middle.
+                        let (across, along) = if *horizontal { (Vector::new(0.0, 8.0), Vector::new(2.0, 0.0)) } else { (Vector::new(8.0, 0.0), Vector::new(0.0, 2.0)) };
+                        let middle = from + (end - from) * 0.5;
+                        draw(from, end);
+                        for (at, half) in [(from, across), (end, across), (middle - along, across * 0.5), (middle + along, across * 0.5)] {
+                            draw(at - half, at + half);
+                        }
+                        &[]
+                    }
+                };
+                for p in crosses.iter().map(|p| to(*p)) {
+                    draw(p - Vector::new(2.0, 2.0), p + Vector::new(2.0, 2.0));
+                    draw(p - Vector::new(-2.0, 2.0), p + Vector::new(-2.0, 2.0));
+                }
+            }
+        });
+        frame.stroke(&path, line);
+    }
+
     /// Selection outlines, handles and the rubber band, in screen pixels.
     fn overlay(&self, frame: &mut Frame<Renderer>) {
         let to = |p: [f64; 2]| self.view.to_screen(p);
@@ -202,9 +280,14 @@ impl<Message> SceneView<'_, Message> {
             }
         }
         if let Some(h) = ed.handles() {
-            frame.stroke(&outline(&h.corners.map(to)), line);
+            let cropping = ed.cropping();
+            if let Some(e) = cropping {
+                self.crop_marks(frame, e);
+            } else {
+                frame.stroke(&outline(&h.corners.map(to)), line);
+            }
             let size = 8.0;
-            for (handle, at) in &h.handles {
+            for (handle, at) in h.handles.iter().filter(|_| cropping.is_none()) {
                 let p = to(*at);
                 let shape = if *handle == Handle::Rotation {
                     Path::circle(p, size / 2.0)
@@ -228,12 +311,19 @@ impl<Message> SceneView<'_, Message> {
                     frame.fill(&dot, if picked { selection } else { Color::WHITE });
                     frame.stroke(&dot, line);
                 }
+                editor::PointHandle::Fixed(_, at) => {
+                    let dot = Path::circle(to(at), 4.0);
+                    frame.fill(&dot, Color::WHITE);
+                    frame.stroke(&dot, line);
+                }
                 editor::PointHandle::Mid(_, at) => {
                     let dot = Path::circle(to(at), 4.0);
+                    // Solid, to be seen on the line it is on.
+                    frame.fill(&dot, Color::WHITE);
                     frame.fill(
                         &dot,
                         Color {
-                            a: 0.3,
+                            a: 0.5,
                             ..selection
                         },
                     );
@@ -248,6 +338,24 @@ impl<Message> SceneView<'_, Message> {
                 ..selection
             });
             frame.stroke(&outline(&editor::geometry::corners(e).map(to)), wide);
+        }
+        if !ed.snap_lines.is_empty() {
+            self.snap_lines(frame);
+        }
+        // What a search found, over the text (`searchMatches`).
+        let dark = self.background.relative_luminance() < 0.5;
+        for (i, m) in self.found.iter().enumerate() {
+            let Some(e) = ed.scene.by_id(&m.id) else { continue };
+            let [r, g, b] = match (dark, self.found_at == Some(i)) {
+                (false, true) => [255, 124, 0],
+                (false, false) => [255, 226, 0],
+                (true, true) => [229, 82, 0],
+                (true, false) => [99, 52, 0],
+            };
+            for b2 in &m.boxes {
+                let corners = [[b2[0], b2[1]], [b2[2], b2[1]], [b2[2], b2[3]], [b2[0], b2[3]]].map(|p| to(editor::geometry::to_scene(e, p)));
+                frame.fill(&outline(&corners), Color::from_rgba8(r, g, b, 0.4));
+            }
         }
         // Link icons, top right of linked elements not selected
         // (`renderLinkIcon`), in Excalidraw's blue on a white tile.

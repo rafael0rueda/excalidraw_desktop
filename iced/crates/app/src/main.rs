@@ -27,6 +27,7 @@ mod bench;
 mod caret;
 mod chrome;
 mod context_menu;
+mod cropping;
 mod doc;
 mod exporting;
 mod help;
@@ -41,6 +42,7 @@ mod measure;
 mod paint;
 mod properties;
 mod script;
+mod search;
 mod session;
 mod shortcuts;
 mod tabs;
@@ -150,6 +152,9 @@ pub enum Message {
     Undo,
     Redo,
     Key(keyboard::Event),
+    /// A key the search panel had no use for.
+    KeyPast(keyboard::Event),
+    Search(search::Msg),
     Paste(Option<String>),
     /// Ctrl+Shift+V: as text, whatever it is.
     PastePlain(Option<String>),
@@ -191,6 +196,9 @@ pub enum Message {
     /// An export or copy finished: what to say, or what went wrong.
     Exported(Result<String, String>),
     CopyImage,
+    CopySvg,
+    /// The SVG to put on the clipboard, or what went wrong.
+    SvgReady(Result<String, String>),
     ExportChoice(exporting::Choice),
     Library(library::Msg),
     Props(properties::Msg),
@@ -288,11 +296,14 @@ pub struct App {
     ticks: u32,
     /// Space held: dragging pans.
     space: bool,
+    /// Shapes snap to each other, in every tab (Alt+S).
+    snapping: bool,
     /// The last pointer position, in the scene: where pastes land.
     pointer: [f64; 2],
     status: Option<String>,
     export_prefs: excalidraw_desktop_core::settings::ExportPreferences,
     library: library::Library,
+    search: Option<search::Search>,
     /// The properties panel's open popup (a palette, the arrowheads, the
     /// fonts), and its hex field as typed.
     popup: Option<properties::Popup>,
@@ -303,6 +314,8 @@ pub struct App {
     /// it is in the on half of its blink.
     caret_since: Instant,
     caret_on: bool,
+    /// The whole picture of the image being cropped, as it is flipped.
+    crop_ghost: Option<iced::widget::image::Handle>,
 }
 
 /// The text box's widget id, to focus it when typing starts.
@@ -368,15 +381,18 @@ impl App {
             zoom: args.zoom.unwrap_or(1.0),
             ticks: 0,
             space: false,
+            snapping: false,
             pointer: [0.0, 0.0],
             status: None,
             export_prefs: Default::default(),
             library: library::Library::load(false).0,
+            search: None,
             popup: None,
             hex: String::new(),
             context: None,
             caret_since: launched,
             caret_on: true,
+            crop_ghost: None,
         };
         if app.dev {
             app.boot_dev(&args);
@@ -575,7 +591,8 @@ impl App {
         let dev = self.dev;
         let tab = &mut self.tabs[self.active];
         let changes = tab.doc.editor.take_changes();
-        if !changes.ids.is_empty() || changes.order {
+        let changed = !changes.ids.is_empty() || changes.order;
+        if changed {
             tab.touch();
             if !dev {
                 self.last_change = Some(Instant::now());
@@ -603,6 +620,14 @@ impl App {
         }
         tab.doc.layers.apply(&tab.doc.editor.scene, changes);
         tab.doc.editor.zoom = f64::from(tab.view.zoom);
+        tab.doc.editor.snapping = self.snapping;
+        let [x, y] = tab.view.to_scene(Point::ORIGIN);
+        let [x2, y2] = tab.view.to_scene(Point::new(self.size.width, self.size.height));
+        tab.doc.editor.shown = Some([x, y, x2, y2]);
+        if changed || self.search_is_elsewhere() {
+            self.find_again();
+        }
+        let tab = &mut self.tabs[self.active];
         let editing = tab.doc.editor.editing_text().map(|(e, typed)| (e.id.clone(), typed));
         match editing {
             Some((id, typed)) if tab.text_box.as_ref().is_none_or(|(box_id, _)| *box_id != id) => {
@@ -933,6 +958,7 @@ impl App {
         if self.prompt.is_none() && !self.queued_errors.is_empty() {
             self.prompt = Some(Prompt::Error(std::mem::take(&mut self.queued_errors).join("\n\n")));
         }
+        self.end_crop();
         let synced = self.sync();
         let saving = self.start_snapshot();
         Task::batch([task, synced, saving])
@@ -940,14 +966,14 @@ impl App {
 
     fn handle(&mut self, message: Message) -> Task<Message> {
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -990,7 +1016,12 @@ impl App {
                         editor.pointer_move(p, m);
                     }
                     Input::Up(p, m) => editor.pointer_up(p, m),
-                    Input::DoubleClick(p) => editor.double_click(p),
+                    Input::DoubleClick(p) => {
+                        if editor.tool == Tool::Selection && self.start_crop() {
+                            return Task::none();
+                        }
+                        self.tab_mut().doc.editor.double_click(p);
+                    }
                     Input::View(_) | Input::Context(..) => {}
                 }
             }
@@ -1019,7 +1050,15 @@ impl App {
             }
             Message::Undo => self.tab_mut().doc.editor.undo(),
             Message::Redo => self.tab_mut().doc.editor.redo(),
-            Message::Key(event) => return self.key(event),
+            Message::Key(event) => {
+                if let (Some(_), keyboard::Event::KeyPressed { key: Key::Named(k @ (Named::ArrowUp | Named::ArrowDown)), .. }) = (&self.search, &event) {
+                    let back = *k == Named::ArrowUp;
+                    return search::arrow(event, back);
+                }
+                return self.key(event);
+            }
+            Message::KeyPast(event) => return self.key(event),
+            Message::Search(m) => return self.search_message(m),
             Message::TextAction(action) => self.text_action(action),
             Message::TextDone => self.tab_mut().doc.editor.finish_text(),
             Message::Paste(text) => return self.paste(text),
@@ -1089,6 +1128,12 @@ impl App {
             Message::ExportTo(kind, job, path) => return self.export_to(kind, job, path),
             Message::Exported(result) => self.exported(result),
             Message::CopyImage => return self.copy_image(),
+            Message::CopySvg => return self.copy_svg_of(false),
+            Message::SvgReady(Ok(svg)) => {
+                self.status = Some("Copied as SVG".into());
+                return clipboard::write(svg);
+            }
+            Message::SvgReady(Err(e)) => self.exported(Err(e)),
             Message::ExportChoice(c) => self.export_choice(c),
             Message::Library(m) => return self.library(m),
             Message::Quit => return self.quit(),
@@ -1190,6 +1235,9 @@ impl App {
                         self.library.open = false;
                         return Task::none();
                     }
+                    if self.search.take().is_some() {
+                        return Task::none();
+                    }
                 }
                 let ctrl = modifiers.command();
                 let shift = modifiers.shift();
@@ -1219,6 +1267,7 @@ impl App {
                         }
                         self.set_view(view);
                     }
+                    (Key::Named(Named::Enter), _) if !ctrl && self.start_crop() => {}
                     _ if typed == "?" && !ctrl => return self.handle(Message::Shortcuts),
                     (_, "t") if ctrl && !shift => self.new_tab(),
                     (_, "s") if ctrl && shift => return self.handle(Message::SaveAs),
@@ -1236,8 +1285,10 @@ impl App {
                     (_, "e") if ctrl && shift => return self.export_start(exporting::Kind::Png),
                     (_, "c") if ctrl && shift => return self.copy_image(),
                     (_, "s") if ctrl => return self.handle(Message::Save),
+                    (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
                     (_, "o") if ctrl => return Self::pick_open(),
                     (_, "n") if ctrl => self.new_tab(),
+                    (_, "f") if ctrl && !shift => return self.handle(Message::Search(search::Msg::Key)),
                     (_, "w") if ctrl => {
                         let id = self.tab().id.clone();
                         return self.close_tab(&id);
@@ -1302,6 +1353,9 @@ impl App {
             grid: Color { a: if look.dark { 0.16 } else { 0.13 }, ..look.text },
             marks: tab.text_box.as_ref().map(|(_, content)| caret::marks(&d.editor, content)).unwrap_or_default(),
             caret_on: self.caret_on,
+            crop_ghost: self.crop_ghost(),
+            found: self.search.as_ref().map_or(&[], |s| &s.matches),
+            found_at: self.search.as_ref().and_then(|s| s.at),
             panning: self.space || d.editor.tool == Tool::Hand,
             timings: self.bench.as_ref().map(|_| &self.timings),
             on_input: Box::new(Message::Input),
@@ -1319,7 +1373,7 @@ impl App {
         }
         let status = text(self.status.clone().unwrap_or_default()).size(12).color(look.muted);
         // Centred in what the theme editor leaves of the drawing.
-        let beside = if self.panel.is_some() || self.library.open { theme_editor::WIDTH } else { 0.0 };
+        let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
         let top = column![toolbar::toolbar(look, &d.editor), container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
         layers = layers.push(container(top).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
         if let Some(props) = properties::view(self) {
@@ -1334,6 +1388,8 @@ impl App {
             layers = layers.push(theme_editor::view(self, panel));
         } else if self.library.open {
             layers = layers.push(library::view(self));
+        } else if let Some(s) = &self.search {
+            layers = layers.push(search::view(self, s));
         }
         let mut window = stack![column![chrome::tab_bar(self), layers].height(Length::Fill)];
         match self.menu {
@@ -1370,7 +1426,8 @@ impl App {
         let size = t.font_size as f32 * zoom;
         // A label's box is its width, so Up and Down go by lines much like
         // the ones shown. Free text gets room to grow.
-        let width = if t.container_id.is_some() { (e.width as f32 * zoom).max(size) } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
+        let wraps = t.container_id.is_some() || !editor::auto_resize(e);
+        let width = if wraps { (e.width as f32 * zoom).max(size) } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
         let editor = text_editor(content)
             .id(TEXT_BOX)
             .on_action(Message::TextAction)
@@ -1381,8 +1438,9 @@ impl App {
             .width(width)
             // All of the text as shown takes clicks.
             .height((e.height as f32 * zoom).max(size))
-            // A label wraps inside its shape; free text only where typed.
-            .wrapping(if t.container_id.is_some() { text::Wrapping::Word } else { text::Wrapping::None })
+            // A label wraps inside its shape, and so does text of a set
+            // width; other text only where typed.
+            .wrapping(if wraps { text::Wrapping::Word } else { text::Wrapping::None })
             .key_binding(|press| {
                 let done = matches!(press.key.as_ref(), Key::Named(Named::Escape))
                     || (matches!(press.key.as_ref(), Key::Named(Named::Enter)) && press.modifiers.command());
@@ -1419,6 +1477,9 @@ impl App {
                 }
                 _ => None,
             }));
+        }
+        if self.search.is_some() {
+            subs.push(search::keys());
         }
         subs.extend(self.blinking());
         if !self.dev {

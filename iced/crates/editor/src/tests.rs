@@ -1461,3 +1461,288 @@ fn a_side_is_resized_from_just_outside_and_moved_from_its_outline() {
     ed.zoom = 0.5;
     assert_eq!(at(&ed, [6.0, 70.0]), Some(Handle::W));
 }
+
+#[test]
+fn a_text_pulled_by_its_side_wraps() {
+    let mut ed = empty();
+    ed.paste_text("one two three four", [0.0, 0.0], 1000.0, false);
+    let id = ed.selection[0].clone();
+    let before = get(&ed, &id).clone();
+    let size = before.text.as_ref().unwrap().font_size;
+    let (right, middle) = (before.x + before.width, before.y + before.height / 2.0);
+    // The left side in by half: the right one stays.
+    drag(&mut ed, [before.x - 4.0, middle], [before.x - 4.0 + before.width / 2.0, middle], NONE);
+    let e = get(&ed, &id).clone();
+    let t = e.text.as_ref().unwrap();
+    assert!((e.width - before.width / 2.0).abs() < 1e-6, "{}", e.width);
+    assert!((e.x + e.width - right).abs() < 1e-6);
+    assert_eq!(e.y, before.y);
+    assert!(t.text.contains('\n') && e.height > before.height);
+    assert_eq!(t.font_size, size, "the letters keep their size");
+    assert!(!auto_resize(&e));
+    // Typing keeps the width.
+    ed.edit_at_element(&id);
+    ed.set_text("one two three four five six seven");
+    ed.finish_text();
+    let typed = get(&ed, &id).clone();
+    assert_eq!((typed.width, typed.x), (e.width, e.x));
+    assert!(typed.height > e.height);
+    // And back to its own width, on one line.
+    assert!(ed.can_auto_resize());
+    ed.enable_auto_resize();
+    let back = get(&ed, &id);
+    assert_eq!(back.text.as_ref().unwrap().text, "one two three four five six seven");
+    assert_eq!(back.height, before.height);
+    assert!(!ed.can_auto_resize());
+    ed.undo();
+    assert!(ed.can_auto_resize());
+}
+
+/// A 400 x 200 picture shown at half that, from (0, 0) to (200, 100).
+fn picture(ed: &mut Editor) -> String {
+    let file = ImageFile { id: "p".into(), mime: "image/png".into(), data_url: "data:".into(), width: 400.0, height: 200.0 };
+    ed.insert_image(&file, [100.0, 50.0], 100.0).unwrap()
+}
+
+fn crop_of(ed: &Editor, id: &str) -> Option<[f64; 6]> {
+    get(ed, id).image.as_ref().unwrap().crop.map(|c| c.map(f64::round))
+}
+
+#[test]
+fn cropping_an_image() {
+    let mut ed = empty();
+    let id = picture(&mut ed);
+    ed.start_crop([400.0, 200.0]);
+    assert!(ed.cropping().is_some() && ed.uncropped().is_none());
+    // The left side in by 50: a quarter of the picture.
+    drag(&mut ed, [-2.0, 50.0], [48.0, 50.0], NONE);
+    let e = get(&ed, &id).clone();
+    assert_eq!((e.x.round(), e.width.round()), (50.0, 150.0));
+    assert_eq!(crop_of(&ed, &id), Some([100.0, 0.0, 300.0, 200.0, 400.0, 200.0]));
+    let (centre, size) = ed.uncropped().unwrap();
+    assert_eq!((centre.map(f64::round), size.map(f64::round)), ([100.0, 50.0], [200.0, 100.0]), "where it was");
+    // Dragged inside: the picture moves by the same, no further than its edge.
+    drag(&mut ed, [100.0, 50.0], [120.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id), Some([60.0, 0.0, 300.0, 200.0, 400.0, 200.0]));
+    assert_eq!(get(&ed, &id).x, e.x, "the image stays");
+    drag(&mut ed, [100.0, 50.0], [190.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id).unwrap()[0], 0.0);
+    // The right side pulled out past the picture stops at its edge: all of
+    // it shows, and the crop is gone.
+    drag(&mut ed, [202.0, 50.0], [900.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id), None);
+    assert_eq!(get(&ed, &id).width.round(), 200.0);
+    // Undo goes through the steps, and a press elsewhere ends it.
+    ed.undo();
+    assert!(crop_of(&ed, &id).is_some());
+    ed.pointer_down([600.0, 600.0], NONE);
+    ed.pointer_up([600.0, 600.0], NONE);
+    assert!(ed.cropping().is_none());
+}
+
+#[test]
+fn cropping_a_flipped_image_and_keeping_its_shape() {
+    let mut ed = empty();
+    let id = picture(&mut ed);
+    ed.flip(Axis::X);
+    ed.start_crop([400.0, 200.0]);
+    // Shown mirrored, its left is the picture's right.
+    drag(&mut ed, [-2.0, 50.0], [48.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id), Some([0.0, 0.0, 300.0, 200.0, 400.0, 200.0]));
+    ed.undo();
+    // Shift: a corner keeps the proportions, down to ten at the least.
+    drag(&mut ed, [204.0, 104.0], [104.0, 104.0], SHIFT);
+    let e = get(&ed, &id).clone();
+    assert!((e.width / e.height - 2.0).abs() < 1e-9, "{} x {}", e.width, e.height);
+    drag(&mut ed, [e.x + e.width + 4.0, e.y + e.height + 4.0], [-900.0, -900.0], NONE);
+    let e = get(&ed, &id);
+    assert_eq!((e.width, e.height), (10.0, 10.0));
+    assert!(ed.key(Key::Escape, NONE) && ed.cropping().is_none());
+    assert_eq!(ed.selection.len(), 1, "still selected");
+}
+
+/// Three rectangles in a row, 100 wide, the last a little out of place.
+fn snapping_row() -> Editor {
+    let mut ed = empty();
+    for (x, y) in [(0.0, 0.0), (150.0, 0.0), (400.0, 300.0)] {
+        ed.tool = Tool::Rectangle;
+        drag(&mut ed, [x, y], [x + 100.0, y + 100.0], NONE);
+    }
+    ed.snapping = true;
+    ed
+}
+
+fn drag_with(ed: &mut Editor, a: Point, b: Point, m: Modifiers) -> Vec<SnapLine> {
+    ed.pointer_down(a, m);
+    ed.pointer_move(b, m);
+    let lines = ed.snap_lines.clone();
+    ed.pointer_up(b, m);
+    assert!(ed.snap_lines.is_empty());
+    lines
+}
+
+#[test]
+fn a_dragged_shape_lines_up_with_the_others() {
+    let mut ed = snapping_row();
+    // Its left side 5 short of the second one's: they meet, with a line
+    // through both sides' corners.
+    let lines = drag_with(&mut ed, [400.0, 350.0], [145.0, 350.0], NONE);
+    let last = ed.scene.elements[2].clone();
+    assert_eq!((last.x, last.y), (150.0, 300.0));
+    assert!(lines.contains(&SnapLine::Points(vec![[150.0, 0.0], [150.0, 100.0], [150.0, 300.0], [150.0, 400.0]])), "{lines:?}");
+    // Ctrl leaves the lines; a click moves nothing.
+    drag_with(&mut ed, [150.0, 350.0], [153.0, 350.0], Modifiers { ctrl: true, ..NONE });
+    assert_eq!(ed.scene.elements[2].x, 153.0);
+    drag_with(&mut ed, [153.0, 350.0], [153.0, 350.0], NONE);
+    assert_eq!(ed.scene.elements[2].x, 153.0);
+    // Off, nothing snaps, and Ctrl snaps instead.
+    ed.snapping = false;
+    drag_with(&mut ed, [153.0, 350.0], [154.0, 350.0], NONE);
+    assert_eq!(ed.scene.elements[2].x, 154.0);
+    drag_with(&mut ed, [154.0, 350.0], [155.0, 350.0], Modifiers { ctrl: true, ..NONE });
+    assert_eq!(ed.scene.elements[2].x, 150.0);
+}
+
+#[test]
+fn a_dragged_shape_keeps_the_distance_between_the_others() {
+    let mut ed = snapping_row();
+    // 50 between the first two: 50 after the second is 300.
+    let lines = drag_with(&mut ed, [400.0, 350.0], [303.0, 83.0], NONE);
+    let last = ed.scene.elements[2].clone();
+    assert_eq!((last.x, last.y), (300.0, 33.0));
+    let gap = |from: f64, to: f64| SnapLine::Gap { from: [from, 66.5], to: [to, 66.5], horizontal: true };
+    assert_eq!(lines, vec![gap(100.0, 150.0), gap(250.0, 300.0)]);
+}
+
+#[test]
+fn resizing_and_drawing_snap() {
+    let mut ed = snapping_row();
+    ed.selection = vec![ed.scene.elements[2].id.clone()];
+    // The left side, out to the second one's right side at 250.
+    drag_with(&mut ed, [396.0, 350.0], [250.0, 350.0], NONE);
+    let last = ed.scene.elements[2].clone();
+    assert_eq!((last.x, last.width), (250.0, 250.0));
+    // A new shape starts and ends on the lines of the others.
+    ed.tool = Tool::Ellipse;
+    ed.pointer_move([3.0, 200.0], NONE);
+    assert!(!ed.snap_lines.is_empty());
+    drag_with(&mut ed, [3.0, 200.0], [97.0, 250.0], NONE);
+    let new = ed.scene.elements[3].clone();
+    assert_eq!((new.x, new.width), (0.0, 100.0));
+}
+
+#[test]
+fn text_is_found_wherever_it_is_wrapped() {
+    let mut ed = Editor::new(
+        Scene::parse(
+            r#"{"type":"excalidraw","elements":[
+            {"id":"b","type":"text","x":0,"y":100,"width":60,"height":50,"fontSize":20,"fontFamily":5,"lineHeight":1.25,"textAlign":"center","text":"alpha\nbeta","originalText":"alpha beta"},
+            {"id":"a","type":"text","x":0,"y":0,"width":100,"height":25,"fontSize":20,"fontFamily":5,"lineHeight":1.25,"textAlign":"left","text":"No Beta B","originalText":"No Beta B"}
+        ]}"#,
+        )
+        .unwrap(),
+    );
+    let ids = |m: &[Match]| m.iter().map(|m| m.id.clone()).collect::<Vec<_>>();
+    // From the top down, whatever the case. Each letter is 10 wide here.
+    let found = ed.find(" beta ");
+    assert_eq!(ids(&found), ["a", "b"]);
+    assert_eq!(found[0].boxes, [[30.0, 0.0, 70.0, 25.0]]);
+    assert_eq!(found[1].boxes, [[10.0, 25.0, 50.0, 50.0]]);
+    // Over the break: a box on each line.
+    let found = ed.find("ha be");
+    assert_eq!(found[0].boxes, [[35.0, 0.0, 55.0, 25.0], [10.0, 25.0, 30.0, 50.0]]);
+    assert!(ed.find("  ").is_empty() && ed.find("gamma").is_empty());
+    ed.select(vec!["a".into()]);
+    ed.delete_selected();
+    assert_eq!(ids(&ed.find("beta")), ["b"]);
+}
+
+/// Two rectangles and an elbow arrow from one to the other, selected.
+fn elbow_between() -> (Editor, String, String) {
+    let mut ed = empty();
+    rect(&mut ed, 0.0, 0.0, 100.0, 100.0);
+    let b = rect(&mut ed, 400.0, 200.0, 100.0, 100.0);
+    ed.tool = Tool::Arrow;
+    ed.style.elbow = true;
+    drag(&mut ed, [104.0, 50.0], [396.0, 250.0], NONE);
+    let arrow = ed.selection[0].clone();
+    (ed, b, arrow)
+}
+
+fn handle(ed: &Editor, want: impl Fn(&PointHandle) -> bool) -> Point {
+    match ed.point_handles().into_iter().find(want) {
+        Some(PointHandle::Point(_, p) | PointHandle::Mid(_, p) | PointHandle::Fixed(_, p)) => p,
+        None => panic!("no such handle: {:?}", ed.point_handles()),
+    }
+}
+
+fn scene_points(ed: &Editor, id: &str) -> Vec<Point> {
+    let e = get(ed, id);
+    e.linear.as_ref().unwrap().points.iter().map(|p| [e.x + p[0], e.y + p[1]]).collect()
+}
+
+#[test]
+fn an_elbow_segment_stays_where_it_is_put() {
+    let (mut ed, b, arrow) = elbow_between();
+    let before = scene_points(&ed, &arrow);
+    assert_eq!(before.len(), 4, "{before:?}");
+    // The upright one in the middle, 60 to the left.
+    let mid = handle(&ed, |h| matches!(h, PointHandle::Mid(1, _)));
+    drag(&mut ed, mid, [mid[0] - 60.0, mid[1] + 7.0], NONE);
+    let x = mid[0] - 60.0;
+    assert_eq!(scene_points(&ed, &arrow)[1..3], [[x, before[1][1]], [x, before[2][1]]]);
+    assert_eq!(get(&ed, &arrow).raw()["fixedSegments"][0]["index"], 2);
+    // The shape it ends at moves: the end follows, the segment stays.
+    ed.select(vec![b.clone()]);
+    drag(&mut ed, [450.0, 210.0], [470.0, 310.0], NONE);
+    let moved = scene_points(&ed, &arrow);
+    assert_eq!((moved[1][0], moved[2][0]), (x, x));
+    assert_eq!(moved[3], [before[3][0] + 20.0, before[3][1] + 100.0]);
+    // A double click lets it go; undo puts it back.
+    ed.select(vec![arrow.clone()]);
+    let fixed = handle(&ed, |h| matches!(h, PointHandle::Fixed(1, _)));
+    ed.double_click(fixed);
+    assert_eq!(get(&ed, &arrow).raw()["fixedSegments"], Value::Null);
+    assert_ne!(scene_points(&ed, &arrow)[1][0], x);
+    assert!(ed.editing.is_none());
+    ed.undo();
+    assert_eq!(scene_points(&ed, &arrow), moved);
+    // A click on a handle fixes nothing.
+    ed.undo();
+    ed.undo();
+    ed.select(vec![arrow.clone()]);
+    let mid = handle(&ed, |h| matches!(h, PointHandle::Mid(1, _)));
+    drag(&mut ed, mid, mid, NONE);
+    assert_eq!(scene_points(&ed, &arrow), before);
+    assert_eq!(get(&ed, &arrow).raw()["fixedSegments"], Value::Null);
+}
+
+#[test]
+fn an_elbow_arrows_end_is_dragged_off_and_on() {
+    let (mut ed, b, arrow) = elbow_between();
+    let bound = |ed: &Editor| get(ed, &arrow).raw()["endBinding"]["elementId"].as_str().map(str::to_owned);
+    assert_eq!(bound(&ed), Some(b.clone()));
+    let end = handle(&ed, |h| matches!(h, PointHandle::Point(3, _)));
+    drag(&mut ed, end, [300.0, 500.0], NONE);
+    assert_eq!(bound(&ed), None);
+    assert_eq!(scene_points(&ed, &arrow).last(), Some(&[300.0, 500.0]));
+    let last = scene_points(&ed, &arrow).len() - 1;
+    let end = handle(&ed, |h| matches!(h, PointHandle::Point(i, _) if *i == last));
+    drag(&mut ed, end, [396.0, 250.0], NONE);
+    assert_eq!(bound(&ed), Some(b.clone()));
+    // Elbow again on an elbow arrow changes nothing.
+    let before = scene_points(&ed, &arrow);
+    ed.set_prop(Prop::ArrowType(ArrowType::Elbow));
+    assert_eq!(scene_points(&ed, &arrow), before);
+}
+
+#[test]
+fn a_click_with_the_grid_on_moves_nothing() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 3.0, 7.0, 50.0, 50.0);
+    ed.toggle_grid();
+    drag(&mut ed, [3.0, 30.0], [3.0, 30.0], NONE);
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (3.0, 7.0));
+    drag(&mut ed, [3.0, 30.0], [13.0, 30.0], NONE);
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (20.0, 0.0));
+}
