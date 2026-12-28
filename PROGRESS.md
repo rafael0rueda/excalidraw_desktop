@@ -44,8 +44,9 @@ Review 2026-11-15 of the branch (`docs/reviews/2026-11-15-iced-port.md`,
 IR-1..IR-10) is fixed. IR-4 and IR-10 (library drag, cell hover) still
 want a by-hand look on a desktop.
 Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
-fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) want a
-by-hand look too.
+fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) were
+checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
+(held below 0.18, which needs Rust 1.92). Draft PR #11 runs CI on the branch.
 
 ## Decisions already made (do not re-litigate)
 
