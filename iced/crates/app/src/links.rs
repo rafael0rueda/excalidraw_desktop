@@ -28,6 +28,23 @@ impl App {
         }
     }
 
+    /// Ctrl let go: a flowchart's new shapes stay, and come into view if
+    /// they are not in it.
+    pub fn keep_flowchart(&mut self) {
+        let editor = &mut self.tab_mut().doc.editor;
+        if !editor.ctrl_released() {
+            return;
+        }
+        let Some(b) = editor.selection_bounds() else { return };
+        let mut view = self.tab().view;
+        let (a, z) = (view.to_screen([b[0], b[1]]), view.to_screen([b[2], b[3]]));
+        if a.x < 0.0 || a.y < 0.0 || z.x > self.size.width || z.y > self.size.height {
+            view.pan.x += self.size.width / 2.0 - (a.x + z.x) / 2.0;
+            view.pan.y += self.size.height / 2.0 - (a.y + z.y) / 2.0;
+            self.set_view(view);
+        }
+    }
+
     pub fn follow_link(&mut self, link: &str) {
         let editor = &self.tab().doc.editor;
         let targets = editor.link_targets(link);

@@ -19,6 +19,9 @@ pub enum Action {
     PasteStyles,
     Group,
     Ungroup,
+    UnbindText,
+    BindText,
+    WrapText,
     AddToLibrary,
     SendBackward,
     BringForward,
@@ -79,7 +82,7 @@ impl App {
             return v;
         }
         let selected = editor.selection.len();
-        let grouped = editor.selection.iter().any(|id| editor.scene.by_id(id).is_some_and(|e| !e.group_ids.is_empty()));
+        let grouped = editor.can_ungroup();
         let mut v = vec![Item("Cut", "Ctrl+X", Cut), Item("Copy", "Ctrl+C", Copy), Item("Paste", "Ctrl+V", Paste), Rule];
         v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
         if selected > 1 {
@@ -89,6 +92,19 @@ impl App {
             v.push(Item("Ungroup selection", "Ctrl+Shift+G", Ungroup));
         }
         if selected > 1 || grouped {
+            v.push(Rule);
+        }
+        let texts = v.len();
+        if editor.can_unbind_text() {
+            v.push(Item("Unbind text", "", UnbindText));
+        }
+        if editor.can_bind_text() {
+            v.push(Item("Bind text to the container", "", BindText));
+        }
+        if editor.can_wrap_text() {
+            v.push(Item("Wrap text in a container", "", WrapText));
+        }
+        if v.len() > texts {
             v.push(Rule);
         }
         v.extend([
@@ -141,6 +157,9 @@ impl App {
             Action::PasteStyles => editor.paste_styles(),
             Action::Group => editor.group(),
             Action::Ungroup => editor.ungroup(),
+            Action::UnbindText => editor.unbind_text(),
+            Action::BindText => editor.bind_text(),
+            Action::WrapText => editor.wrap_text(),
             Action::AddToLibrary => return self.handle(Message::Library(library::Msg::AddSelection)),
             Action::SendBackward => editor.send_backward(),
             Action::BringForward => editor.bring_forward(),

@@ -1302,7 +1302,7 @@ fn double_click_enters_a_group() {
     assert_eq!(ed.selection.len(), 2, "then the group inside it");
     assert!(ed.can_ungroup());
     ed.double_click([0.0, 25.0]);
-    assert_eq!(ed.selection, [a.clone()], "then the shape");
+    assert_eq!(ed.selection, std::slice::from_ref(&a), "then the shape");
     assert!(ed.editing.is_none() && !ed.can_ungroup());
     assert_eq!(ed.editing_group_bounds(), Some([0.0, 0.0, 150.0, 50.0]));
 
@@ -1416,4 +1416,30 @@ fn plain_paste_keeps_the_lines_together() {
     ed.paste_text("one\ntwo", [0.0, 0.0], 500.0, true);
     assert_eq!(ed.ids().len(), 1);
     assert_eq!(get(&ed, &ed.ids()[0]).text.as_ref().unwrap().text, "one\ntwo");
+}
+
+#[test]
+fn a_rounded_line_of_three_points_has_its_handles() {
+    let mut ed = empty();
+    ed.style.round = true;
+    ed.tool = Tool::Line;
+    for p in [[0.0, 0.0], [200.0, 0.0], [200.0, 200.0]] {
+        ed.pointer_move(p, NONE);
+        ed.pointer_down(p, NONE);
+        ed.pointer_up(p, NONE);
+    }
+    ed.key(Key::Escape, NONE);
+    assert!(get(&ed, &ed.selection[0].clone()).roundness.is_some());
+    assert_eq!(ed.point_handles().len(), 5, "three points, two middles");
+}
+
+#[test]
+fn a_labelled_shape_is_picked_anywhere_inside() {
+    let mut ed = empty();
+    let r = rect(&mut ed, 0.0, 0.0, 200.0, 200.0);
+    assert!(ed.element_at([30.0, 160.0]).is_none(), "empty and unfilled: only its outline");
+    assert!(ed.edit_at_element(&r));
+    ed.set_text("hi");
+    ed.finish_text();
+    assert_eq!(ed.element_at([30.0, 160.0]).map(|e| e.id.clone()), Some(r));
 }

@@ -7,6 +7,7 @@
 //! rebuilt when the zoom leaves the power-of-two bucket they were built at
 //! (so curves stay smooth) or when an edit touches them (plan, W1).
 
+use crate::caret::Marks;
 use crate::layers::Layers;
 use crate::paint::Renderer;
 use editor::{Cursor, Editor, Handle};
@@ -22,6 +23,9 @@ use iced::{
 };
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
+
+/// The caret's width, in pixels.
+const CARET: f32 = 1.5;
 
 /// Where the drawing is on screen: scene point `p` lands at `p * zoom + pan`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -101,6 +105,10 @@ pub struct SceneView<'a, Message> {
     pub selection: Color,
     /// The grid's lines: the theme's text colour, faint.
     pub grid: Color,
+    /// The caret and selection of the text being typed, and whether the
+    /// caret is on just now.
+    pub marks: Marks,
+    pub caret_on: bool,
     /// Dragging pans instead of editing: the Hand tool, or Space held.
     pub panning: bool,
     pub timings: Option<&'a RefCell<Timings>>,
@@ -269,6 +277,25 @@ impl<Message> SceneView<'_, Message> {
                 b.line_to(p(21.0, 3.0));
             });
             frame.stroke(&glyph, Stroke::default().with_width(1.5).with_color(blue));
+        }
+        // The group being worked in: dashed, a little outside it.
+        if let Some(b) = ed.editing_group_bounds() {
+            let (a, z) = (to([b[0], b[1]]), to([b[2], b[3]]));
+            let rect = Path::rectangle(Point::new(a.x - 4.0, a.y - 4.0), Size::new(z.x - a.x + 8.0, z.y - a.y + 8.0));
+            frame.stroke(&rect, Stroke { line_dash: canvas::LineDash { segments: &[4.0, 4.0], offset: 0 }, ..line });
+        }
+        // The caret and selection of the text being typed, in its colour.
+        if let Some((e, _)) = ed.editing_text() {
+            let c = render::color::parse(&e.stroke_color);
+            let color = Color::from_rgba(c.r, c.g, c.b, c.a);
+            let z = self.view.zoom;
+            for [x, y, w, h] in &self.marks.selection {
+                frame.fill_rectangle(to([*x, *y]), Size::new(*w as f32 * z, *h as f32 * z), Color { a: 0.25, ..color });
+            }
+            if let Some([x, y, _, h]) = self.marks.caret.filter(|_| self.caret_on) {
+                let at = to([x, y]);
+                frame.fill_rectangle(Point::new(at.x.round(), at.y), Size::new(CARET, h as f32 * z), color);
+            }
         }
         // The frame a drag would drop into (`frameToHighlight`).
         if let Some(f) = ed.frame_hint.as_ref().and_then(|id| ed.scene.by_id(id)) {
