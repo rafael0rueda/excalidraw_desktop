@@ -202,15 +202,24 @@ drawings, and has the same tabs, themes, export options and library. It uses
 less memory, stays smoother on large drawings, and needs neither WebKitGTK nor
 GTK.
 
-**It is not a replacement yet.** Some of Excalidraw's gestures and tools are
-missing; the list is in the second parity review at the end of
-[docs/iced-port/PLAN.md](docs/iced-port/PLAN.md). The Tauri app described in
-the rest of this file remains the main one.
+**It does not do everything yet.** It draws and edits with the same gestures
+and shortcuts, but some of Excalidraw's tools are missing, such as image
+cropping, search, snapping to other shapes and copying as SVG. What differs is
+listed at the end of [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md). The
+Tauri app described in the rest of this file remains the main one.
 
-To build its packages, with `podman` installed:
+There is no download of it: build its packages, with `podman` and `rpmbuild`
+installed and after `npm install`, then install the one for your system.
 
 ```bash
 iced/packaging/package.sh     # → iced/target/packages/*.rpm and *.deb
+
+# Fedora
+sudo dnf install iced/target/packages/excalidraw-desktop-iced-0.5.5-1.x86_64.rpm
+sudo dnf remove excalidraw-desktop-iced     # to uninstall
+
+# Debian, Ubuntu
+sudo apt install ./iced/target/packages/excalidraw-desktop-iced_0.5.5_amd64.deb
 ```
 
 It installs beside the Tauri app as **Excalidraw Desktop (Iced)**, and keeps
