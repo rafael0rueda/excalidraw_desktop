@@ -1159,11 +1159,15 @@ Binding text was checked by the editor's tests and by seeing the menu entry.
 
 Still different:
 
-- Handles in the middle of a selected shape's sides: pressing there resizes,
-  where Excalidraw moves the shape.
 - Moving through a flowchart with Alt+arrow, and layer order kept within the
   group being edited.
 - With an input method, its popup is placed by iced's own layout of the text,
   so it may be off on centred text. Up and Down also go by iced's lines.
 - Rotated text is typed at the unrotated place, as before.
 - The benchmarks were not run again.
+
+Fixed the same day, for 0.5.6: a selected shape has no handles drawn in the
+middle of its sides, as in Excalidraw. A side is resized from all along the
+line just outside it, and a press on the outline itself moves the shape. Three
+such presses gave the same result in both apps. The shortcut list's keys are in
+the normal text colour, readable on dark themes (PR #19).
