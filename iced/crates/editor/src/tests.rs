@@ -1497,3 +1497,66 @@ fn a_text_pulled_by_its_side_wraps() {
     ed.undo();
     assert!(ed.can_auto_resize());
 }
+
+/// A 400 x 200 picture shown at half that, from (0, 0) to (200, 100).
+fn picture(ed: &mut Editor) -> String {
+    let file = ImageFile { id: "p".into(), mime: "image/png".into(), data_url: "data:".into(), width: 400.0, height: 200.0 };
+    ed.insert_image(&file, [100.0, 50.0], 100.0).unwrap()
+}
+
+fn crop_of(ed: &Editor, id: &str) -> Option<[f64; 6]> {
+    get(ed, id).image.as_ref().unwrap().crop.map(|c| c.map(f64::round))
+}
+
+#[test]
+fn cropping_an_image() {
+    let mut ed = empty();
+    let id = picture(&mut ed);
+    ed.start_crop([400.0, 200.0]);
+    assert!(ed.cropping().is_some() && ed.uncropped().is_none());
+    // The left side in by 50: a quarter of the picture.
+    drag(&mut ed, [-2.0, 50.0], [48.0, 50.0], NONE);
+    let e = get(&ed, &id).clone();
+    assert_eq!((e.x.round(), e.width.round()), (50.0, 150.0));
+    assert_eq!(crop_of(&ed, &id), Some([100.0, 0.0, 300.0, 200.0, 400.0, 200.0]));
+    let (centre, size) = ed.uncropped().unwrap();
+    assert_eq!((centre.map(f64::round), size.map(f64::round)), ([100.0, 50.0], [200.0, 100.0]), "where it was");
+    // Dragged inside: the picture moves by the same, no further than its edge.
+    drag(&mut ed, [100.0, 50.0], [120.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id), Some([60.0, 0.0, 300.0, 200.0, 400.0, 200.0]));
+    assert_eq!(get(&ed, &id).x, e.x, "the image stays");
+    drag(&mut ed, [100.0, 50.0], [190.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id).unwrap()[0], 0.0);
+    // The right side pulled out past the picture stops at its edge: all of
+    // it shows, and the crop is gone.
+    drag(&mut ed, [202.0, 50.0], [900.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id), None);
+    assert_eq!(get(&ed, &id).width.round(), 200.0);
+    // Undo goes through the steps, and a press elsewhere ends it.
+    ed.undo();
+    assert!(crop_of(&ed, &id).is_some());
+    ed.pointer_down([600.0, 600.0], NONE);
+    ed.pointer_up([600.0, 600.0], NONE);
+    assert!(ed.cropping().is_none());
+}
+
+#[test]
+fn cropping_a_flipped_image_and_keeping_its_shape() {
+    let mut ed = empty();
+    let id = picture(&mut ed);
+    ed.flip(Axis::X);
+    ed.start_crop([400.0, 200.0]);
+    // Shown mirrored, its left is the picture's right.
+    drag(&mut ed, [-2.0, 50.0], [48.0, 50.0], NONE);
+    assert_eq!(crop_of(&ed, &id), Some([0.0, 0.0, 300.0, 200.0, 400.0, 200.0]));
+    ed.undo();
+    // Shift: a corner keeps the proportions, down to ten at the least.
+    drag(&mut ed, [204.0, 104.0], [104.0, 104.0], SHIFT);
+    let e = get(&ed, &id).clone();
+    assert!((e.width / e.height - 2.0).abs() < 1e-9, "{} x {}", e.width, e.height);
+    drag(&mut ed, [e.x + e.width + 4.0, e.y + e.height + 4.0], [-900.0, -900.0], NONE);
+    let e = get(&ed, &id);
+    assert_eq!((e.width, e.height), (10.0, 10.0));
+    assert!(ed.key(Key::Escape, NONE) && ed.cropping().is_none());
+    assert_eq!(ed.selection.len(), 1, "still selected");
+}

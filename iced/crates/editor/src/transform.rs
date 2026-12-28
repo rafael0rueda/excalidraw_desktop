@@ -36,7 +36,7 @@ impl Handle {
     }
 
     /// Which sides it moves: (-1 left / 0 / 1 right, -1 top / 0 / 1 bottom).
-    fn sides(self) -> (i8, i8) {
+    pub(crate) fn sides(self) -> (i8, i8) {
         match self {
             Handle::N => (0, -1),
             Handle::S => (0, 1),

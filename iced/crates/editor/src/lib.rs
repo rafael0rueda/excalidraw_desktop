@@ -11,6 +11,7 @@
 mod arrange;
 mod binding;
 mod bound_text;
+mod crop;
 pub mod elbow;
 mod erase;
 mod flowchart;
@@ -129,6 +130,13 @@ enum Gesture {
     },
     Resize(transform::Resize),
     Rotate(transform::Rotate),
+    /// Cropping an image by a corner or side, or, with none, moving its
+    /// picture behind the cut.
+    Crop {
+        original: Box<Element>,
+        handle: Option<Handle>,
+        start: Point,
+    },
     Create {
         id: String,
         origin: Point,
@@ -206,6 +214,8 @@ pub struct Editor {
     /// Ctrl+Alt+C's element, and its label: what Ctrl+Alt+V pastes.
     copied_styles: Option<(Element, Option<Element>)>,
     /// The group whose elements are being picked one by one.
+    /// The image being cropped.
+    crop: Option<crop::Cropping>,
     editing_group: Option<String>,
     measure: Box<dyn Measure>,
 }
@@ -262,6 +272,7 @@ impl Editor {
             erasing: HashSet::new(),
             copied_styles: None,
             editing_group: None,
+            crop: None,
             measure: Box::new(Approx),
         }
     }
@@ -616,7 +627,10 @@ impl Editor {
             self.gesture = Some(Gesture::Point { id, index });
             return;
         }
-        if let Some(handle) = self.handle_at(p) {
+        if self.crop.is_some() && self.crop_down(p) {
+            return;
+        }
+        if let Some(handle) = self.handle_at(p).filter(|_| self.crop.is_none()) {
             let selected: Vec<Element> = self.selected().into_iter().cloned().collect();
             self.begin();
             self.gesture = Some(match handle {
@@ -745,6 +759,10 @@ impl Editor {
                     self.update_bound_arrows(&id, &moving);
                 }
                 self.gesture = Some(Gesture::Resize(r));
+            }
+            Some(Gesture::Crop { original, handle, start }) => {
+                self.crop_move(&original, handle, start, p, m);
+                self.gesture = Some(Gesture::Crop { original, handle, start });
             }
             Some(Gesture::Rotate(r)) => {
                 let updates = r.updates(p, m);
@@ -1002,6 +1020,9 @@ impl Editor {
                 return true;
             }
             return false;
+        }
+        if matches!(key, Key::Escape | Key::Enter) && self.finish_crop() {
+            return true;
         }
         if self.editing.is_some() {
             // Typing goes to the app's text box; only these reach here.

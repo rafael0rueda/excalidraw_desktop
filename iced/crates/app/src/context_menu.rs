@@ -17,6 +17,7 @@ pub enum Action {
     CopyPng,
     CopySvg,
     AutoResize,
+    Crop,
     CopyStyles,
     PasteStyles,
     Group,
@@ -106,6 +107,9 @@ impl App {
         if editor.can_auto_resize() {
             v.push(Item("Enable text auto-resizing", "", AutoResize));
         }
+        if editor.croppable().is_some() {
+            v.push(Item("Crop image", "Enter", Crop));
+        }
         if editor.can_wrap_text() {
             v.push(Item("Wrap text in a container", "", WrapText));
         }
@@ -161,6 +165,9 @@ impl App {
                 return self.copy_svg_of(selection);
             }
             Action::AutoResize => editor.enable_auto_resize(),
+            Action::Crop => {
+                self.start_crop();
+            }
             Action::CopyStyles => {
                 editor.copy_styles();
             }

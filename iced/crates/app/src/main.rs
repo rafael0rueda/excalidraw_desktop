@@ -27,6 +27,7 @@ mod bench;
 mod caret;
 mod chrome;
 mod context_menu;
+mod cropping;
 mod doc;
 mod exporting;
 mod help;
@@ -306,6 +307,8 @@ pub struct App {
     /// it is in the on half of its blink.
     caret_since: Instant,
     caret_on: bool,
+    /// The whole picture of the image being cropped, as it is flipped.
+    crop_ghost: Option<iced::widget::image::Handle>,
 }
 
 /// The text box's widget id, to focus it when typing starts.
@@ -380,6 +383,7 @@ impl App {
             context: None,
             caret_since: launched,
             caret_on: true,
+            crop_ghost: None,
         };
         if app.dev {
             app.boot_dev(&args);
@@ -936,6 +940,7 @@ impl App {
         if self.prompt.is_none() && !self.queued_errors.is_empty() {
             self.prompt = Some(Prompt::Error(std::mem::take(&mut self.queued_errors).join("\n\n")));
         }
+        self.end_crop();
         let synced = self.sync();
         let saving = self.start_snapshot();
         Task::batch([task, synced, saving])
@@ -993,7 +998,12 @@ impl App {
                         editor.pointer_move(p, m);
                     }
                     Input::Up(p, m) => editor.pointer_up(p, m),
-                    Input::DoubleClick(p) => editor.double_click(p),
+                    Input::DoubleClick(p) => {
+                        if editor.tool == Tool::Selection && self.start_crop() {
+                            return Task::none();
+                        }
+                        self.tab_mut().doc.editor.double_click(p);
+                    }
                     Input::View(_) | Input::Context(..) => {}
                 }
             }
@@ -1228,6 +1238,7 @@ impl App {
                         }
                         self.set_view(view);
                     }
+                    (Key::Named(Named::Enter), _) if !ctrl && self.start_crop() => {}
                     _ if typed == "?" && !ctrl => return self.handle(Message::Shortcuts),
                     (_, "t") if ctrl && !shift => self.new_tab(),
                     (_, "s") if ctrl && shift => return self.handle(Message::SaveAs),
@@ -1311,6 +1322,7 @@ impl App {
             grid: Color { a: if look.dark { 0.16 } else { 0.13 }, ..look.text },
             marks: tab.text_box.as_ref().map(|(_, content)| caret::marks(&d.editor, content)).unwrap_or_default(),
             caret_on: self.caret_on,
+            crop_ghost: self.crop_ghost(),
             panning: self.space || d.editor.tool == Tool::Hand,
             timings: self.bench.as_ref().map(|_| &self.timings),
             on_input: Box::new(Message::Input),

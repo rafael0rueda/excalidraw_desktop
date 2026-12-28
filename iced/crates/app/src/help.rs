@@ -36,6 +36,7 @@ const LEFT: &[Section] = &[
             ("Add a joined shape", "Ctrl+Arrow"),
             ("Add or edit text", "Double-click or Enter"),
             ("Finish typing", "Escape or Ctrl+Enter"),
+            ("Crop an image", "Double-click or Enter"),
         ],
     ),
     (

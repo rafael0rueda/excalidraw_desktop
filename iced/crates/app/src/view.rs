@@ -109,6 +109,8 @@ pub struct SceneView<'a, Message> {
     /// caret is on just now.
     pub marks: Marks,
     pub caret_on: bool,
+    /// The whole picture of the image being cropped.
+    pub crop_ghost: Option<&'a iced::widget::image::Handle>,
     /// Dragging pans instead of editing: the Hand tool, or Space held.
     pub panning: bool,
     pub timings: Option<&'a RefCell<Timings>>,
@@ -184,6 +186,34 @@ impl<Message> SceneView<'_, Message> {
         }
     }
 
+    /// The image being cropped: all of its picture, faint, and its corners
+    /// marked (`renderCropHandles`).
+    fn crop_marks(&self, frame: &mut Frame<Renderer>, e: &scene::Element) {
+        let z = self.view.zoom;
+        if let (Some(ghost), Some((centre, [w, h]))) = (self.crop_ghost, self.editor.uncropped()) {
+            let size = Size::new(w as f32 * z, h as f32 * z);
+            let c = self.view.to_screen(centre);
+            let at = Point::new(c.x - size.width / 2.0, c.y - size.height / 2.0);
+            frame.draw_image(Rectangle::new(at, size), canvas::Image::new(ghost.clone()).rotation(e.angle as f32).opacity(0.1f32));
+        }
+        let wide = Stroke::default().with_width(3.0).with_color(self.selection);
+        let corners = editor::geometry::corners(e).map(|p| self.view.to_screen(p));
+        for i in 0..4 {
+            let (before, at, after) = (corners[(i + 3) % 4], corners[i], corners[(i + 1) % 4]);
+            let along = |to: Point| {
+                let v = to - at;
+                let len = v.x.hypot(v.y);
+                at + v * (if len > 0.0 { 20f32.min(len / 2.0) / len } else { 0.0 })
+            };
+            let mark = Path::new(|b| {
+                b.move_to(along(before));
+                b.line_to(at);
+                b.line_to(along(after));
+            });
+            frame.stroke(&mark, wide);
+        }
+    }
+
     /// Selection outlines, handles and the rubber band, in screen pixels.
     fn overlay(&self, frame: &mut Frame<Renderer>) {
         let to = |p: [f64; 2]| self.view.to_screen(p);
@@ -202,9 +232,14 @@ impl<Message> SceneView<'_, Message> {
             }
         }
         if let Some(h) = ed.handles() {
-            frame.stroke(&outline(&h.corners.map(to)), line);
+            let cropping = ed.cropping();
+            if let Some(e) = cropping {
+                self.crop_marks(frame, e);
+            } else {
+                frame.stroke(&outline(&h.corners.map(to)), line);
+            }
             let size = 8.0;
-            for (handle, at) in &h.handles {
+            for (handle, at) in h.handles.iter().filter(|_| cropping.is_none()) {
                 let p = to(*at);
                 let shape = if *handle == Handle::Rotation {
                     Path::circle(p, size / 2.0)

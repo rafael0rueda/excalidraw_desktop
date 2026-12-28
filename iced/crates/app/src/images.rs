@@ -29,21 +29,42 @@ pub const MAX_READ: u64 = 64 * 1024 * 1024;
 /// The extensions Excalidraw's image tool offers (`IMAGE_MIME_TYPES`).
 pub const EXTENSIONS: [&str; 10] = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "avif", "jfif", "svg"];
 
-/// The pixels an image element shows: its file, cropped and flipped as the
-/// element says. None when the file is missing or cannot be decoded, which
-/// Excalidraw draws as a grey placeholder.
-pub fn decode(scene: &Scene, element: &Element) -> Option<Handle> {
+/// An image element's whole picture, its file decoded. None when that is
+/// missing or cannot be, which Excalidraw draws as a grey placeholder.
+pub fn whole(scene: &Scene, element: &Element) -> Option<image::RgbaImage> {
     let img = element.image.as_ref()?;
     let (mime, data_url) = scene.file(img.file_id.as_deref()?)?;
     let (_, payload) = data_url.split_once(";base64,")?;
     let bytes = base64::engine::general_purpose::STANDARD.decode(payload.trim()).ok()?;
-    let mut rgba = if mime == SVG || data_url.starts_with("data:image/svg+xml") {
+    if mime == SVG || data_url.starts_with("data:image/svg+xml") {
         let (w, h, px) = export::svg_rgba(&bytes, SVG_SIDE)?;
-        image::RgbaImage::from_raw(w, h, px)?
+        image::RgbaImage::from_raw(w, h, px)
     } else {
-        raster(&bytes)?.to_rgba8()
-    };
+        Some(raster(&bytes)?.to_rgba8())
+    }
+}
 
+/// A picture's own size, which crops are counted in: an SVG's is not the one
+/// it is drawn at.
+pub fn natural_size(scene: &Scene, element: &Element, whole: &image::RgbaImage) -> [f64; 2] {
+    let img = element.image.as_ref();
+    if let Some([.., w, h]) = img.and_then(|i| i.crop) {
+        return [w, h];
+    }
+    let svg = || {
+        let (mime, data_url) = scene.file(img?.file_id.as_deref()?)?;
+        if mime != SVG && !data_url.starts_with("data:image/svg+xml") {
+            return None;
+        }
+        let (_, payload) = data_url.split_once(";base64,")?;
+        export::svg_size(&base64::engine::general_purpose::STANDARD.decode(payload.trim()).ok()?)
+    };
+    svg().map_or([f64::from(whole.width()), f64::from(whole.height())], |(w, h)| [w, h])
+}
+
+/// The pixels an image element shows: its picture cropped and flipped as the
+/// element says.
+pub fn shown(img: &scene::Image, mut rgba: image::RgbaImage) -> Handle {
     if let Some([x, y, w, h, natural_w, natural_h]) = img.crop {
         // Crop is in the natural size's pixels; the decoded image may differ.
         let sx = f64::from(rgba.width()) / natural_w.max(1.0);
@@ -62,7 +83,7 @@ pub fn decode(scene: &Scene, element: &Element) -> Option<Handle> {
         image::imageops::flip_vertical_in_place(&mut rgba);
     }
     let (w, h) = rgba.dimensions();
-    Some(Handle::from_rgba(w, h, rgba.into_raw()))
+    Handle::from_rgba(w, h, rgba.into_raw())
 }
 
 /// A raster image, decoded within the limits and turned upright, as a
