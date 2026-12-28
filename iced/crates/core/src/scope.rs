@@ -42,7 +42,8 @@ impl Allowed {
 
     /// The resolved path, if `path` names a file that was allowed.
     pub fn check(&self, path: &str) -> Result<PathBuf, String> {
-        let normal = normalize(Path::new(path)).ok_or_else(|| format!("{path}: not a usable path"))?;
+        let normal =
+            normalize(Path::new(path)).ok_or_else(|| format!("{path}: not a usable path"))?;
         let allowed = self
             .0
             .lock()
@@ -51,7 +52,9 @@ impl Allowed {
         if allowed {
             Ok(normal)
         } else {
-            Err(format!("{path}: not a file this app was asked to open or save"))
+            Err(format!(
+                "{path}: not a file this app was asked to open or save"
+            ))
         }
     }
 }
@@ -63,7 +66,8 @@ mod tests {
 
     #[test]
     fn only_allowed_files_pass_however_they_are_spelled() {
-        let dir = std::env::temp_dir().join(format!("excalidraw-scope-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("excalidraw-scope-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         let file = dir.join("a.excalidraw");
@@ -73,20 +77,34 @@ mod tests {
         let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
 
         let allowed = Allowed::default();
-        assert!(allowed.check(&path(&file)).is_err(), "nothing is allowed up front");
+        assert!(
+            allowed.check(&path(&file)).is_err(),
+            "nothing is allowed up front"
+        );
 
         allowed.allow(&link).unwrap();
-        assert!(allowed.check(&path(&file)).is_ok(), "a symlink allows what it points at");
-        assert!(allowed.check(&path(&dir.join("sub/../a.excalidraw"))).is_ok());
+        assert!(
+            allowed.check(&path(&file)).is_ok(),
+            "a symlink allows what it points at"
+        );
+        assert!(allowed
+            .check(&path(&dir.join("sub/../a.excalidraw")))
+            .is_ok());
         assert!(allowed.check(&path(&dir.join("b.excalidraw"))).is_err());
-        assert!(allowed.check("a.excalidraw").is_err(), "a relative path is never allowed");
+        assert!(
+            allowed.check("a.excalidraw").is_err(),
+            "a relative path is never allowed"
+        );
 
         // A save target does not exist until it is written.
         let new = dir.join("new.excalidraw");
         allowed.allow(&new).unwrap();
         assert!(allowed.check(&path(&new)).is_ok());
         std::fs::write(&new, "{}").unwrap();
-        assert!(allowed.check(&path(&new)).is_ok(), "and is still allowed once it does");
+        assert!(
+            allowed.check(&path(&new)).is_ok(),
+            "and is still allowed once it does"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

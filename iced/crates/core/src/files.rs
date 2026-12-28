@@ -14,12 +14,22 @@ pub const TEXT_EXTENSIONS: &[&str] = &["excalidraw", "svg"];
 /// Checks the extension of a path that has already been resolved, so a symlink
 /// is judged by what it points at rather than by what it is called.
 pub fn require_extension(path: &Path, extensions: &[&str]) -> Result<(), String> {
-    let found = path.extension().and_then(|e| e.to_str()).unwrap_or_default();
-    if extensions.iter().any(|want| found.eq_ignore_ascii_case(want)) {
+    let found = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default();
+    if extensions
+        .iter()
+        .any(|want| found.eq_ignore_ascii_case(want))
+    {
         return Ok(());
     }
     let wanted: Vec<String> = extensions.iter().map(|ext| format!(".{ext}")).collect();
-    Err(format!("{}: the name has to end in {}", path.display(), wanted.join(" or ")))
+    Err(format!(
+        "{}: the name has to end in {}",
+        path.display(),
+        wanted.join(" or ")
+    ))
 }
 
 /// A drawing larger than this is not a drawing. Generous — a scene with images
@@ -122,7 +132,10 @@ fn resolve_target(path: &Path) -> Result<std::path::PathBuf, String> {
     // Nothing there to resolve: an ordinary new save, used as given — unless
     // it is a link to a file that does not exist, which the rename would
     // replace with a plain file just the same.
-    if path.symlink_metadata().is_ok_and(|meta| meta.file_type().is_symlink()) {
+    if path
+        .symlink_metadata()
+        .is_ok_and(|meta| meta.file_type().is_symlink())
+    {
         return Err(format!(
             "{}: a link to a file that does not exist. Save under another name.",
             path.display()
@@ -148,7 +161,10 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = parent.join(temp_name());
 
     let written = (|| {
-        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
         // The rename hands the new inode the temp file's own permissions
         // (governed by umask), silently loosening a more restrictive mode set
         // on the file it replaces — carry the existing mode over instead.
@@ -193,21 +209,39 @@ mod tests {
 
     #[test]
     fn only_the_kinds_of_file_this_app_produces_may_be_written() {
-        for good in ["/tmp/plan.excalidraw", "/tmp/plan.EXCALIDRAW", "/tmp/export.svg"] {
-            assert!(require_extension(Path::new(good), TEXT_EXTENSIONS).is_ok(), "{good}");
+        for good in [
+            "/tmp/plan.excalidraw",
+            "/tmp/plan.EXCALIDRAW",
+            "/tmp/export.svg",
+        ] {
+            assert!(
+                require_extension(Path::new(good), TEXT_EXTENSIONS).is_ok(),
+                "{good}"
+            );
         }
         // An allowed path is one the user picked in a dialog, so these are not
         // reachable today — the point is that they stay unreachable if some
         // other path into `Allowed` is ever added.
-        for bad in ["/tmp/.bashrc", "/tmp/notes.txt", "/tmp/plan", "/tmp/plan.excalidraw.txt"] {
-            assert!(require_extension(Path::new(bad), TEXT_EXTENSIONS).is_err(), "{bad}");
+        for bad in [
+            "/tmp/.bashrc",
+            "/tmp/notes.txt",
+            "/tmp/plan",
+            "/tmp/plan.excalidraw.txt",
+        ] {
+            assert!(
+                require_extension(Path::new(bad), TEXT_EXTENSIONS).is_err(),
+                "{bad}"
+            );
         }
         assert!(require_extension(Path::new("/tmp/a.png"), &["png"]).is_ok());
         assert!(require_extension(Path::new("/tmp/a.excalidraw"), &["png"]).is_err());
     }
 
     fn scratch_dir(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("excalidraw-write-atomic-test-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "excalidraw-write-atomic-test-{name}-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -217,7 +251,10 @@ mod tests {
     fn saving_over_a_fifo_is_refused_rather_than_blocking() {
         let dir = scratch_dir("fifo");
         let fifo = dir.join("pipe.excalidraw");
-        let made = std::process::Command::new("mkfifo").arg(&fifo).status().unwrap();
+        let made = std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap();
         assert!(made.success());
         // Without the check this blocks forever in `open(O_WRONLY)`.
         let err = write_atomic(&fifo, b"{}").unwrap_err();
@@ -232,11 +269,17 @@ mod tests {
         std::fs::write(&file, "{}").unwrap();
 
         assert!(readable(&file, MAX_TEXT_BYTES).is_ok());
-        assert!(readable(&dir, MAX_TEXT_BYTES).is_err(), "a directory is not a drawing");
+        assert!(
+            readable(&dir, MAX_TEXT_BYTES).is_err(),
+            "a directory is not a drawing"
+        );
         assert!(readable(&dir.join("gone.excalidraw"), MAX_TEXT_BYTES).is_err());
         // The limit itself rather than a 256 MiB fixture: what is under test is
         // that the size is looked at at all.
-        assert!(readable(&file, 1).is_err(), "a file over the limit is refused");
+        assert!(
+            readable(&file, 1).is_err(),
+            "a file over the limit is refused"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -282,7 +325,11 @@ mod tests {
         let err = write_atomic(&path, b"new").unwrap_err();
         assert!(err.contains("read-only"), "{err}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "old");
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "and no temp file is left");
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            1,
+            "and no temp file is left"
+        );
     }
 
     #[test]
@@ -321,7 +368,11 @@ mod tests {
         write_atomic(&path, b"one").unwrap();
         write_atomic(&path, b"two").unwrap();
 
-        let names: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
+        let names: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name())
+            .collect();
         assert_eq!(names, vec![std::ffi::OsString::from("plan.excalidraw")]);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
     }

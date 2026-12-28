@@ -5,7 +5,11 @@ use excalidraw_desktop_core::session::{self, Session, TabInput};
 use tauri::State;
 
 #[tauri::command(async)]
-pub fn save_session(allowed: State<'_, Allowed>, tabs: Vec<TabInput>, active: Option<String>) -> Result<(), String> {
+pub fn save_session(
+    allowed: State<'_, Allowed>,
+    tabs: Vec<TabInput>,
+    active: Option<String>,
+) -> Result<(), String> {
     session::save(&allowed, tabs, active)
 }
 

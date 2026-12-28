@@ -64,12 +64,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10-16
         with:
           toolchain: stable
-          components: clippy
+          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             src-tauri
             iced
+      # The Tauri app and the `core` crate it shares with the Iced one. The
+      # rest of iced/ has never been through rustfmt.
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo fmt --manifest-path iced/Cargo.toml -p excalidraw-desktop-core --check
       # `tauri build` needs dist/ to exist; the tests do not, and this job
       # deliberately stays independent of the frontend one.
       - run: cargo test --manifest-path src-tauri/Cargo.toml

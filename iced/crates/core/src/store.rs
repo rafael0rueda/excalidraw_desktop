@@ -17,8 +17,11 @@ pub fn set_app_dir(name: &'static str) -> bool {
 /// Config lives under XDG_CONFIG_HOME so it sits alongside the rest of the
 /// user's desktop configuration rather than in an app-private blob.
 pub fn config_dir() -> PathBuf {
-    config_root(std::env::var_os("XDG_CONFIG_HOME"), std::env::var_os("HOME"))
-        .join(APP_DIR.get().copied().unwrap_or("excalidraw-desktop"))
+    config_root(
+        std::env::var_os("XDG_CONFIG_HOME"),
+        std::env::var_os("HOME"),
+    )
+    .join(APP_DIR.get().copied().unwrap_or("excalidraw-desktop"))
 }
 
 /// The config base, always absolute: with `HOME` unset, empty or relative
@@ -28,7 +31,11 @@ pub fn config_dir() -> PathBuf {
 /// rejected came straight back and config was written under the working
 /// directory again (BE-4).
 fn config_root(xdg: Option<OsString>, home: Option<OsString>) -> PathBuf {
-    config_base(xdg, home).unwrap_or_else(|| passwd_home().unwrap_or_else(|| PathBuf::from("/")).join(".config"))
+    config_base(xdg, home).unwrap_or_else(|| {
+        passwd_home()
+            .unwrap_or_else(|| PathBuf::from("/"))
+            .join(".config")
+    })
 }
 
 /// This user's home directory from the password database, if it has an
@@ -41,7 +48,15 @@ fn passwd_home() -> Option<PathBuf> {
         // buffer's real size; `pw_dir` points into `buf`, read before it goes.
         let mut pwd: libc::passwd = unsafe { std::mem::zeroed() };
         let mut found: *mut libc::passwd = std::ptr::null_mut();
-        let err = unsafe { libc::getpwuid_r(libc::getuid(), &mut pwd, buf.as_mut_ptr(), buf.len(), &mut found) };
+        let err = unsafe {
+            libc::getpwuid_r(
+                libc::getuid(),
+                &mut pwd,
+                buf.as_mut_ptr(),
+                buf.len(),
+                &mut found,
+            )
+        };
         if err == libc::ERANGE && buf.len() < 1 << 20 {
             buf.resize(buf.len() * 2, 0);
             continue;
@@ -168,11 +183,19 @@ mod tests {
 
     #[test]
     fn a_second_holder_of_the_instance_lock_is_refused_until_the_first_lets_go() {
-        let dir = std::env::temp_dir().join(format!("excalidraw-instance-lock-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "excalidraw-instance-lock-test-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
-        let first = instance_lock_at(&dir).unwrap().expect("the first copy gets the lock");
+        let first = instance_lock_at(&dir)
+            .unwrap()
+            .expect("the first copy gets the lock");
         // A separate open file description, as a second process would have.
-        assert!(instance_lock_at(&dir).is_err(), "a second copy is told it is not alone");
+        assert!(
+            instance_lock_at(&dir).is_err(),
+            "a second copy is told it is not alone"
+        );
         drop(first);
         // Retried: other tests spawn `mkfifo` meanwhile, and a forked child
         // shares this lock until its `exec` closes the descriptor.
@@ -190,10 +213,22 @@ mod tests {
     fn an_empty_or_relative_xdg_config_home_is_ignored() {
         let s = |v: &str| Some(OsString::from(v));
         let home = s("/home/u");
-        assert_eq!(config_base(s("/x/cfg"), home.clone()), Some(PathBuf::from("/x/cfg")));
-        assert_eq!(config_base(s(""), home.clone()), Some(PathBuf::from("/home/u/.config")));
-        assert_eq!(config_base(s(".config"), home.clone()), Some(PathBuf::from("/home/u/.config")));
-        assert_eq!(config_base(None, home), Some(PathBuf::from("/home/u/.config")));
+        assert_eq!(
+            config_base(s("/x/cfg"), home.clone()),
+            Some(PathBuf::from("/x/cfg"))
+        );
+        assert_eq!(
+            config_base(s(""), home.clone()),
+            Some(PathBuf::from("/home/u/.config"))
+        );
+        assert_eq!(
+            config_base(s(".config"), home.clone()),
+            Some(PathBuf::from("/home/u/.config"))
+        );
+        assert_eq!(
+            config_base(None, home),
+            Some(PathBuf::from("/home/u/.config"))
+        );
         assert_eq!(config_base(s("rel"), s("also-rel")), None);
     }
 
@@ -205,12 +240,16 @@ mod tests {
             assert!(root.is_absolute(), "HOME={home:?} gave {}", root.display());
             assert!(root.ends_with(".config"));
         }
-        assert_eq!(config_root(None, s("/home/u")), PathBuf::from("/home/u/.config"));
+        assert_eq!(
+            config_root(None, s("/home/u")),
+            PathBuf::from("/home/u/.config")
+        );
     }
 
     #[test]
     fn a_private_directory_is_the_users_alone_however_it_started() {
-        let dir = std::env::temp_dir().join(format!("excalidraw-private-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("excalidraw-private-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
 
@@ -218,7 +257,11 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
         ensure_private_dir(&dir).unwrap();
-        assert_eq!(mode(&dir), 0o700, "an existing directory is tightened, not left alone");
+        assert_eq!(
+            mode(&dir),
+            0o700,
+            "an existing directory is tightened, not left alone"
+        );
 
         // And one this call creates itself.
         let nested = dir.join("session");
@@ -233,7 +276,14 @@ mod tests {
         assert!(safe_id("kanagawa-wave").is_ok());
         assert!(safe_id("6f1a2b3c-4d5e-6f70-8192-a3b4c5d6e7f8").is_ok());
 
-        for bad in ["", "../escape", "/etc/passwd", "Upper", "with space", "dot.dot"] {
+        for bad in [
+            "",
+            "../escape",
+            "/etc/passwd",
+            "Upper",
+            "with space",
+            "dot.dot",
+        ] {
             assert!(safe_id(bad).is_err(), "{bad:?} should be rejected");
         }
         assert!(safe_id(&"a".repeat(65)).is_err());

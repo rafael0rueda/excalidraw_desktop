@@ -86,8 +86,15 @@ fn list_theme_files_at(dir: &std::path::Path) -> Vec<ThemeFile> {
     paths
         .iter()
         .map(|p| {
-            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("<unknown>");
-            let stem = p.file_stem().and_then(|n| n.to_str()).unwrap_or_default().to_owned();
+            let name = p
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("<unknown>");
+            let stem = p
+                .file_stem()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default()
+                .to_owned();
             // A FIFO named `x.json` would block every launch, and a link to
             // `/dev/zero` would be read without end (review 2026-11-04, SEC-3).
             let result = crate::files::readable(p, MAX_THEME_BYTES)
@@ -201,10 +208,22 @@ mod tests {
     #[test]
     fn export_preferences_stay_in_range_and_fill_in_what_is_missing() {
         let partial: ExportPreferences = serde_json::from_str(r#"{"transparent":true}"#).unwrap();
-        assert_eq!(partial, ExportPreferences { transparent: true, ..Default::default() });
-        let zero = ExportPreferences { scale: 0, ..Default::default() };
+        assert_eq!(
+            partial,
+            ExportPreferences {
+                transparent: true,
+                ..Default::default()
+            }
+        );
+        let zero = ExportPreferences {
+            scale: 0,
+            ..Default::default()
+        };
         assert_eq!(zero.sanitized().scale, 1);
-        let huge = ExportPreferences { scale: 9, ..Default::default() };
+        let huge = ExportPreferences {
+            scale: 9,
+            ..Default::default()
+        };
         assert_eq!(huge.sanitized().scale, 3);
     }
 
@@ -217,16 +236,24 @@ mod tests {
 
     #[test]
     fn a_theme_file_that_is_not_a_regular_file_is_reported_without_blocking() {
-        let dir = std::env::temp_dir().join(format!("excalidraw-theme-fifo-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("excalidraw-theme-fifo-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let made = std::process::Command::new("mkfifo").arg(dir.join("pipe.json")).status().unwrap();
+        let made = std::process::Command::new("mkfifo")
+            .arg(dir.join("pipe.json"))
+            .status()
+            .unwrap();
         assert!(made.success());
         // Without the check this blocks forever in `read_to_string`.
         let files = list_theme_files_at(&dir);
         assert_eq!(files.len(), 1);
         assert!(files[0].value.is_none());
-        assert!(files[0].error.as_deref().unwrap_or_default().contains("not a regular file"));
+        assert!(files[0]
+            .error
+            .as_deref()
+            .unwrap_or_default()
+            .contains("not a regular file"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -251,7 +278,10 @@ mod tests {
             .find(|f| f.error.is_none())
             .expect("the valid file still parses");
         assert_eq!(good.value.as_ref().unwrap()["id"], "good");
-        assert_eq!(good.name, "good", "the renderer holds the theme's id to this");
+        assert_eq!(
+            good.name, "good",
+            "the renderer holds the theme's id to this"
+        );
 
         let broken = files
             .iter()

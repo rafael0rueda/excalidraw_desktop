@@ -412,7 +412,11 @@ mod tests {
         .map(String::from);
 
         let found = cli_drawings(&args, &dir);
-        assert_eq!(found, vec![expected.clone(), expected], "both spellings resolve to one file");
+        assert_eq!(
+            found,
+            vec![expected.clone(), expected],
+            "both spellings resolve to one file"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -422,16 +426,31 @@ mod tests {
         let dev = Url::parse("http://localhost:1420").unwrap();
         let page = |s: &str| allowed_navigation(&Url::parse(s).unwrap(), Some(&dev));
         assert!(page("tauri://localhost/"));
-        assert!(!page("tauri://elsewhere/"), "only the bundled page lives on that scheme");
+        assert!(
+            !page("tauri://elsewhere/"),
+            "only the bundled page lives on that scheme"
+        );
         assert!(page("http://localhost:1420/"));
-        assert!(page("blob:tauri://localhost/2f6c0e1a"), "a library export is a blob download");
-        assert!(!page("tauri://localhost/?element=abc"), "an element link would reload the app");
+        assert!(
+            page("blob:tauri://localhost/2f6c0e1a"),
+            "a library export is a blob download"
+        );
+        assert!(
+            !page("tauri://localhost/?element=abc"),
+            "an element link would reload the app"
+        );
         assert!(!page("https://example.com/"));
         assert!(!page("http://localhost:8080/"));
         assert!(!page("file:///home/rafa/.bashrc"));
-        assert!(!page("about:srcdoc"), "a drawing's embedded HTML must not load");
+        assert!(
+            !page("about:srcdoc"),
+            "a drawing's embedded HTML must not load"
+        );
         assert!(!page("about:blank"));
         let dev_page = Url::parse("http://localhost:1420/").unwrap();
-        assert!(!allowed_navigation(&dev_page, None), "no dev server in a release build");
+        assert!(
+            !allowed_navigation(&dev_page, None),
+            "no dev server in a release build"
+        );
     }
 }

@@ -357,8 +357,9 @@ phases 0 to 5 by hand on the installed RPM the same day and reported each one
 "Ok".
 
 **On `main`, not yet released:**
-- Review 2026-11-04 (`docs/reviews/2026-11-04.md`): PRs #1 to #8, all merged.
-  Only ST-8 is left: `cargo fmt` over `src-tauri`, and a check for it in CI.
+- Review 2026-11-04 (`docs/reviews/2026-11-04.md`), all of it: PRs #1 to #8,
+  and ST-8 on 2026-12-28 (`src-tauri` and `iced/crates/core` are formatted,
+  and CI checks it; the rest of `iced/` is not).
 - Dependency updates past new advisories: PRs #9, #10 and #12.
 - The disk logic moved into `iced/crates/core` (PR #11). The Tauri app built
   from that branch was checked by hand on 2026-12-28.
