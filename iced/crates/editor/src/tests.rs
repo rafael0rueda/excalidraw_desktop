@@ -1735,3 +1735,14 @@ fn an_elbow_arrows_end_is_dragged_off_and_on() {
     ed.set_prop(Prop::ArrowType(ArrowType::Elbow));
     assert_eq!(scene_points(&ed, &arrow), before);
 }
+
+#[test]
+fn a_click_with_the_grid_on_moves_nothing() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 3.0, 7.0, 50.0, 50.0);
+    ed.toggle_grid();
+    drag(&mut ed, [3.0, 30.0], [3.0, 30.0], NONE);
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (3.0, 7.0));
+    drag(&mut ed, [3.0, 30.0], [13.0, 30.0], NONE);
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (20.0, 0.0));
+}

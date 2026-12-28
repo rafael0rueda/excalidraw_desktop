@@ -8,7 +8,7 @@ A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`.
 **On `main` since 2026-12-28** (PR #11, from the branch `iced-port`), beside
 the Tauri app. It is packaged with each version, but Tauri stays the
 main app for now. **Decided 2026-12-28 (Rafa): the Iced app is to replace it**,
-after phase 13 (the rest of the tools) and phase 14 (the switch), both in the plan. Work on it now starts from
+after phase 13 (the rest of the tools, done) and phase 14 (the switch, next), both in the plan. Work on it now starts from
 `main`, like everything else.
 Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
 `settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
@@ -53,6 +53,10 @@ after PR #17, merged): lines by clicking, Alt+drag, entering groups, Ctrl+arrow
 flowcharts, text in and out of shapes, the caret on centred text, the shortcut
 list. It also fixes a crash on selecting a rounded line of three points, which
 the 0.5.5 Iced package has. What still differs is at the end of the plan.
+**Phase 13 (the rest of the tools) is done** (2026-12-28, branch
+`iced-phase-13`): text wrapped by its side, cropping, snapping (Alt+S), search
+(Ctrl+F), elbow arrow segments and ends, copy as SVG. Compared with the Tauri
+app gesture by gesture; results at the end of the plan.
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
 fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the

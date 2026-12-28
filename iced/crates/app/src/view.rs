@@ -318,10 +318,12 @@ impl<Message> SceneView<'_, Message> {
                 }
                 editor::PointHandle::Mid(_, at) => {
                     let dot = Path::circle(to(at), 4.0);
+                    // Solid, to be seen on the line it is on.
+                    frame.fill(&dot, Color::WHITE);
                     frame.fill(
                         &dot,
                         Color {
-                            a: 0.3,
+                            a: 0.5,
                             ..selection
                         },
                     );
