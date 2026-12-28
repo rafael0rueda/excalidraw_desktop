@@ -35,6 +35,8 @@ const PLACES = [
       new RegExp(`(The commands name version )${VERSION}`, "g"),
       new RegExp(`(Excalidraw Desktop-)${VERSION}(?=-1\\.x86_64)`, "g"),
       new RegExp(`(Excalidraw Desktop_)${VERSION}(?=_amd64\\.deb)`, "g"),
+      new RegExp(`(excalidraw-desktop-iced-)${VERSION}(?=-1\\.x86_64)`, "g"),
+      new RegExp(`(excalidraw-desktop-iced_)${VERSION}(?=_amd64\\.deb)`, "g"),
     ],
   ],
 ];
