@@ -1270,7 +1270,8 @@ Checked:
 - The packages in containers: Fedora 45 and Ubuntu 26.04 upgraded from both
   older packages, Debian 12 from the Iced one, Ubuntu 22.04 installed fresh.
   Afterwards only the new package and its files were there.
-- Not tried: the upgrade on the desktop itself.
+- The upgrade on the desktop itself, from 0.5.6 of both apps: everything came
+  over and 0.6.0 works (Rafa, 2026-12-28).
 
 #### Benchmarks
 

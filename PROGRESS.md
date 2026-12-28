@@ -380,7 +380,8 @@ carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 **0.6.0 (2026-12-28) is the first release with the Iced app alone.** It carries
 phase 14: the import from the Tauri app, the package name, and the Tauri code
-deleted. Tagged `v0.6.0`.
+deleted. Tagged `v0.6.0`. Installed over both 0.5.6 packages by Rafa:
+everything came over.
 
 **0.5.7 (2026-12-28) is a release for the Iced app.** It carries phase 13:
 text wrapping, cropping, snapping, search, elbow arrow segments and copy as
