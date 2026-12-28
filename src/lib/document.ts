@@ -37,6 +37,7 @@ import {
   currentView,
   emptyScene,
   parseScene,
+  EMPTY_VERSION,
   sceneVersion,
   serializeScene,
 } from "./scene";
@@ -152,7 +153,7 @@ export function useDocument(api: ExcalidrawImperativeAPI | null, themed: ThemedD
   /** The heavy half of each tab, kept out of React state so edits do not re-render. */
   const store = useRef(new Map<string, TabContent>());
   /** Scene version at the moment the active tab was last saved or loaded. */
-  const savedVersion = useRef(0);
+  const savedVersion = useRef(EMPTY_VERSION);
 
   /**
    * Which tab's drawing Excalidraw holds. Between deciding to put a scene on
@@ -175,7 +176,7 @@ export function useDocument(api: ExcalidrawImperativeAPI | null, themed: ThemedD
     (): TabContent => ({
       scene: emptyScene(themedRef.current),
       view: null,
-      savedVersion: 0,
+      savedVersion: EMPTY_VERSION,
       rev: 1,
     }),
     [],

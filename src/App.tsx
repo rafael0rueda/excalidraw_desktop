@@ -21,6 +21,15 @@ import { addErShapes, addKanagawaErdShapes, usePersistentLibrary } from "./lib/l
 import { openLink } from "./lib/links";
 import { shortcutAction, shortcutKey, type ShortcutAction } from "./lib/shortcuts";
 
+/**
+ * Gives the keyboard back to the drawing. Excalidraw hears keys only while its
+ * container has the focus, and a click on the tab bar takes that away: Ctrl+Z
+ * and the tool letters then did nothing until the canvas was clicked.
+ */
+function focusCanvas() {
+  document.querySelector<HTMLElement>(".excalidraw-container")?.focus({ preventScroll: true });
+}
+
 export default function App() {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [editingTheme, setEditingTheme] = useState(false);
@@ -234,9 +243,9 @@ export default function App() {
         tabs={state.tabs}
         activeId={state.activeId}
         theme={theme.active}
-        onSelect={(id) => void actions.selectTab(id)}
-        onClose={(id) => void actions.closeTab(id)}
-        onNew={() => void actions.newTab()}
+        onSelect={(id) => void actions.selectTab(id).finally(focusCanvas)}
+        onClose={(id) => void actions.closeTab(id).finally(focusCanvas)}
+        onNew={() => void actions.newTab().finally(focusCanvas)}
       />
       {/* minHeight lets the canvas shrink inside the column rather than
           overflowing it, which is what a flex item does by default. */}
