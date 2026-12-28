@@ -377,7 +377,7 @@ fn files_tabs_autosave_recovery_and_quit() {
     assert_eq!(app.library.items.len(), 45);
     // Removing asks first.
     send(&mut app, Message::Library(Msg::Remove(first.clone())));
-    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItem { .. })));
+    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItems { .. })));
     send(&mut app, Message::Answer(Answer::Confirm));
     assert_eq!(app.library.items.len(), 44);
     assert_eq!(library::parse(&std::fs::read_to_string(&lib_file).unwrap()).unwrap().len(), 44);
@@ -670,7 +670,7 @@ fn library_items_are_dragged_onto_the_drawing() {
     send(&mut app, Message::Library(Msg::Grab(id.clone())));
     send(&mut app, Message::Library(Msg::DragMove(Point::new(200.0, 300.0))));
     send(&mut app, Message::Library(Msg::Remove(id.clone())));
-    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItem { .. })));
+    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItems { .. })));
     assert!(app.library.drag.is_none(), "a dialog lets go of it");
     send(&mut app, Message::Answer(Answer::Cancel));
     send(&mut app, Message::Library(Msg::Drop));
@@ -1121,4 +1121,43 @@ fn alt_picks_while_held_with_a_colour_popup_open() {
     app.tab_mut().doc.editor.selection.clear();
     press(&mut app, Key::Character("s".into()), keyboard::Modifiers::empty());
     assert_eq!(app.popup, None);
+}
+
+#[test]
+fn several_library_items_are_used_together() {
+    use library::Msg;
+    let mut app = blank();
+    app.library.open = true;
+    let ids: Vec<String> = app.library.items.iter().map(|i| library::id(i).to_owned()).collect();
+    let to = |app: &mut App, m: Msg| send(app, Message::Library(m));
+    let shift = |app: &mut App, on: bool| send(app, Message::Key(keyboard::Event::ModifiersChanged(if on { keyboard::Modifiers::SHIFT } else { keyboard::Modifiers::empty() })));
+    // Ticked, then with Shift all up to the one clicked, either way.
+    to(&mut app, Msg::Select(ids[3].clone()));
+    shift(&mut app, true);
+    to(&mut app, Msg::Grab(ids[1].clone()));
+    to(&mut app, Msg::Drop);
+    assert_eq!(app.library.selected, ids[1..=3].iter().cloned().collect());
+    assert_eq!(elements(&app), 0, "a Shift+click puts nothing on the drawing");
+    to(&mut app, Msg::Select(ids[2].clone()));
+    shift(&mut app, false);
+    assert_eq!(app.library.selected.len(), 2);
+    // Clicked, both go on the drawing; one not selected goes alone.
+    let size = |app: &App, id: &str| app.library.items.iter().find(|i| library::id(i) == id).unwrap()["elements"].as_array().unwrap().len();
+    let both = size(&app, &ids[1]) + size(&app, &ids[3]);
+    to(&mut app, Msg::Insert(ids[3].clone()));
+    assert_eq!(elements(&app), both);
+    to(&mut app, Msg::Insert(ids[0].clone()));
+    assert_eq!(elements(&app), both + size(&app, &ids[0]));
+    // Exported on their own.
+    let out = std::env::temp_dir().join(format!("excalidraw-iced-lib-{}.excalidrawlib", std::process::id()));
+    to(&mut app, Msg::ExportTo(vec![ids[1].clone(), ids[3].clone()], Some(out.clone())));
+    assert_eq!(library::parse(&std::fs::read_to_string(&out).unwrap()).unwrap().len(), 2);
+    let _ = std::fs::remove_file(&out);
+    // Removed after one question.
+    to(&mut app, Msg::RemoveSelected);
+    let Some(Prompt::RemoveLibraryItems { what, .. }) = &app.prompt else { panic!("expected the question") };
+    assert_eq!(what, "2 items");
+    send(&mut app, Message::Answer(Answer::Confirm));
+    assert_eq!(app.library.items.len(), ids.len() - 2);
+    assert!(app.library.selected.is_empty());
 }

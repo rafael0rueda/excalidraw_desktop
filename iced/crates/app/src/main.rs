@@ -242,7 +242,8 @@ pub enum Prompt {
     /// Leaving a theme draft unsaved; `then` is what was asked for.
     DiscardTheme { name: String, then: theme_editor::Edit },
     DeleteTheme { name: String },
-    RemoveLibraryItem { id: String, name: String },
+    /// Library items, and what the question calls them.
+    RemoveLibraryItems { ids: Vec<String>, what: String },
     /// "Reset the canvas", of the tab it was asked in.
     ClearCanvas { tab: String },
     /// Ctrl+K: the selected element's link, as typed so far.
@@ -311,6 +312,8 @@ pub struct App {
     ticks: u32,
     /// Space held: dragging pans.
     space: bool,
+    /// Shift held: a click on library items selects them.
+    shift: bool,
     /// Shapes snap to each other, in every tab (Alt+S).
     snapping: bool,
     /// Alt+R: the drawing is only looked at. Alt+Z: only it and the tools
@@ -402,6 +405,7 @@ impl App {
             zoom: args.zoom.unwrap_or(1.0),
             ticks: 0,
             space: false,
+            shift: false,
             snapping: false,
             view_mode: false,
             zen: false,
@@ -995,9 +999,9 @@ impl App {
                 }
                 Task::none()
             }
-            Some(Prompt::RemoveLibraryItem { id, .. }) => {
+            Some(Prompt::RemoveLibraryItems { ids, .. }) => {
                 if answer == Answer::Confirm {
-                    self.remove_library_item(&id);
+                    self.remove_library_items(&ids);
                 }
                 Task::none()
             }
@@ -1046,14 +1050,14 @@ impl App {
     fn handle(&mut self, message: Message) -> Task<Message> {
         self.eyedropper_before(&message);
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -1302,6 +1306,7 @@ impl App {
         match event {
             keyboard::Event::KeyReleased { key: Key::Named(Named::Space), .. } => self.space = false,
             keyboard::Event::ModifiersChanged(m) => {
+                self.shift = m.shift();
                 if !m.command() {
                     self.keep_flowchart();
                 }

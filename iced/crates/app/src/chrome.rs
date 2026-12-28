@@ -323,7 +323,7 @@ pub fn prompt<'a>(look: Look, prompt: &Prompt) -> Element<'a, Message> {
         Prompt::Error(e) | Prompt::Info(e) => (e.clone(), vec![("OK", Answer::Cancel)]),
         Prompt::DiscardTheme { name, .. } => (format!("\"{name}\" has unsaved changes. Discard them?"), vec![("Discard", Answer::Discard), ("Keep editing", Answer::Cancel)]),
         Prompt::DeleteTheme { name, .. } => (format!("Delete \"{name}\"?"), vec![("Delete", Answer::Confirm), ("Keep", Answer::Cancel)]),
-        Prompt::RemoveLibraryItem { name, .. } => (format!("Remove \"{name}\" from the library?"), vec![("Remove", Answer::Confirm), ("Keep", Answer::Cancel)]),
+        Prompt::RemoveLibraryItems { what, .. } => (format!("Remove {what} from the library?"), vec![("Remove", Answer::Confirm), ("Keep", Answer::Cancel)]),
         Prompt::ClearCanvas { .. } => ("This will clear the whole canvas. Are you sure?".into(), vec![("Clear canvas", Answer::Confirm), ("Cancel", Answer::Cancel)]),
         Prompt::Link { .. } | Prompt::FrameName { .. } | Prompt::Shortcuts => unreachable!("drawn by their editors"),
     };

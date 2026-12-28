@@ -3,9 +3,10 @@
 //! `initializeImageDimensions`, `newImageElement`, `addTextFromPaste`).
 
 use crate::{text, Editor, Tool};
+use crate::geometry::{bounds_of, Bounds};
 use rough::Point;
 use scene::edit::{new_element, new_text_element, now_ms};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 /// An image file ready to go in a drawing.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,7 +23,45 @@ pub struct ImageFile {
 /// `addTextFromPaste`'s gap between pasted lines.
 const LINE_GAP: f64 = 10.0;
 
+/// `distributeLibraryItemsOnSquareGrid`'s gap between items.
+const GRID_GAP: f64 = 50.0;
+
 impl Editor {
+    /// Library items put on the canvas together, centred on `at`: in rows
+    /// of as many as make the grid square, each in the middle of its place
+    /// (`distributeLibraryItemsOnSquareGrid`).
+    pub fn insert_grid(&mut self, items: &[Vec<Value>], at: Point) -> bool {
+        if let [one] = items {
+            return self.insert(one, None, at);
+        }
+        let items: Vec<(Vec<Map<String, Value>>, Bounds)> = items
+            .iter()
+            .filter_map(|elements| {
+                let b = bounds_of(scene::Scene::parse(&json!({ "type": "excalidraw", "elements": elements }).to_string()).ok()?.visible())?;
+                Some((elements.iter().filter_map(|e| e.as_object().cloned()).collect(), b))
+            })
+            .collect();
+        let per_row = (items.len() as f64).sqrt().ceil().max(1.0) as usize;
+        let mut widths = vec![0f64; per_row];
+        for (i, (_, b)) in items.iter().enumerate() {
+            widths[i % per_row] = widths[i % per_row].max(b[2] - b[0]);
+        }
+        let mut placed = Vec::new();
+        let mut y = 0.0;
+        for row in items.chunks(per_row) {
+            let height = row.iter().map(|(_, b)| b[3] - b[1]).fold(0.0, f64::max);
+            let mut x = 0.0;
+            for ((elements, b), width) in row.iter().zip(&widths) {
+                let offset = [x + (width - (b[2] - b[0])) / 2.0 - b[0], y + (height - (b[3] - b[1])) / 2.0 - b[1]];
+                // New ids for each: two items may have the same ones.
+                placed.extend(Self::copies(elements, offset, None).into_iter().map(Value::Object));
+                x += width + GRID_GAP;
+            }
+            y += height + GRID_GAP;
+        }
+        self.insert(&placed, None, at)
+    }
+
     /// Puts `file` in the drawing, centred on `at`, no taller than
     /// `max_height` (`initializeImageDimensions`: its natural size, kept
     /// within the view), selected. One undo step.

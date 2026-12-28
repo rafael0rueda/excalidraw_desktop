@@ -234,6 +234,7 @@ key's position, and tab numbers always use the number row.
 | Undo | Ctrl+Z |
 | Redo | Ctrl+Shift+Z or Ctrl+Y |
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
+| Select several library shapes | Shift+Click |
 | Paste as plain text | Ctrl+Shift+V |
 | Duplicate | Ctrl+D or Alt+Drag |
 | Select all | Ctrl+A |

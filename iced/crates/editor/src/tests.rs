@@ -1834,21 +1834,22 @@ fn alt_arrow_goes_from_shape_to_shape() {
     ed.select(vec![start.clone()]);
     let go = |ed: &mut Editor, key: Key| {
         assert!(ed.key(key, ALT));
-        ed.selection.clone()
+        assert_eq!(ed.selection.len(), 1);
+        ed.selection[0].clone()
     };
     // Round the two on the right.
-    assert_eq!(go(&mut ed, Key::Right), [r1.clone()]);
-    assert_eq!(go(&mut ed, Key::Right), [r2.clone()]);
-    assert_eq!(go(&mut ed, Key::Right), [r1.clone()]);
+    assert_eq!(go(&mut ed, Key::Right), r1);
+    assert_eq!(go(&mut ed, Key::Right), r2);
+    assert_eq!(go(&mut ed, Key::Right), r1);
     // Alt let go: on from there, and with nothing on that side, to one
     // joined on another that it has not come from.
     ed.alt_released();
-    assert_eq!(go(&mut ed, Key::Up), [above.clone()]);
+    assert_eq!(go(&mut ed, Key::Up), above);
     ed.alt_released();
     ed.select(vec![start.clone()]);
-    assert_eq!(go(&mut ed, Key::Down), [r1.clone()], "nothing below: the first joined at all");
-    assert_eq!(go(&mut ed, Key::Down), [above.clone()], "and on, not back");
-    assert_eq!(go(&mut ed, Key::Down), [r1.clone()], "which is below it");
+    assert_eq!(go(&mut ed, Key::Down), r1, "nothing below: the first joined at all");
+    assert_eq!(go(&mut ed, Key::Down), above, "and on, not back");
+    assert_eq!(go(&mut ed, Key::Down), r1, "which is below it");
     assert_eq!((get(&ed, &start).x, get(&ed, &above).y), (0.0, -160.0), "nothing is moved");
     // Several selected: a nudge, as before.
     ed.select(vec![start.clone(), r1.clone()]);
@@ -1878,4 +1879,27 @@ fn a_previewed_colour_leaves_nothing_behind() {
     ed.set_prop(Prop::StrokeColor("#e03131".into()));
     ed.undo();
     assert_eq!(get(&ed, &id).stroke_color, style, "one undo step for the one kept");
+}
+
+#[test]
+fn library_items_go_down_in_a_square_grid() {
+    let mut ed = empty();
+    // The same id in both: each keeps its own.
+    let item = |w: f64, h: f64| {
+        let mut e = new_element("rectangle", 500.0, 40.0, &Style::default());
+        e.insert("id".into(), json!("same"));
+        e.insert("width".into(), json!(w));
+        e.insert("height".into(), json!(h));
+        vec![Value::Object(e)]
+    };
+    assert!(ed.insert_grid(&[item(100.0, 40.0), item(60.0, 80.0), item(20.0, 20.0)], [0.0, 0.0]));
+    assert_eq!(ed.selection.len(), 3);
+    let at: Vec<Point> = ed.selection.iter().map(|id| [get(&ed, id).x, get(&ed, id).y]).collect();
+    // Two to a row, 50 apart; each in the middle of its column and row.
+    let rel = |i: usize| [at[i][0] - at[0][0], at[i][1] - at[0][1]];
+    assert_eq!((rel(1), rel(2)), ([150.0, -20.0], [40.0, 110.0]));
+    let b = ed.selection_bounds().unwrap();
+    assert_eq!([b[0] + b[2], b[1] + b[3]], [0.0, 0.0], "centred");
+    ed.undo();
+    assert!(ed.ids().is_empty(), "one undo step");
 }
