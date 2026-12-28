@@ -207,6 +207,7 @@ key's position, and tab numbers always use the number row.
 | Edit a line's points | Double-click |
 | Let go of an elbow arrow's segment | Double-click its handle |
 | Add a joined shape | Ctrl+Arrow |
+| Go to a joined shape | Alt+Arrow |
 | Add or edit text | Double-click or Enter |
 | Finish typing | Escape or Ctrl+Enter |
 | Crop an image | Double-click or Enter |
@@ -238,6 +239,7 @@ key's position, and tab numbers always use the number row.
 | Select all | Ctrl+A |
 | Find text | Ctrl+F |
 | Delete | Delete |
+| Reset the canvas | Ctrl+Delete |
 | Move | Arrow keys, further with Shift |
 | Copy, paste styles | Ctrl+Alt+C, Ctrl+Alt+V |
 | Smaller, larger text | Ctrl+Shift+<, Ctrl+Shift+> |

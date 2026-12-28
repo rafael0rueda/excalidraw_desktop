@@ -980,3 +980,58 @@ fn zen_mode_closes_the_side_panels_and_works_in_view_mode() {
     send(&mut app, Message::Context(context_menu::Action::ToggleZen));
     assert!(app.zen);
 }
+
+#[test]
+fn alt_arrow_brings_the_joined_shape_into_view() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let start = app.tab().doc.editor.selection.clone();
+    press(&mut app, Key::Named(Named::ArrowRight), keyboard::Modifiers::CTRL);
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    let node = app.tab().doc.editor.selection.clone();
+    app.tab_mut().doc.editor.select(start.clone());
+    app.tab_mut().view = View { pan: iced::Vector::new(app.size.width - 100.0, 100.0), zoom: 1.0 };
+    press(&mut app, Key::Named(Named::ArrowRight), keyboard::Modifiers::ALT);
+    assert_eq!(app.tab().doc.editor.selection, node);
+    let b = app.tab().doc.editor.selection_bounds().unwrap();
+    assert!(app.tab().view.to_screen([b[2], b[3]]).x < app.size.width);
+    press(&mut app, Key::Named(Named::ArrowLeft), keyboard::Modifiers::ALT);
+    assert_eq!(app.tab().doc.editor.selection, start);
+}
+
+#[test]
+fn the_canvas_is_reset_after_a_question() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let stroke = app.tab().doc.editor.style.stroke_color.clone();
+    app.tab_mut().doc.editor.style.stroke_color = "#e03131".into();
+    press(&mut app, Key::Named(Named::Delete), keyboard::Modifiers::CTRL);
+    assert!(matches!(app.prompt, Some(Prompt::ClearCanvas { .. })));
+    press(&mut app, Key::Named(Named::Escape), keyboard::Modifiers::empty());
+    assert!(app.prompt.is_none() && elements(&app) == 1);
+    press(&mut app, Key::Named(Named::Backspace), keyboard::Modifiers::CTRL);
+    send(&mut app, Message::Answer(Answer::Confirm));
+    assert_eq!(elements(&app), 0);
+    assert_eq!(app.tab().doc.editor.style.stroke_color, stroke, "the theme's again");
+    send(&mut app, Message::Undo);
+    assert_eq!(elements(&app), 1);
+    // Not while only looking.
+    alt(&mut app, "r");
+    press(&mut app, Key::Named(Named::Delete), keyboard::Modifiers::CTRL);
+    assert!(app.prompt.is_none());
+}
+
+#[test]
+fn frames_from_the_right_click_menu() {
+    use context_menu::Action;
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let shape = app.tab().doc.editor.selection.clone();
+    send(&mut app, Message::Context(Action::WrapInFrame));
+    let frame = app.tab().doc.editor.selected_frame().unwrap();
+    send(&mut app, Message::Context(Action::SelectInFrame));
+    assert_eq!(app.tab().doc.editor.selection, shape);
+    app.tab_mut().doc.editor.select(vec![frame.clone()]);
+    send(&mut app, Message::Context(Action::EmptyFrame));
+    assert!(app.tab().doc.editor.frame_children(&frame).is_empty());
+}

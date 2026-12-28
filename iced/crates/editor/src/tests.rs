@@ -1746,3 +1746,112 @@ fn a_click_with_the_grid_on_moves_nothing() {
     drag(&mut ed, [3.0, 30.0], [13.0, 30.0], NONE);
     assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (20.0, 0.0));
 }
+
+#[test]
+fn a_frame_is_filled_emptied_and_put_round_a_selection() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    let b = rect(&mut ed, 200.0, 40.0, 50.0, 60.0);
+    let out = rect(&mut ed, 600.0, 0.0, 50.0, 50.0);
+    ed.edit_at_element(&a);
+    ed.set_text("label");
+    ed.finish_text();
+    let label = label_of(&ed, &a).id;
+    ed.select(vec![a.clone(), b.clone()]);
+    assert!(ed.can_wrap_in_frame() && ed.selected_frame().is_none());
+    ed.wrap_in_frame();
+    let f = ed.selected_frame().expect("the frame is selected");
+    let fe = get(&ed, &f);
+    assert_eq!([fe.x, fe.y, fe.width, fe.height], [-16.0, -16.0, 282.0, 132.0]);
+    assert!(!ed.can_wrap_in_frame(), "not a frame in a frame");
+    let mut held = ed.frame_children(&f);
+    held.sort();
+    let mut want = vec![a.clone(), b.clone(), label.clone()];
+    want.sort();
+    assert_eq!(held, want);
+    assert_eq!(get(&ed, &out).frame_id, None);
+
+    ed.select_in_frame();
+    assert_eq!(ed.selection, vec![a.clone(), b.clone()], "the label goes with its shape");
+    ed.select(vec![f.clone()]);
+    ed.empty_frame();
+    assert!(ed.frame_children(&f).is_empty());
+    assert_eq!(ed.selection, vec![f.clone()]);
+    ed.undo();
+    assert_eq!(ed.frame_children(&f).len(), 3);
+    ed.undo();
+    assert!(ed.visible(&f).is_none(), "wrapping is one undo step");
+    assert_eq!(get(&ed, &a).frame_id, None);
+}
+
+#[test]
+fn wrapping_part_of_a_group_takes_it_out_of_the_group() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    let b = rect(&mut ed, 200.0, 0.0, 100.0, 60.0);
+    ed.select(vec![a.clone(), b.clone()]);
+    ed.group();
+    ed.double_click([0.0, 30.0]);
+    ed.select(vec![a.clone()]);
+    assert_eq!(ed.selection, vec![a.clone()]);
+    ed.wrap_in_frame();
+    assert!(get(&ed, &a).group_ids.is_empty());
+    assert_eq!(get(&ed, &b).group_ids.len(), 1);
+    assert_eq!(get(&ed, &a).frame_id, ed.selected_frame());
+}
+
+#[test]
+fn clearing_the_canvas_is_one_undo_step() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    rect(&mut ed, 200.0, 0.0, 100.0, 60.0);
+    ed.select(vec![a.clone()]);
+    ed.toggle_lock();
+    ed.toggle_grid();
+    ed.style.stroke_width = 4.0;
+    ed.clear();
+    assert!(ed.ids().is_empty() && ed.selection.is_empty());
+    assert_eq!(ed.style.stroke_width, Style::default().stroke_width);
+    assert!(ed.grid_size().is_some(), "the grid stays");
+    ed.undo();
+    assert_eq!(ed.ids().len(), 2);
+}
+
+#[test]
+fn alt_arrow_goes_from_shape_to_shape() {
+    const ALT: Modifiers = Modifiers { shift: false, alt: true, ctrl: false };
+    let mut ed = empty();
+    let start = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    let add = |ed: &mut Editor, from: &str, key: Key| {
+        ed.select(vec![from.to_owned()]);
+        ed.key(key, CTRL);
+        ed.ctrl_released();
+        ed.selection[0].clone()
+    };
+    let r1 = add(&mut ed, &start, Key::Right);
+    let r2 = add(&mut ed, &start, Key::Right);
+    let above = add(&mut ed, &r1, Key::Up);
+    ed.select(vec![start.clone()]);
+    let go = |ed: &mut Editor, key: Key| {
+        assert!(ed.key(key, ALT));
+        ed.selection.clone()
+    };
+    // Round the two on the right.
+    assert_eq!(go(&mut ed, Key::Right), [r1.clone()]);
+    assert_eq!(go(&mut ed, Key::Right), [r2.clone()]);
+    assert_eq!(go(&mut ed, Key::Right), [r1.clone()]);
+    // Alt let go: on from there, and with nothing on that side, to one
+    // joined on another that it has not come from.
+    ed.alt_released();
+    assert_eq!(go(&mut ed, Key::Up), [above.clone()]);
+    ed.alt_released();
+    ed.select(vec![start.clone()]);
+    assert_eq!(go(&mut ed, Key::Down), [r1.clone()], "nothing below: the first joined at all");
+    assert_eq!(go(&mut ed, Key::Down), [above.clone()], "and on, not back");
+    assert_eq!(go(&mut ed, Key::Down), [r1.clone()], "which is below it");
+    assert_eq!((get(&ed, &start).x, get(&ed, &above).y), (0.0, -160.0), "nothing is moved");
+    // Several selected: a nudge, as before.
+    ed.select(vec![start.clone(), r1.clone()]);
+    ed.key(Key::Right, ALT);
+    assert_eq!(get(&ed, &start).x, 1.0);
+}

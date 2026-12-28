@@ -1299,6 +1299,26 @@ impl Editor {
         self.selection.clear();
     }
 
+    /// "Reset the canvas" (`actionClearCanvas`): everything deleted, locked
+    /// or not, and new elements look as they first did. One undo step.
+    pub fn clear(&mut self) {
+        self.finish_text();
+        self.finish_open();
+        self.finish_crop();
+        self.cancel_gesture();
+        let ids: Vec<String> = self.scene.visible().map(|e| e.id.clone()).collect();
+        self.begin();
+        for id in &ids {
+            self.change(id, vec![update("isDeleted", true)]);
+        }
+        self.commit();
+        self.selection.clear();
+        self.editing_group = None;
+        self.selected_point = None;
+        self.style = Style::default();
+        (self.font_family, self.font_size, self.text_align) = (5.0, 20.0, "left".into());
+    }
+
     // --- the line editor
 
     /// The line or arrow whose points can be edited: the only one selected.

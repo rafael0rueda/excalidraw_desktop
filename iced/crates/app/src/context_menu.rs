@@ -16,6 +16,9 @@ pub enum Action {
     Paste,
     CopyPng,
     CopySvg,
+    SelectInFrame,
+    EmptyFrame,
+    WrapInFrame,
     AutoResize,
     Crop,
     CopyStyles,
@@ -104,6 +107,11 @@ impl App {
         let selected = editor.selection.len();
         let grouped = editor.can_ungroup();
         let mut v = vec![Item("Cut", "Ctrl+X", Cut), Item("Copy", "Ctrl+C", Copy), Item("Paste", "Ctrl+V", Paste), Rule];
+        if editor.selected_frame().is_some() {
+            v.extend([Item("Select all elements in frame", "", SelectInFrame), Item("Remove all elements from frame", "", EmptyFrame), Rule]);
+        } else if editor.can_wrap_in_frame() {
+            v.extend([Item("Wrap selection in frame", "", WrapInFrame), Rule]);
+        }
         v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
         if selected > 1 {
             v.push(Item("Group selection", "Ctrl+G", Group));
@@ -181,6 +189,9 @@ impl App {
                 let selection = !editor.selection.is_empty();
                 return self.copy_svg_of(selection);
             }
+            Action::SelectInFrame => editor.select_in_frame(),
+            Action::EmptyFrame => editor.empty_frame(),
+            Action::WrapInFrame => editor.wrap_in_frame(),
             Action::AutoResize => editor.enable_auto_resize(),
             Action::Crop => {
                 self.start_crop();

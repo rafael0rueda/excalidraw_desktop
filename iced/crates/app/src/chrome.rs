@@ -247,7 +247,11 @@ pub fn file_menu(app: &App) -> Element<'_, Message> {
         }
         items = items.push(item(look, "Clear recent", "", Message::ClearRecent));
     }
-    items = items.push(rule(look)).push(item(look, "Find…", "Ctrl+F", Message::Search(crate::search::Msg::Open))).push(item(look, "Keyboard shortcuts", "?", Message::Shortcuts)).push(item(look, "Quit", "Ctrl+Q", Message::Quit));
+    items = items.push(rule(look)).push(item(look, "Find…", "Ctrl+F", Message::Search(crate::search::Msg::Open)));
+    if !app.view_mode {
+        items = items.push(item(look, "Reset the canvas", "Ctrl+Delete", Message::ClearCanvas));
+    }
+    items = items.push(item(look, "Keyboard shortcuts", "?", Message::Shortcuts)).push(item(look, "Quit", "Ctrl+Q", Message::Quit));
     dropdown(look, 8.0, items)
 }
 
@@ -320,6 +324,7 @@ pub fn prompt<'a>(look: Look, prompt: &Prompt) -> Element<'a, Message> {
         Prompt::DiscardTheme { name, .. } => (format!("\"{name}\" has unsaved changes. Discard them?"), vec![("Discard", Answer::Discard), ("Keep editing", Answer::Cancel)]),
         Prompt::DeleteTheme { name, .. } => (format!("Delete \"{name}\"?"), vec![("Delete", Answer::Confirm), ("Keep", Answer::Cancel)]),
         Prompt::RemoveLibraryItem { name, .. } => (format!("Remove \"{name}\" from the library?"), vec![("Remove", Answer::Confirm), ("Keep", Answer::Cancel)]),
+        Prompt::ClearCanvas { .. } => ("This will clear the whole canvas. Are you sure?".into(), vec![("Clear canvas", Answer::Confirm), ("Cancel", Answer::Cancel)]),
         Prompt::Link { .. } | Prompt::FrameName { .. } | Prompt::Shortcuts => unreachable!("drawn by their editors"),
     };
     let mut row = row![Space::new().width(Length::Fill)].spacing(8);

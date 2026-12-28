@@ -168,6 +168,8 @@ pub enum Message {
     PastePlain(Option<String>),
     /// The caret goes on or off.
     Blink(Instant),
+    /// Ctrl+Delete: everything off the drawing (asks first).
+    ClearCanvas,
     /// "?": the keyboard shortcuts.
     Shortcuts,
     Resized(Size),
@@ -238,6 +240,8 @@ pub enum Prompt {
     DiscardTheme { name: String, then: theme_editor::Edit },
     DeleteTheme { name: String },
     RemoveLibraryItem { id: String, name: String },
+    /// "Reset the canvas", of the tab it was asked in.
+    ClearCanvas { tab: String },
     /// Ctrl+K: the selected element's link, as typed so far.
     Link { draft: String },
     /// A frame's name, being edited.
@@ -701,6 +705,17 @@ impl App {
         tab.doc.editor.zoom = f64::from(view.zoom);
     }
 
+    /// "Reset the canvas", confirmed: the drawing empty, the view and the
+    /// styles as a new drawing's; its grid, the theme and the tool stay.
+    fn clear_canvas(&mut self) {
+        let view = fit(None, self.size);
+        let tab = self.tab_mut();
+        tab.doc.editor.clear();
+        // The theme's colours for new elements again.
+        tab.themed = None;
+        self.set_view(view);
+    }
+
     fn select_tab(&mut self, i: usize) {
         if i < self.tabs.len() && i != self.active {
             // Typing ends with the tab it was in.
@@ -981,6 +996,13 @@ impl App {
                 }
                 Task::none()
             }
+            Some(Prompt::ClearCanvas { tab }) => {
+                if let (Answer::Confirm, Some(i)) = (answer, self.position(&tab)) {
+                    self.select_tab(i);
+                    self.clear_canvas();
+                }
+                Task::none()
+            }
             Some(Prompt::Link { draft }) => {
                 let editor = &mut self.tab_mut().doc.editor;
                 match answer {
@@ -1125,6 +1147,10 @@ impl App {
             Message::Shortcuts => {
                 self.tab_mut().doc.editor.finish_text();
                 self.prompt = Some(Prompt::Shortcuts);
+            }
+            Message::ClearCanvas => {
+                self.popup = None;
+                self.prompt = Some(Prompt::ClearCanvas { tab: self.tab().id.clone() });
             }
             Message::InsertImage => return self.pick_image(),
             Message::EditLink => return self.edit_link(),
@@ -1337,6 +1363,7 @@ impl App {
                         self.set_view(view);
                     }
                     (Key::Named(Named::Enter), _) if !ctrl && self.start_crop() => {}
+                    (Key::Named(Named::Delete | Named::Backspace), _) if ctrl && self.tab().doc.editor.editing.is_none() => return self.handle(Message::ClearCanvas),
                     _ if typed == "?" && !ctrl => return self.handle(Message::Shortcuts),
                     (_, "t") if ctrl && !shift => self.new_tab(),
                     (_, "s") if ctrl && shift => return self.handle(Message::SaveAs),

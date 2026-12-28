@@ -70,6 +70,7 @@ const RIGHT: &[Section] = &[
             ("Select all", "Ctrl+A"),
             ("Find text", "Ctrl+F"),
             ("Delete", "Delete"),
+            ("Reset the canvas", "Ctrl+Delete"),
             ("Move", "Arrow keys, further with Shift"),
             ("Copy, paste styles", "Ctrl+Alt+C, Ctrl+Alt+V"),
             ("Smaller, larger text", "Ctrl+Shift+<, Ctrl+Shift+>"),
