@@ -1,11 +1,14 @@
 # Project state & how to resume
 
-Last updated: 2026-10-07
+Last updated: 2026-12-28
 
-## Branch `iced-port` (started 2026-11-11)
+## The Iced app (`iced/`, started 2026-11-11)
 
-A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`. Not
-shipped until all its feature work is done; `main` keeps releasing Tauri.
+A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`.
+**On `main` since 2026-12-28** (PR #11, from the branch `iced-port`), beside
+the Tauri app. It is **not released**: `main` keeps releasing Tauri, and
+replacing it is a separate decision, not made yet. Work on it now starts from
+`main`, like everything else.
 Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
 `settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
 on; `src-tauri/src` keeps only thin `#[tauri::command]` wrappers.
@@ -34,19 +37,22 @@ frames, elbow arrows) is done.
 Phase 11 (shortcuts on every layout, Ctrl+T and Ctrl+PageUp/Down, the
 window size remembered, library items dragged onto the drawing, fuzzing,
 cargo-deny) is done, except the by-hand checks, which need a desktop:
-IME, live light/dark switching, the installed RPM. Next: those checks,
-then the parity review again.
+IME and dead keys, live light/dark switching, the installed RPM, library drag
+and cell hover, the remembered window size. **Next: those checks, then the
+parity review again**, which also decides on what is still missing (the plan's
+phase 10 "Not done" list) and on the README, which does not mention the Iced
+app yet.
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
 fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the
 podman `rust:1-bookworm` container with the `excalidraw-cargo-home` volume.
 Review 2026-11-15 of the branch (`docs/reviews/2026-11-15-iced-port.md`,
-IR-1..IR-10) is fixed. IR-4 and IR-10 (library drag, cell hover) still
+IR-1..IR-12) is fixed. IR-4 and IR-10 (library drag, cell hover) still
 want a by-hand look on a desktop.
 Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
 fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) were
 checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
-(held below 0.18, which needs Rust 1.92). Draft PR #11 runs CI on the branch.
+(held below 0.18, which needs Rust 1.92).
 
 ## Decisions already made (do not re-litigate)
 
@@ -350,10 +356,12 @@ review 2026-10-07 — seven phases, `docs/reviews/2026-10-07.md`. Rafa checked
 phases 0 to 5 by hand on the installed RPM the same day and reported each one
 "Ok".
 
-**Queued: review 2026-11-04** (`docs/reviews/2026-11-04.md`). It has 31
-scored findings and no exploitable hole. The top item is FE-1: the dirty flag
-can report an edited drawing as saved. The plan is eight phases, one PR each,
-and that file's plan table tracks which PRs are open or merged.
+**On `main`, not yet released:**
+- Review 2026-11-04 (`docs/reviews/2026-11-04.md`): PRs #1 to #8, all merged.
+  Only ST-8 is left: `cargo fmt` over `src-tauri`, and a check for it in CI.
+- Dependency updates past new advisories: PRs #9, #10 and #12.
+- The disk logic moved into `iced/crates/core` (PR #11). The Tauri app built
+  from that branch was checked by hand on 2026-12-28.
 
 A release from here is `npm run bump -- <version>`,
 `npm run bundle`, install the RPM, commit, and tag.
@@ -373,8 +381,9 @@ What a human has actually seen, and on which version:
 | Embedded web content is refused; its link opens in the browser | 0.5.2 |
 | The Kanagawa ERD shapes insert and their connectors behave as arrows | 0.5.2 |
 | The by-hand lists of review 2026-10-07, phases 0 to 5 (one "Ok" per phase) | 0.5.4 |
+| Save and open, the theme, Open Recent; a clean quit brings the tabs back without a question; `kill -9` with two unsaved tabs offers both back | 2026-12-28, built from `iced-port` |
 
-Open, and not ours to fix: as of 2026-11-04, `npm audit --omit=dev` reports
+Open, and not ours to fix: as of 2026-12-28, `npm audit --omit=dev` reports
 four *low* advisories, all one chain: `katex` 0.16 (GHSA-238p-pmpm-9mq7,
 prototype pollution bypassing trust restrictions) through `mermaid` and the
 Mermaid dialog. It matters only if prototype pollution already exists.
@@ -386,8 +395,6 @@ the audit weekly.
 Never checked by hand:
 - Double-clicking a `.excalidraw` file in Files, the app's icon on such files,
   and opening several at once. (Checked from the command line only.)
-- `kill -9` with two unsaved tabs: the prompt should offer both back.
-- A clean quit followed by a relaunch shows no recovery prompt.
 - The autosave warning, which needs a read-only `XDG_CONFIG_HOME` to provoke.
 - Whether the theme editor's `<select>` pop-ups follow the theme.
 - Whether a shortcut can fire twice, once from the GTK accelerator and once
@@ -570,7 +577,7 @@ what state the project is in.
 | `2026-09-29-security.md` | S1–S3: clipboard decoding, capabilities, embeds; shipped as 0.5.2 |
 | `2026-10-07.md` | D, F, V, K, R and T findings in seven phases; shipped as 0.5.4 |
 | `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs |
-| `2026-11-15-iced-port.md` | IR-1..IR-10: the Iced app's session, dialogs, library drag, renderer cap; `store.rs` home fallback |
+| `2026-11-15-iced-port.md` | IR-1..IR-12: the Iced app's session, dialogs, library drag, renderer cap; `store.rs` home fallback |
 | `2026-12-28-iced-port.md` | IS-1..IS-10: the Iced app's recovery, pointer, images, rotated lines, labels, exports, undo |
 
 ## Kanagawa ERD library (2026-09-29)

@@ -1,6 +1,7 @@
 # Iced port — plan
 
-Branch: `iced-port` (from `main` at 75225c2). Written 2026-11-11.
+Branch: `iced-port` (from `main` at 75225c2), merged into `main` on 2026-12-28
+(PR #11). Written 2026-11-11.
 Status: phases 0–8 done; the phase 8 review found the editor short of
 parity (see the end of this file).
 
