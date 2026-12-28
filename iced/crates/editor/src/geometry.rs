@@ -178,6 +178,15 @@ pub fn arrow_label_center(e: &Element) -> Option<Point> {
     Some(to_scene(e, local))
 }
 
+/// `q` turned about `from` to the nearest 15° (`SHIFT_LOCKING_ANGLE`).
+pub fn lock_angle(from: Point, q: Point) -> Point {
+    let (dx, dy) = (q[0] - from[0], q[1] - from[1]);
+    let step = std::f64::consts::PI / 12.0;
+    let a = (dy.atan2(dx) / step).round() * step;
+    let len = dx.hypot(dy);
+    [from[0] + len * a.cos(), from[1] + len * a.sin()]
+}
+
 pub fn distance(a: Point, b: Point) -> f64 {
     (b[0] - a[0]).hypot(b[1] - a[1])
 }

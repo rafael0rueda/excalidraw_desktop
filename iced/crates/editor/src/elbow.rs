@@ -194,6 +194,11 @@ fn heading_from_element(e: &Element, aabb: Bounds, p: Point) -> Heading {
     }
 }
 
+/// Which side of `e` an arrow's end at `p` is on.
+pub(crate) fn side_of(e: &Element, p: Point) -> Heading {
+    heading_from_element(e, aabb_for_element(e, None), p)
+}
+
 /// `getHeadingForElbowArrowSnap` (by way of `getBindPointHeading`): the
 /// way the arrow leaves `p`.
 fn bind_point_heading(p: Point, other: Point, hovered: Option<&Element>, orig: Point) -> Heading {
