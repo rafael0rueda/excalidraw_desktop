@@ -43,6 +43,9 @@ podman `rust:1-bookworm` container with the `excalidraw-cargo-home` volume.
 Review 2026-11-15 of the branch (`docs/reviews/2026-11-15-iced-port.md`,
 IR-1..IR-10) is fixed. IR-4 and IR-10 (library drag, cell hover) still
 want a by-hand look on a desktop.
+Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
+fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) want a
+by-hand look too.
 
 ## Decisions already made (do not re-litigate)
 
@@ -567,6 +570,7 @@ what state the project is in.
 | `2026-10-07.md` | D, F, V, K, R and T findings in seven phases; shipped as 0.5.4 |
 | `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs |
 | `2026-11-15-iced-port.md` | IR-1..IR-10: the Iced app's session, dialogs, library drag, renderer cap; `store.rs` home fallback |
+| `2026-12-28-iced-port.md` | IS-1..IS-10: the Iced app's recovery, pointer, images, rotated lines, labels, exports, undo |
 
 ## Kanagawa ERD library (2026-09-29)
 

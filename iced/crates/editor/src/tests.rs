@@ -1079,3 +1079,95 @@ fn elbow_arrows_route_bind_and_follow() {
     assert!(e.raw()["endBinding"].get("fixedPoint").is_none());
     assert!(ed.handles().is_some());
 }
+
+fn near(a: Point, b: Point) -> bool {
+    geometry::distance(a, b) < 1e-6
+}
+
+#[test]
+fn a_rotated_line_keeps_its_other_points_in_place() {
+    let mut ed = empty();
+    ed.tool = Tool::Line;
+    drag(&mut ed, [0.0, 0.0], [200.0, 0.0], NONE);
+    let l = ed.selection[0].clone();
+    ed.change(&l, vec![update_num("angle", std::f64::consts::FRAC_PI_4)]);
+    let (start, end) = (handle_point(&ed, 0), handle_point(&ed, 1));
+    let to = [end[0] + 90.0, end[1] - 40.0];
+    drag(&mut ed, end, to, NONE);
+    assert!(near(handle_point(&ed, 0), start), "the other end stays");
+    assert!(near(handle_point(&ed, 1), to), "the dragged one is under the pointer");
+    // The start too, which is the element's origin.
+    let from = [start[0] - 30.0, start[1] + 70.0];
+    drag(&mut ed, start, from, NONE);
+    assert!(near(handle_point(&ed, 0), from));
+    assert!(near(handle_point(&ed, 1), to));
+}
+
+#[test]
+fn a_rotated_bound_arrow_keeps_its_free_end_in_place() {
+    let mut ed = empty();
+    let r = rect(&mut ed, 200.0, 0.0, 100.0, 100.0);
+    ed.tool = Tool::Arrow;
+    drag(&mut ed, [0.0, 50.0], [195.0, 50.0], NONE);
+    let a = ed.selection[0].clone();
+    assert_eq!(binding(&ed, &a, "endBinding").as_deref(), Some(r.as_str()));
+    ed.change(&a, vec![update_num("angle", 0.5)]);
+    let start = handle_point(&ed, 0);
+    ed.selection = vec![r];
+    ed.translate_selected(40.0, 120.0);
+    ed.selection = vec![a];
+    assert!(near(handle_point(&ed, 0), start));
+}
+
+#[test]
+fn a_shape_whose_label_was_deleted_can_have_another() {
+    let mut ed = empty();
+    let r = rect(&mut ed, 0.0, 0.0, 300.0, 200.0);
+    ed.double_click([0.0, 100.0]);
+    ed.set_text("old");
+    ed.finish_text();
+    let old = ed.bound_text_of(&r).unwrap();
+    ed.selection = vec![old.clone()];
+    ed.delete_selected();
+    assert!(ed.bound_text_of(&r).is_none());
+    assert_eq!(get(&ed, &r).raw()["boundElements"], Value::Null);
+    ed.undo();
+    assert_eq!(ed.bound_text_of(&r), Some(old));
+    ed.redo();
+    assert!(ed.edit_at_element(&r));
+    ed.set_text("new");
+    ed.finish_text();
+    assert_eq!(label_of(&ed, &r).text.unwrap().text, "new");
+}
+
+#[test]
+fn undo_while_typing_takes_the_typing_back_and_nothing_else() {
+    let mut ed = empty();
+    let r = rect(&mut ed, 0.0, 0.0, 100.0, 100.0);
+    ed.start_text([300.0, 300.0]);
+    ed.set_text("word");
+    ed.undo();
+    assert!(ed.editing.is_none());
+    assert_eq!(ed.ids(), vec![r.clone()], "the text goes, the rectangle stays");
+    ed.redo();
+    assert_eq!(ed.ids().len(), 2);
+    // Nothing typed: it is no action, and what was undone can be redone.
+    ed.undo();
+    ed.start_text([300.0, 300.0]);
+    ed.redo();
+    assert_eq!(ed.ids().len(), 2);
+}
+
+#[test]
+fn copying_a_frame_brings_the_images_in_it() {
+    let mut ed = empty();
+    let file = ImageFile { id: "abc".into(), mime: "image/png".into(), data_url: "data:image/png;base64,AAAA".into(), width: 40.0, height: 20.0 };
+    ed.insert_image(&file, [100.0, 100.0], 150.0).unwrap();
+    ed.tool = Tool::Frame;
+    drag(&mut ed, [0.0, 0.0], [200.0, 200.0], NONE);
+    assert_eq!(ed.selection.len(), 1, "only the frame");
+    let copied = ed.copy().unwrap();
+    let mut other = empty();
+    assert!(other.paste(&copied, [0.0, 0.0]));
+    assert!(other.scene.file("abc").is_some());
+}

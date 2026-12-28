@@ -11,7 +11,7 @@ use excalidraw_desktop_core::settings::{self, ExportPreferences};
 use iced::Task;
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -37,11 +37,18 @@ pub enum Choice {
 }
 
 /// What one export needs, owned, to take to another thread.
-pub(crate) struct Job {
+pub struct Job {
     scene: scene::Scene,
     only: Option<HashSet<String>>,
     canvas: String,
     prefs: ExportPreferences,
+}
+
+/// It travels in a `Message`; the drawing in it is not worth printing.
+impl std::fmt::Debug for Job {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Job").finish_non_exhaustive()
+    }
 }
 
 impl Job {
@@ -143,12 +150,17 @@ impl App {
         Ok(Job { scene, only, canvas, prefs: self.export_prefs.clone() })
     }
 
-    /// Export…: asks where, suggesting a name beside the drawing.
+    /// Export…: asks where, suggesting a name beside the drawing. What is
+    /// exported is taken now: another tab may be in view once the dialog,
+    /// which does not hold the window, is answered.
     pub fn export_start(&mut self, kind: Kind) -> Task<Message> {
-        if let Err(e) = self.job(kind == Kind::PngSelection) {
-            self.report_error(e);
-            return Task::none();
-        }
+        let job = match self.job(kind == Kind::PngSelection) {
+            Ok(job) => Arc::new(job),
+            Err(e) => {
+                self.report_error(e);
+                return Task::none();
+            }
+        };
         let ext = kind.extension();
         let suggested = self.tab().path.as_deref().map(|p| beside(p, ext));
         let name = suggested
@@ -165,24 +177,17 @@ impl App {
                 }
                 dialog.save_file().await.map(|f| f.path().to_path_buf())
             },
-            move |path| Message::ExportTo(kind, path),
+            move |path| Message::ExportTo(kind, job.clone(), path),
         )
     }
 
     /// The place is picked: draws the image and writes it.
-    pub fn export_to(&mut self, kind: Kind, path: Option<PathBuf>) -> Task<Message> {
+    pub fn export_to(&mut self, kind: Kind, job: Arc<Job>, path: Option<PathBuf>) -> Task<Message> {
         let Some(mut path) = path else { return Task::none() };
         let ext = kind.extension();
         if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)) {
             path.as_mut_os_string().push(format!(".{ext}"));
         }
-        let job = match self.job(kind == Kind::PngSelection) {
-            Ok(job) => job,
-            Err(e) => {
-                self.report_error(e);
-                return Task::none();
-            }
-        };
         self.status = Some("Exporting…".into());
         Task::perform(
             off_thread(move || {

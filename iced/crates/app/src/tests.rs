@@ -156,6 +156,27 @@ fn files_tabs_autosave_recovery_and_quit() {
     assert_eq!(rectangles(&app.tabs[0].doc.editor.scene.to_file_json()), 1);
     assert_eq!(rectangles(&app.tabs[1].doc.editor.scene.to_file_json()), 2);
 
+    // It dies again, and this time the unsaved work is turned down: the
+    // snapshot is replaced by what the file has, so a third crash does not
+    // bring the discarded work back as saved.
+    let snapshots: Vec<(PathBuf, String)> = std::fs::read_dir(dir.join("session")).unwrap().flatten().map(|f| (f.path(), std::fs::read_to_string(f.path()).unwrap())).collect();
+    drop(app);
+    let mut app = boot(Vec::new());
+    send(&mut app, Message::Answer(Answer::Discard));
+    assert_eq!(app.tabs.len(), 1, "the untitled one is gone");
+    drop(app);
+    let app = boot(Vec::new());
+    assert!(app.prompt.is_none());
+    assert_eq!(rectangles(&app.tab().doc.editor.scene.to_file_json()), 0, "as the file is");
+    drop(app);
+    // Back to the crash, for the rest of this test.
+    for (path, text) in snapshots {
+        std::fs::write(path, text).unwrap();
+    }
+    let mut app = boot(Vec::new());
+    send(&mut app, Message::Answer(Answer::Save));
+    assert_eq!(app.tabs.len(), 2);
+
     // Ctrl+S saves the titled drawing in place.
     send(&mut app, Message::SelectTab(0));
     send(&mut app, press(Key::Character("s".into()), ctrl));
@@ -682,4 +703,56 @@ fn a_drawing_handed_over_while_a_link_is_edited_opens_beside_it() {
     assert!(matches!(app.prompt, Some(Prompt::Link { .. })));
     send(&mut app, Message::Answer(Answer::Confirm));
     assert_eq!(app.tab().doc.editor.scene.by_id(&id).unwrap().link.as_deref(), Some("https://example.com/"));
+}
+
+/// A 2 x 1 image, red then blue, as the image tool makes it ready.
+fn two_pixels() -> editor::ImageFile {
+    images::from_rgba(2, 1, vec![255, 0, 0, 255, 0, 0, 255, 255]).unwrap()
+}
+
+#[test]
+fn a_flipped_image_is_drawn_flipped() {
+    use iced::widget::image::Handle;
+    let mut app = App::boot(Args { screenshot: Some("/dev/null".into()), chrome: true, ..Args::default() }).0;
+    let tab = app.tab().id.clone();
+    send(&mut app, Message::ImageReady(tab, Ok(two_pixels()), [0.0, 0.0], false));
+    let id = app.tab().doc.editor.selection[0].clone();
+    let first = |app: &App| match &app.tab().doc.layers.images[&id] {
+        Handle::Rgba { pixels, .. } => pixels[..3].to_vec(),
+        _ => panic!("decoded to pixels"),
+    };
+    assert_eq!(first(&app), [255, 0, 0]);
+    send(&mut app, Message::Context(context_menu::Action::FlipX));
+    assert_eq!(first(&app), [0, 0, 255]);
+    send(&mut app, Message::Undo);
+    assert_eq!(first(&app), [255, 0, 0]);
+    // The library has no place for the image's file.
+    let items = app.library.items.len();
+    send(&mut app, Message::Library(library::Msg::AddSelection));
+    assert_eq!(app.library.items.len(), items);
+    assert!(app.status.as_deref().is_some_and(|s| s.contains("Images")));
+}
+
+#[test]
+fn images_and_exports_belong_to_the_tab_they_were_asked_for_in() {
+    let mut app = App::boot(Args { screenshot: Some("/dev/null".into()), chrome: true, ..Args::default() }).0;
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let first = app.tab().id.clone();
+    let job = std::sync::Arc::new(app.job(false).unwrap());
+    send(&mut app, Message::NewTab);
+    let changes = app.tabs[0].changes;
+    send(&mut app, Message::ImageReady(first, Ok(two_pixels()), [0.0, 0.0], false));
+    assert_eq!(app.active, 1, "the tab in view stays");
+    assert!(app.tab().doc.editor.scene.elements.is_empty());
+    assert_eq!(app.tabs[0].doc.editor.scene.visible().count(), 2);
+    assert_eq!(app.tabs[0].doc.layers.images.len(), 1, "ready to draw");
+    assert!(app.tabs[0].changes > changes, "and to autosave");
+    // Its tab closed meanwhile: said, and put nowhere else.
+    send(&mut app, Message::ImageReady("gone".into(), Ok(two_pixels()), [0.0, 0.0], false));
+    assert!(app.tab().doc.editor.scene.elements.is_empty());
+    assert!(app.status.as_deref().is_some_and(|s| s.contains("closed")));
+    // The tab in view is empty, which would be an error to export.
+    send(&mut app, Message::ExportTo(exporting::Kind::Svg, job, Some(std::env::temp_dir().join("excalidraw-iced-unwritten.svg"))));
+    assert!(app.prompt.is_none());
+    assert_eq!(app.status.as_deref(), Some("Exporting…"));
 }

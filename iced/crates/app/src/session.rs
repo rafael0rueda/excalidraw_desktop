@@ -62,8 +62,9 @@ pub fn open(app: &App, s: Session, recover: bool) -> (Vec<Tab>, Vec<String>) {
                 }
                 let view = doc::fit(d.layers.bounds(), app.size);
                 let mut tab = Tab::new(t.id, path, d, view);
-                // Its snapshot is the one just read.
-                tab.snapshotted = Some(tab.changes);
+                // Its snapshot is the one just read; when that was turned down,
+                // it still holds the discarded edits and is to be replaced.
+                tab.snapshotted = recover.then_some(tab.changes);
                 tabs.push(tab);
             }
             Err(e) => {

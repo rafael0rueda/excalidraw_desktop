@@ -178,7 +178,8 @@ pub enum Message {
     /// The desktop switched between light and dark.
     SystemDark(bool),
     Export(exporting::Kind),
-    ExportTo(exporting::Kind, Option<PathBuf>),
+    /// Where to write an export, and what was asked to be exported.
+    ExportTo(exporting::Kind, std::sync::Arc<exporting::Job>, Option<PathBuf>),
     /// An export or copy finished: what to say, or what went wrong.
     Exported(Result<String, String>),
     CopyImage,
@@ -194,11 +195,12 @@ pub enum Message {
     /// Ctrl+K, and the link editor's field as typed.
     EditLink,
     LinkDraft(String),
-    /// The image tool: pick a file, then put it in.
+    /// The image tool: pick a file, then put it in the tab (by id) it was
+    /// picked for.
     InsertImage,
-    ImagePicked(Option<PathBuf>),
-    /// An image ready to go in, where, and whether it was pasted.
-    ImageReady(Result<editor::ImageFile, String>, [f64; 2], bool),
+    ImagePicked(String, Option<PathBuf>),
+    /// An image ready to go in: its tab, where, and whether it was pasted.
+    ImageReady(String, Result<editor::ImageFile, String>, [f64; 2], bool),
 }
 
 /// A question the app is waiting on.
@@ -920,14 +922,14 @@ impl App {
 
     fn handle(&mut self, message: Message) -> Task<Message> {
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(_) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(_) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -1020,8 +1022,8 @@ impl App {
                     *draft = d;
                 }
             }
-            Message::ImagePicked(path) => return self.image_picked(path),
-            Message::ImageReady(result, at, pasted) => self.image_ready(result, at, pasted),
+            Message::ImagePicked(tab, path) => return self.image_picked(tab, path),
+            Message::ImageReady(tab, result, at, pasted) => self.image_ready(&tab, result, at, pasted),
             Message::SelectTab(i) => self.select_tab(i),
             Message::CloseTab(id) => return self.close_tab(&id),
             Message::NewTab => self.new_tab(),
@@ -1068,7 +1070,7 @@ impl App {
             Message::ReloadThemes => self.reload_themes(),
             Message::SystemDark(dark) => self.themes.system_dark = dark,
             Message::Export(kind) => return self.export_start(kind),
-            Message::ExportTo(kind, path) => return self.export_to(kind, path),
+            Message::ExportTo(kind, job, path) => return self.export_to(kind, job, path),
             Message::Exported(result) => self.exported(result),
             Message::CopyImage => return self.copy_image(),
             Message::ExportChoice(c) => self.export_choice(c),

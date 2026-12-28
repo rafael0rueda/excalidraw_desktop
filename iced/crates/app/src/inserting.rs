@@ -8,15 +8,18 @@ use editor::ImageFile;
 use iced::{clipboard, Point, Task};
 use std::path::PathBuf;
 
+const TAB_CLOSED: &str = "The image was not added: its drawing was closed";
+
 impl App {
-    /// Where the middle of the view is in the drawing.
-    fn view_centre(&self) -> [f64; 2] {
-        self.tab().view.to_scene(Point::new(self.size.width / 2.0, self.size.height / 2.0))
+    /// Where the middle of the view of tab `i` is in its drawing.
+    fn view_centre(&self, i: usize) -> [f64; 2] {
+        self.tabs[i].view.to_scene(Point::new(self.size.width / 2.0, self.size.height / 2.0))
     }
 
     /// The image tool (9): picks a file.
     pub fn pick_image(&mut self) -> Task<Message> {
         self.tab_mut().doc.editor.finish_text();
+        let tab = self.tab().id.clone();
         Task::perform(
             async {
                 rfd::AsyncFileDialog::new()
@@ -25,14 +28,18 @@ impl App {
                     .await
                     .map(|f| f.path().to_path_buf())
             },
-            Message::ImagePicked,
+            move |path| Message::ImagePicked(tab.clone(), path),
         )
     }
 
-    /// The file is picked: read and prepared on a thread of its own.
-    pub fn image_picked(&mut self, path: Option<PathBuf>) -> Task<Message> {
+    /// The file is picked for `tab`: read and prepared on a thread of its own.
+    pub fn image_picked(&mut self, tab: String, path: Option<PathBuf>) -> Task<Message> {
         let Some(path) = path else { return Task::none() };
-        let at = self.view_centre();
+        let Some(i) = self.position(&tab) else {
+            self.status = Some(TAB_CLOSED.into());
+            return Task::none();
+        };
+        let at = self.view_centre(i);
         self.status = Some("Adding the image…".into());
         Task::perform(
             off_thread(move || {
@@ -45,21 +52,33 @@ impl App {
                 }
                 images::prepare(bytes)
             }),
-            move |r| Message::ImageReady(r.unwrap_or_else(|| Err("reading the image stopped".into())), at, false),
+            move |r| Message::ImageReady(tab.clone(), r.unwrap_or_else(|| Err("reading the image stopped".into())), at, false),
         )
     }
 
-    /// The image is ready: on the canvas, centred on `at`. A paste that
-    /// found nothing says so in the status line rather than a dialog.
-    pub fn image_ready(&mut self, result: Result<ImageFile, String>, at: [f64; 2], pasted: bool) {
+    /// The image is ready: on the canvas of `tab`, the one it was asked for
+    /// in, whichever is in view by now, centred on `at`. A paste that found
+    /// nothing says so in the status line rather than a dialog.
+    pub fn image_ready(&mut self, tab: &str, result: Result<ImageFile, String>, at: [f64; 2], pasted: bool) {
         self.status = None;
         match result {
             Ok(file) => {
+                let Some(i) = self.position(tab) else {
+                    self.status = Some(TAB_CLOSED.into());
+                    return;
+                };
                 // `initializeImageDimensions`: no taller than about half the view.
-                let zoom = f64::from(self.tab().view.zoom);
+                let zoom = f64::from(self.tabs[i].view.zoom);
                 let h = f64::from(self.size.height);
                 let max = (h - 120.0).max(160.0).min((h * 0.5).floor() / zoom);
-                self.tab_mut().doc.editor.insert_image(&file, at, max);
+                self.tabs[i].doc.editor.insert_image(&file, at, max);
+                if i != self.active {
+                    // Only the tab in view is brought up to date (and marked
+                    // for autosave) after each message.
+                    let active = std::mem::replace(&mut self.active, i);
+                    let _ = self.sync();
+                    self.active = active;
+                }
             }
             Err(e) if pasted => self.status = Some(e),
             Err(e) => self.report_error(e),
@@ -81,13 +100,14 @@ impl App {
             self.tabs[self.active].doc.editor.paste_text(&text, at, max);
             return Task::none();
         }
+        let tab = self.tab().id.clone();
         Task::perform(
             off_thread(|| {
                 let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
                 let image = clipboard.get_image().map_err(|_| "There is nothing on the clipboard to paste.".to_owned())?;
                 images::from_rgba(image.width as u32, image.height as u32, image.bytes.into_owned())
             }),
-            move |r| Message::ImageReady(r.unwrap_or_else(|| Err("the paste stopped".into())), at, true),
+            move |r| Message::ImageReady(tab.clone(), r.unwrap_or_else(|| Err("the paste stopped".into())), at, true),
         )
     }
 }

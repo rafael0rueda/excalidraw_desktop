@@ -297,6 +297,11 @@ impl App {
                     self.status = Some("Select what to add to the library first".into());
                     return Task::none();
                 }
+                // As Excalidraw: a library item has no place for an image's file.
+                if elements.iter().any(|e| e.get("type").and_then(Value::as_str) == Some("image")) {
+                    self.status = Some("Images cannot be added to the library".into());
+                    return Task::none();
+                }
                 let mut item = Map::new();
                 item.insert("id".into(), json!(scene::edit::random_id()));
                 item.insert("status".into(), json!("unpublished"));

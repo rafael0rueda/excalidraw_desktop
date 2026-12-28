@@ -39,24 +39,28 @@ pub fn local_box(e: &Element) -> Bounds {
         .map(|l| &l.points)
         .or(e.free_draw.as_ref().map(|f| &f.points));
     match points {
-        Some(pts) if !pts.is_empty() => pts.iter().fold(
-            [
-                f64::INFINITY,
-                f64::INFINITY,
-                f64::NEG_INFINITY,
-                f64::NEG_INFINITY,
-            ],
-            |b, p| {
-                [
-                    b[0].min(p[0]),
-                    b[1].min(p[1]),
-                    b[2].max(p[0]),
-                    b[3].max(p[1]),
-                ]
-            },
-        ),
+        Some(pts) if !pts.is_empty() => points_box(pts),
         _ => [0.0, 0.0, e.width, e.height],
     }
+}
+
+fn points_box(pts: &[Point]) -> Bounds {
+    pts.iter().fold(
+        [
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ],
+        |b, p| {
+            [
+                b[0].min(p[0]),
+                b[1].min(p[1]),
+                b[2].max(p[0]),
+                b[3].max(p[1]),
+            ]
+        },
+    )
 }
 
 /// The scene point the element rotates about: the centre of its box.
@@ -74,6 +78,25 @@ pub fn to_scene(e: &Element, p: Point) -> Point {
 pub fn to_local(e: &Element, p: Point) -> Point {
     let q = rotate(p, rotation_center(e), -e.angle);
     [q[0] - e.x, q[1] - e.y]
+}
+
+/// `e` given new points (in its local coordinates): the points moved so the
+/// first is at the origin, and the `x, y` that keep every point where it is
+/// in the scene. A rotated element turns about the centre of its box, which
+/// moves with its points, so `x, y` make up for that too.
+pub fn with_points(e: &Element, points: &[Point]) -> (Point, Vec<Point>) {
+    let o = points[0];
+    let was = center(local_box(e));
+    let now = center(points_box(points));
+    let d = [now[0] - was[0], now[1] - was[1]];
+    let turned = rotate(d, [0.0, 0.0], e.angle);
+    (
+        [
+            e.x + o[0] + (turned[0] - d[0]),
+            e.y + o[1] + (turned[1] - d[1]),
+        ],
+        points.iter().map(|p| [p[0] - o[0], p[1] - o[1]]).collect(),
+    )
 }
 
 /// The four corners of the element's box, in the scene.

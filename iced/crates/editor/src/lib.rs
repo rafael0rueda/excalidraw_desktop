@@ -433,7 +433,7 @@ impl Editor {
             .iter()
             .filter(|b| b.get("type").and_then(Value::as_str) == Some("text"))
             .filter_map(|b| b.get("id").and_then(Value::as_str))
-            .find(|id| self.scene.by_id(id).is_some_and(|t| t.text.is_some()))
+            .find(|id| self.visible(id).is_some_and(|t| t.text.is_some()))
             .map(str::to_owned)
     }
 
@@ -1013,12 +1013,16 @@ impl Editor {
 
     // --- actions
 
+    /// Undo and redo end any typing first, as an action of its own: left
+    /// open, it would be recorded over what they change.
     pub fn undo(&mut self) {
+        self.finish_text();
         let ids = self.history.undo(&mut self.scene);
         self.after_history(ids);
     }
 
     pub fn redo(&mut self) {
+        self.finish_text();
         let ids = self.history.redo(&mut self.scene);
         self.after_history(ids);
     }
@@ -1073,6 +1077,12 @@ impl Editor {
             if e.kind == Kind::Arrow {
                 for (_, target) in self.bindings_of(&e) {
                     self.remove_bound(&target, id);
+                }
+            }
+            // A label deleted on its own: its shape forgets it.
+            if let Some(container) = e.text.as_ref().and_then(|t| t.container_id.as_ref()) {
+                if !ids.contains(container) {
+                    self.remove_bound(container, id);
                 }
             }
             for arrow in self.bound_arrows_of(id) {
@@ -1147,14 +1157,13 @@ impl Editor {
         let Some(e) = self.scene.by_id(id).cloned() else {
             return;
         };
-        let o = points[0];
-        let points: Vec<Point> = points.iter().map(|p| [p[0] - o[0], p[1] - o[1]]).collect();
+        let ([x, y], points) = geometry::with_points(&e, &points);
         self.change(
             id,
             vec![
                 update_points(&points),
-                update_num("x", e.x + o[0]),
-                update_num("y", e.y + o[1]),
+                update_num("x", x),
+                update_num("y", y),
             ],
         );
         self.sync_label(id, false);
@@ -1443,14 +1452,13 @@ impl Editor {
                 }
             }
             // The first point stays at the origin: the arrow moves instead.
-            let o = points[0];
-            let points: Vec<Point> = points.iter().map(|p| [p[0] - o[0], p[1] - o[1]]).collect();
+            let ([x, y], points) = geometry::with_points(&a, &points);
             self.change(
                 &arrow_id,
                 vec![
                     update_points(&points),
-                    update_num("x", a.x + o[0]),
-                    update_num("y", a.y + o[1]),
+                    update_num("x", x),
+                    update_num("y", y),
                 ],
             );
             self.sync_label(&arrow_id, false);
@@ -2001,7 +2009,8 @@ impl Editor {
             .map(Value::Object)
             .collect();
         let mut files = Map::new();
-        for e in self.selected() {
+        // Of everything copied: a frame brings the images in it.
+        for e in ids.iter().filter_map(|id| self.scene.by_id(id)) {
             if let Some(file_id) = e.image.as_ref().and_then(|i| i.file_id.as_deref()) {
                 if let Some(f) = self.scene.file_value(file_id) {
                     files.insert(file_id.to_owned(), f.clone());

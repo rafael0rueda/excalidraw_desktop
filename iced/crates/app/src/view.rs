@@ -115,7 +115,16 @@ struct State {
     editing: bool,
     /// The last click, to tell a double click.
     last_click: Option<iced::advanced::mouse::Click>,
+    /// Where the pointer last was, in the window.
+    last: Option<Point>,
     modifiers: keyboard::Modifiers,
+}
+
+/// Whether a quick second press is a double click. With a tool that draws or
+/// erases it is a stroke of its own; the text tool's second press is left to
+/// the editor, which ignores it rather than ending the text just started.
+fn takes_double_click(tool: editor::Tool) -> bool {
+    matches!(tool, editor::Tool::Selection | editor::Tool::Text)
 }
 
 fn modifiers(m: keyboard::Modifiers) -> editor::Modifiers {
@@ -406,12 +415,13 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
                 } else if *button == mouse::Button::Left {
                     let click = iced::advanced::mouse::Click::new(p, *button, state.last_click);
                     state.last_click = Some(click);
-                    if click.kind() == iced::advanced::mouse::click::Kind::Double {
+                    if click.kind() == iced::advanced::mouse::click::Kind::Double && takes_double_click(self.editor.tool) {
                         shell.publish((self.on_input)(Input::DoubleClick(self.view.to_scene(p))));
                         shell.capture_event();
                         return;
                     }
                     state.editing = true;
+                    state.last = cursor.position();
                     shell.publish((self.on_input)(Input::Down(self.view.to_scene(p), m)));
                 } else {
                     return;
@@ -424,7 +434,9 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
                 }
                 if state.editing {
                     state.editing = false;
-                    if let Some(p) = cursor.position() {
+                    // Under a button or a panel the cursor has no position here
+                    // (`Stack` levitates it), but the gesture still has to end.
+                    if let Some(p) = cursor.land().position().or(state.last) {
                         shell.publish((self.on_input)(Input::Up(self.view.to_scene(local(p)), m)));
                     }
                     shell.capture_event();
@@ -432,6 +444,7 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
             }
             Event::Mouse(mouse::Event::CursorMoved { position }) => {
                 let p = local(*position);
+                state.last = Some(*position);
                 if let Some((start, pan)) = state.pan {
                     shell.publish((self.on_input)(Input::View(View {
                         pan: pan + (p - start),

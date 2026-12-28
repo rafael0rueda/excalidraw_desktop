@@ -29,6 +29,9 @@ pub struct Chunk {
 pub struct Layers {
     pub prepared: HashMap<String, Prepared>,
     pub images: Images,
+    /// What each of `images` was decoded from: its file, crop and flip are
+    /// in its pixels, so it is decoded again when one of them changes.
+    decoded: HashMap<String, scene::Image>,
     pub chunks: Vec<Chunk>,
     chunk_of: HashMap<String, usize>,
     /// The canvas colour, which fills "outline" arrowheads.
@@ -55,6 +58,7 @@ impl Layers {
         let mut layers = Self {
             prepared: HashMap::new(),
             images: Images::new(),
+            decoded: HashMap::new(),
             chunks: Vec::new(),
             chunk_of: HashMap::new(),
             canvas_css: canvas_css.to_owned(),
@@ -74,9 +78,16 @@ impl Layers {
                 if self.dimmed.contains(id) {
                     p.opacity *= 0.2;
                 }
-                if e.image.is_some() && !self.images.contains_key(id) {
-                    if let Some(h) = crate::images::decode(scene, e) {
-                        self.images.insert(id.to_owned(), h);
+                if let Some(image) = e.image.as_ref().filter(|i| self.decoded.get(id) != Some(i)) {
+                    match crate::images::decode(scene, e) {
+                        Some(h) => {
+                            self.images.insert(id.to_owned(), h);
+                            self.decoded.insert(id.to_owned(), image.clone());
+                        }
+                        None => {
+                            self.images.remove(id);
+                            self.decoded.remove(id);
+                        }
                     }
                 }
                 if p.items.is_empty() {
@@ -88,6 +99,7 @@ impl Layers {
             None => {
                 self.prepared.remove(id);
                 self.images.remove(id);
+                self.decoded.remove(id);
             }
         }
     }
