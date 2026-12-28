@@ -105,7 +105,7 @@ fn list<'a>(look: Look, sections: &[Section]) -> Element<'a, Message> {
         }
         col = col.push(text(*name).size(14).color(look.accent));
         for (what, keys) in *entries {
-            col = col.push(row![small(*what).width(Length::FillPortion(1)), small(*keys).color(look.muted).width(Length::FillPortion(1))].spacing(8));
+            col = col.push(row![small(*what).width(Length::FillPortion(1)), small(*keys).color(look.text).width(Length::FillPortion(1))].spacing(8));
         }
     }
     col.into()
