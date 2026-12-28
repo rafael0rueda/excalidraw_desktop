@@ -126,3 +126,18 @@ pub fn view<'a>(look: Look) -> Element<'a, Message> {
         .style(move |_| container::Style { background: Some(Color { a: 0.6, ..look.canvas }.into()), ..container::Style::default() })
         .into()
 }
+
+#[cfg(test)]
+mod tests {
+    /// The README repeats this list; neither may change without the other.
+    #[test]
+    fn the_readme_lists_the_same_shortcuts() {
+        let readme = include_str!("../../../../README.md");
+        let section = readme.split("## Keyboard shortcuts").nth(1).and_then(|s| s.split("\n## ").next()).unwrap();
+        let mut rows = section.lines().filter(|l| l.starts_with("| ") && !l.starts_with("| Action"));
+        for (what, keys) in super::LEFT.iter().chain(super::RIGHT).flat_map(|(_, entries)| *entries) {
+            assert_eq!(rows.next(), Some(format!("| {what} | {keys} |").as_str()));
+        }
+        assert_eq!(rows.next(), None);
+    }
+}

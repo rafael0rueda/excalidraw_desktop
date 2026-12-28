@@ -31,7 +31,7 @@ fi
 for s in $scenes; do
   drawing=$(realpath "target/bench/$s.excalidraw")
   config=$(mktemp -d)
-  XDG_CONFIG_HOME=$config ./target/release/excalidraw-iced "$drawing" >/dev/null 2>&1 &
+  XDG_CONFIG_HOME=$config ./target/release/excalidraw-desktop "$drawing" >/dev/null 2>&1 &
   pid=$!
   sleep 6
   echo "$s: iced $(pss_tree $pid) MB"

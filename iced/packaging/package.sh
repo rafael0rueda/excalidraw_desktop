@@ -1,11 +1,13 @@
 #!/bin/sh
-# The Iced build as an .rpm and a .deb (docs/iced-port/PLAN.md, phase 7).
+# Excalidraw Desktop as an .rpm and a .deb.
 #
 #   iced/packaging/package.sh            build in a Debian 12 container
 #   iced/packaging/package.sh --host     build with this machine's toolchain
 #
-# Writes iced/target/packages/excalidraw-desktop-iced-VERSION-1.ARCH.rpm and
-# excalidraw-desktop-iced_VERSION_amd64.deb. VERSION is package.json's.
+# Writes iced/target/packages/excalidraw-desktop-VERSION-1.x86_64.rpm and
+# excalidraw-desktop_VERSION_amd64.deb. VERSION is package.json's, or the
+# environment's: VERSION=0.6.0~rc1 makes a package to try before a release,
+# which that release then upgrades.
 #
 # Why a container: a binary needs at least the glibc it was linked against.
 # Built on Fedora 45 it asks for 2.44 (glibc 2.43 and 2.44 gave cosh, sinh,
@@ -14,11 +16,12 @@
 # Ubuntu 22.04 and every Fedora since 36. The packages say so either way:
 # the floor is read from the binary, not written down here.
 #
-# Package and app sit beside the Tauri app rather than replacing it, until
-# phase 8 decides: package excalidraw-desktop-iced, binary excalidraw-iced,
-# config in ~/.config/excalidraw-desktop-iced. The MIME definition is the
-# Tauri app's, installed under this package's name, so neither package owns
-# a file of the other's.
+# It replaces two packages (PLAN.md, phase 14). The Tauri app had this very
+# name up to 0.5.7, so a newer version is an ordinary upgrade of it, and rpm
+# and dpkg take its files away: the binary, the launcher entry, the icons and
+# the MIME definition. This app's own earlier package, excalidraw-desktop-iced,
+# is obsoleted by name. The config directory keeps that name
+# (~/.config/excalidraw-desktop-iced); the app copies the Tauri app's there.
 #
 # Needs: podman (or --host with cargo), rpmbuild, objdump, ar, tar, xz;
 # node_modules, whose Excalidraw package the fonts come from.
@@ -30,9 +33,14 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ICED=$(dirname "$HERE")
 REPO=$(dirname "$ICED")
 OUT="$ICED/target/packages"
-NAME=excalidraw-desktop-iced
-BIN=excalidraw-iced
-SUMMARY="Local-first Excalidraw, the native Iced build"
+NAME=excalidraw-desktop
+BIN=excalidraw-desktop
+CRATE=excalidraw-iced
+# The package this app had until it took over the name, and the first version
+# with the new one.
+OLD=excalidraw-desktop-iced
+SINCE=0.6.0~
+SUMMARY="Local-first Excalidraw"
 HOMEPAGE="https://github.com/rafael0rueda/excalidraw_desktop"
 IMAGE=${IMAGE:-docker.io/library/rust:1-bookworm}
 
@@ -41,7 +49,7 @@ die() {
     exit 1
 }
 
-VERSION=$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$REPO/package.json")
+VERSION=${VERSION:-$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$REPO/package.json")}
 [ -n "$VERSION" ] || die "no version in package.json"
 [ -d "$REPO/node_modules/@excalidraw/excalidraw/dist/prod/fonts" ] ||
     die "run npm install first: the bundled fonts come from node_modules"
@@ -51,7 +59,7 @@ VERSION=$(sed -n 's/^  "version": "\([^"]*\)",$/\1/p' "$REPO/package.json")
 
 case "${1:-}" in
 --host)
-    cargo build --release --locked -p "$BIN" --manifest-path "$ICED/Cargo.toml"
+    cargo build --release --locked -p "$CRATE" --manifest-path "$ICED/Cargo.toml"
     BUILT="$ICED/target/release/$BIN"
     ;;
 "")
@@ -60,7 +68,7 @@ case "${1:-}" in
     podman run --rm --security-opt label=disable \
         -v "$REPO:/src" -v excalidraw-iced-cargo:/usr/local/cargo/registry \
         -w /src/iced -e CARGO_TARGET_DIR=/src/iced/target/container \
-        "$IMAGE" cargo build --release --locked -p "$BIN"
+        "$IMAGE" cargo build --release --locked -p "$CRATE"
     BUILT="$ICED/target/container/release/$BIN"
     ;;
 *) die "unknown option $1" ;;
@@ -107,6 +115,8 @@ URL: $HOMEPAGE
 # libgcc_s) are found by rpm. These it opens itself while running: the
 # keyboard always; a display server and a GPU API as the session has them
 # (it draws in software without either GPU API).
+Obsoletes: $OLD < $SINCE
+Provides: $OLD = $VERSION
 Requires: libxkbcommon.so.0()(64bit)
 Recommends: libwayland-client.so.0()(64bit)
 Recommends: libwayland-egl.so.1()(64bit)
@@ -137,6 +147,7 @@ $(sed '/^#/d' "$REPO/packaging/post-remove.sh")
 /usr/share/applications/$NAME.desktop
 /usr/share/mime/packages/$NAME.xml
 /usr/share/icons/hicolor/*/apps/$NAME.*
+%dir /usr/share/licenses/%{name}
 %license /usr/share/licenses/%{name}/LICENSE
 EOF
 rpmbuild -bb --quiet --define "_topdir $RPMTOP" --define "_rpmdir $OUT" "$SPEC"
@@ -162,6 +173,9 @@ Maintainer: rafa
 Installed-Size: $(du -sk "$DEBTOP/data" | cut -f1)
 Depends: libc6 (>= $GLIBC), libgcc-s1, libxkbcommon0
 Recommends: libwayland-client0, libwayland-egl1, libvulkan1, libegl1, libx11-6, libxcursor1, libxi6, libxrandr2, libxkbcommon-x11-0
+Conflicts: $OLD (<< $SINCE)
+Replaces: $OLD (<< $SINCE)
+Provides: $OLD (= $VERSION)
 Section: graphics
 Priority: optional
 Homepage: $HOMEPAGE

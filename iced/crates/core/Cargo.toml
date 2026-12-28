@@ -7,7 +7,7 @@ description = "What Excalidraw Desktop keeps on disk: config, session, recent fi
 authors = ["rafa"]
 license = "MIT"
 edition = "2021"
-# Kept equal to src-tauri's, which builds this crate too.
+# The oldest Rust the README promises; CI builds with it.
 rust-version = "1.88"
 publish = false
 

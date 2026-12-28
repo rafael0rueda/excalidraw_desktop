@@ -283,15 +283,6 @@ check("every command the renderer invokes exists, is registered, and takes the a
   assert.ok(api.includes(`"${constant(files, "PATH_HEADER")}"`), "the x-path header");
 });
 
-check("the README's shortcut table is the table the app binds", () => {
-  const readme = readFileSync("README.md", "utf8");
-  const section = readme.split("## Keyboard shortcuts")[1].split("\n## ")[0];
-  const rows = section.split("\n").filter((line) => /^\| `/.test(line));
-  const documented = new Set(rows.flatMap((row) => [...row.split("|")[1].matchAll(/`([^`]+)`/g)].map((m) => m[1])));
-  const bound = new Set([...t.SHORTCUTS.map(t.shortcutLabel), "Ctrl+1", "Ctrl+9"]);
-  assert.deepEqual([...documented].sort(), [...bound].sort());
-});
-
 check("each shortcut is bound once, and each menu action has exactly one accelerator", () => {
   const keys = t.SHORTCUTS.map((s) => `${s.key}/${s.shift}`);
   assert.equal(new Set(keys).size, keys.length, "no key bound twice");

@@ -1,15 +1,16 @@
 //! Excalidraw Desktop on Iced (docs/iced-port/PLAN.md).
 //!
-//!   excalidraw-iced [drawing.excalidraw…]
+//!   excalidraw-desktop [drawing.excalidraw…]
 //!
 //! Tabs (Ctrl+N, Ctrl+W, Ctrl+Tab, Ctrl+1…9), files (Ctrl+O, Ctrl+S,
 //! Ctrl+Shift+S, the File menu with recent drawings), autosave and crash
 //! recovery, and one running copy: a second launch hands its drawings over.
 //! Draw with the tool bar or Excalidraw's keys; Ctrl+Q quits. Themes: the
-//! Theme menu, and the theme editor (Ctrl+,), as the Tauri app has them.
+//! Theme menu, and the theme editor (Ctrl+,).
 //!
-//! Until it replaces the Tauri app, this build keeps its state apart, in
-//! `~/.config/excalidraw-desktop-iced`, so it cannot touch the real session.
+//! State is in `~/.config/excalidraw-desktop-iced`. The first start copies
+//! there what the Tauri app, which this one replaces, kept in
+//! `~/.config/excalidraw-desktop`; that directory is only ever read.
 //!
 //! Development modes, which leave all of that alone and work on one drawing:
 //! `--bench SECONDS` pans, then zooms, and prints timings (the phase 1 gate).
@@ -83,7 +84,7 @@ const APP_DIR: &str = "excalidraw-desktop-iced";
 const TAURI_DIR: &str = "excalidraw-desktop";
 /// The Wayland app id and X11 class: the installed `.desktop` file's name,
 /// which is how the desktop finds the window's icon and name.
-const APP_ID: &str = "excalidraw-desktop-iced";
+const APP_ID: &str = "excalidraw-desktop";
 
 #[derive(Clone, Debug, Default)]
 struct Args {
@@ -121,7 +122,7 @@ fn args() -> Args {
     let mut it = std::env::args_os().skip(1);
     while let Some(a) = it.next() {
         let Some(a) = a.to_str().map(str::to_owned) else {
-            eprintln!("excalidraw-iced: not opening {}: the name is not valid UTF-8", Path::new(&a).display());
+            eprintln!("excalidraw-desktop: not opening {}: the name is not valid UTF-8", Path::new(&a).display());
             continue;
         };
         let mut value = || it.next().and_then(|v| v.into_string().ok());
@@ -1533,7 +1534,7 @@ impl App {
 
     fn title(&self) -> String {
         let tab = self.tab();
-        format!("{}{} — Excalidraw (Iced)", if tab.dirty() { "• " } else { "" }, tab.title())
+        format!("{}{} — Excalidraw Desktop", if tab.dirty() { "• " } else { "" }, tab.title())
     }
 }
 
@@ -1560,7 +1561,7 @@ fn main() -> iced::Result {
     let mut args = args();
     if let Some(out) = &args.export {
         if let Err(e) = exporting::export_cli(out, args.paths.first().map(PathBuf::as_path), args.theme.as_deref()) {
-            eprintln!("excalidraw-iced: {e}");
+            eprintln!("excalidraw-desktop: {e}");
             std::process::exit(1);
         }
         return Ok(());
@@ -1576,7 +1577,7 @@ fn main() -> iced::Result {
             Ok(instance::Claim::First(lock)) => _lock = lock,
             Ok(instance::Claim::HandedOver) => return Ok(()),
             Err(why) => {
-                eprintln!("excalidraw-iced: {why}");
+                eprintln!("excalidraw-desktop: {why}");
                 std::process::exit(1);
             }
         }
