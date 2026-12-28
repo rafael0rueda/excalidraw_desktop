@@ -117,6 +117,7 @@ impl App {
                 self.panel = Some(Panel::new(self.themes.chosen()));
                 // One panel down the right at a time.
                 self.library.open = false;
+                self.search = None;
             }
             return;
         }

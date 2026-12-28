@@ -1630,3 +1630,29 @@ fn resizing_and_drawing_snap() {
     let new = ed.scene.elements[3].clone();
     assert_eq!((new.x, new.width), (0.0, 100.0));
 }
+
+#[test]
+fn text_is_found_wherever_it_is_wrapped() {
+    let mut ed = Editor::new(
+        Scene::parse(
+            r#"{"type":"excalidraw","elements":[
+            {"id":"b","type":"text","x":0,"y":100,"width":60,"height":50,"fontSize":20,"fontFamily":5,"lineHeight":1.25,"textAlign":"center","text":"alpha\nbeta","originalText":"alpha beta"},
+            {"id":"a","type":"text","x":0,"y":0,"width":100,"height":25,"fontSize":20,"fontFamily":5,"lineHeight":1.25,"textAlign":"left","text":"No Beta B","originalText":"No Beta B"}
+        ]}"#,
+        )
+        .unwrap(),
+    );
+    let ids = |m: &[Match]| m.iter().map(|m| m.id.clone()).collect::<Vec<_>>();
+    // From the top down, whatever the case. Each letter is 10 wide here.
+    let found = ed.find(" beta ");
+    assert_eq!(ids(&found), ["a", "b"]);
+    assert_eq!(found[0].boxes, [[30.0, 0.0, 70.0, 25.0]]);
+    assert_eq!(found[1].boxes, [[10.0, 25.0, 50.0, 50.0]]);
+    // Over the break: a box on each line.
+    let found = ed.find("ha be");
+    assert_eq!(found[0].boxes, [[35.0, 0.0, 55.0, 25.0], [10.0, 25.0, 30.0, 50.0]]);
+    assert!(ed.find("  ").is_empty() && ed.find("gamma").is_empty());
+    ed.select(vec!["a".into()]);
+    ed.delete_selected();
+    assert_eq!(ids(&ed.find("beta")), ["b"]);
+}

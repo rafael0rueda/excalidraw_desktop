@@ -244,6 +244,7 @@ impl App {
                             return Task::none();
                         }
                     }
+                    self.search = None;
                     return self.draw_pictures();
                 }
             }
@@ -322,6 +323,7 @@ impl App {
                     (n, had) => format!("Added {n} {what} ({had} were there already)"),
                 };
                 self.library.open = true;
+                self.search = None;
                 self.library_saved(&done);
                 return self.draw_pictures();
             }

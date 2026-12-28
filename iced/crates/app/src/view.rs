@@ -111,6 +111,9 @@ pub struct SceneView<'a, Message> {
     pub caret_on: bool,
     /// The whole picture of the image being cropped.
     pub crop_ghost: Option<&'a iced::widget::image::Handle>,
+    /// What a search found, marked, and the one gone to.
+    pub found: &'a [editor::Match],
+    pub found_at: Option<usize>,
     /// Dragging pans instead of editing: the Hand tool, or Space held.
     pub panning: bool,
     pub timings: Option<&'a RefCell<Timings>>,
@@ -331,6 +334,21 @@ impl<Message> SceneView<'_, Message> {
         }
         if !ed.snap_lines.is_empty() {
             self.snap_lines(frame);
+        }
+        // What a search found, over the text (`searchMatches`).
+        let dark = self.background.relative_luminance() < 0.5;
+        for (i, m) in self.found.iter().enumerate() {
+            let Some(e) = ed.scene.by_id(&m.id) else { continue };
+            let [r, g, b] = match (dark, self.found_at == Some(i)) {
+                (false, true) => [255, 124, 0],
+                (false, false) => [255, 226, 0],
+                (true, true) => [229, 82, 0],
+                (true, false) => [99, 52, 0],
+            };
+            for b2 in &m.boxes {
+                let corners = [[b2[0], b2[1]], [b2[2], b2[1]], [b2[2], b2[3]], [b2[0], b2[3]]].map(|p| to(editor::geometry::to_scene(e, p)));
+                frame.fill(&outline(&corners), Color::from_rgba8(r, g, b, 0.4));
+            }
         }
         // Link icons, top right of linked elements not selected
         // (`renderLinkIcon`), in Excalidraw's blue on a white tile.

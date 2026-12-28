@@ -42,6 +42,7 @@ mod measure;
 mod paint;
 mod properties;
 mod script;
+mod search;
 mod session;
 mod shortcuts;
 mod tabs;
@@ -151,6 +152,9 @@ pub enum Message {
     Undo,
     Redo,
     Key(keyboard::Event),
+    /// A key the search panel had no use for.
+    KeyPast(keyboard::Event),
+    Search(search::Msg),
     Paste(Option<String>),
     /// Ctrl+Shift+V: as text, whatever it is.
     PastePlain(Option<String>),
@@ -299,6 +303,7 @@ pub struct App {
     status: Option<String>,
     export_prefs: excalidraw_desktop_core::settings::ExportPreferences,
     library: library::Library,
+    search: Option<search::Search>,
     /// The properties panel's open popup (a palette, the arrowheads, the
     /// fonts), and its hex field as typed.
     popup: Option<properties::Popup>,
@@ -381,6 +386,7 @@ impl App {
             status: None,
             export_prefs: Default::default(),
             library: library::Library::load(false).0,
+            search: None,
             popup: None,
             hex: String::new(),
             context: None,
@@ -585,7 +591,8 @@ impl App {
         let dev = self.dev;
         let tab = &mut self.tabs[self.active];
         let changes = tab.doc.editor.take_changes();
-        if !changes.ids.is_empty() || changes.order {
+        let changed = !changes.ids.is_empty() || changes.order;
+        if changed {
             tab.touch();
             if !dev {
                 self.last_change = Some(Instant::now());
@@ -617,6 +624,10 @@ impl App {
         let [x, y] = tab.view.to_scene(Point::ORIGIN);
         let [x2, y2] = tab.view.to_scene(Point::new(self.size.width, self.size.height));
         tab.doc.editor.shown = Some([x, y, x2, y2]);
+        if changed || self.search_is_elsewhere() {
+            self.find_again();
+        }
+        let tab = &mut self.tabs[self.active];
         let editing = tab.doc.editor.editing_text().map(|(e, typed)| (e.id.clone(), typed));
         match editing {
             Some((id, typed)) if tab.text_box.as_ref().is_none_or(|(box_id, _)| *box_id != id) => {
@@ -1039,7 +1050,15 @@ impl App {
             }
             Message::Undo => self.tab_mut().doc.editor.undo(),
             Message::Redo => self.tab_mut().doc.editor.redo(),
-            Message::Key(event) => return self.key(event),
+            Message::Key(event) => {
+                if let (Some(_), keyboard::Event::KeyPressed { key: Key::Named(k @ (Named::ArrowUp | Named::ArrowDown)), .. }) = (&self.search, &event) {
+                    let back = *k == Named::ArrowUp;
+                    return search::arrow(event, back);
+                }
+                return self.key(event);
+            }
+            Message::KeyPast(event) => return self.key(event),
+            Message::Search(m) => return self.search_message(m),
             Message::TextAction(action) => self.text_action(action),
             Message::TextDone => self.tab_mut().doc.editor.finish_text(),
             Message::Paste(text) => return self.paste(text),
@@ -1216,6 +1235,9 @@ impl App {
                         self.library.open = false;
                         return Task::none();
                     }
+                    if self.search.take().is_some() {
+                        return Task::none();
+                    }
                 }
                 let ctrl = modifiers.command();
                 let shift = modifiers.shift();
@@ -1266,6 +1288,7 @@ impl App {
                     (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
                     (_, "o") if ctrl => return Self::pick_open(),
                     (_, "n") if ctrl => self.new_tab(),
+                    (_, "f") if ctrl && !shift => return self.handle(Message::Search(search::Msg::Key)),
                     (_, "w") if ctrl => {
                         let id = self.tab().id.clone();
                         return self.close_tab(&id);
@@ -1331,6 +1354,8 @@ impl App {
             marks: tab.text_box.as_ref().map(|(_, content)| caret::marks(&d.editor, content)).unwrap_or_default(),
             caret_on: self.caret_on,
             crop_ghost: self.crop_ghost(),
+            found: self.search.as_ref().map_or(&[], |s| &s.matches),
+            found_at: self.search.as_ref().and_then(|s| s.at),
             panning: self.space || d.editor.tool == Tool::Hand,
             timings: self.bench.as_ref().map(|_| &self.timings),
             on_input: Box::new(Message::Input),
@@ -1348,7 +1373,7 @@ impl App {
         }
         let status = text(self.status.clone().unwrap_or_default()).size(12).color(look.muted);
         // Centred in what the theme editor leaves of the drawing.
-        let beside = if self.panel.is_some() || self.library.open { theme_editor::WIDTH } else { 0.0 };
+        let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
         let top = column![toolbar::toolbar(look, &d.editor), container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
         layers = layers.push(container(top).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
         if let Some(props) = properties::view(self) {
@@ -1363,6 +1388,8 @@ impl App {
             layers = layers.push(theme_editor::view(self, panel));
         } else if self.library.open {
             layers = layers.push(library::view(self));
+        } else if let Some(s) = &self.search {
+            layers = layers.push(search::view(self, s));
         }
         let mut window = stack![column![chrome::tab_bar(self), layers].height(Length::Fill)];
         match self.menu {
@@ -1450,6 +1477,9 @@ impl App {
                 }
                 _ => None,
             }));
+        }
+        if self.search.is_some() {
+            subs.push(search::keys());
         }
         subs.extend(self.blinking());
         if !self.dev {

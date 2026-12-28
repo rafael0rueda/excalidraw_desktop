@@ -12,7 +12,8 @@ pub fn auto_resize(e: &Element) -> bool {
     e.raw().get("autoResize").and_then(Value::as_bool).unwrap_or(true)
 }
 
-fn original(e: &Element) -> String {
+/// The text as typed, before any wrapping.
+pub(crate) fn original(e: &Element) -> String {
     let shown = || e.text.as_ref().map(|t| t.text.clone());
     e.raw().get("originalText").and_then(Value::as_str).map(str::to_owned).or_else(shown).unwrap_or_default()
 }

@@ -64,6 +64,7 @@ const RIGHT: &[Section] = &[
             ("Paste as plain text", "Ctrl+Shift+V"),
             ("Duplicate", "Ctrl+D or Alt+Drag"),
             ("Select all", "Ctrl+A"),
+            ("Find text", "Ctrl+F"),
             ("Delete", "Delete"),
             ("Move", "Arrow keys, further with Shift"),
             ("Copy, paste styles", "Ctrl+Alt+C, Ctrl+Alt+V"),
