@@ -60,10 +60,11 @@ impl Editor {
 
     /// Plain text pasted at `at`: a text element per non-empty line, each
     /// centred on `at` and below the last, wrapped at `max_width` if longer.
+    /// `plain` (Ctrl+Shift+V) keeps the lines together in one element.
     /// Returns false if there was nothing to paste.
-    pub fn paste_text(&mut self, pasted: &str, at: Point, max_width: f64) -> bool {
+    pub fn paste_text(&mut self, pasted: &str, at: Point, max_width: f64, plain: bool) -> bool {
         self.finish_text();
-        let lines: Vec<&str> = pasted.split('\n').collect();
+        let lines: Vec<&str> = if plain { vec![pasted] } else { pasted.split('\n').collect() };
         let line_height = scene::default_line_height(self.font_family);
         let font = text::Font {
             family: self.font_family,

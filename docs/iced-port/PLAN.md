@@ -297,6 +297,7 @@ Kept or added:
 | 10 | The rest of the editor | **Done** 2026-11-13 (results below) |
 | 11 | Desktop parity | **Done** 2026-11-15 (results below); by-hand checks mostly done 2026-12-28, see the second review |
 | – | Second parity review | **Done** 2026-12-28: close, not at parity; phase 12 agreed (end of this file) |
+| 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1121,3 +1122,48 @@ at parity, and how to build its package. Installing instructions of its own
 once phase 12 is done.
 
 **Decision, 2026-12-28 (Rafa): keep both, do phase 12, add the README section.**
+
+### Phase 12 result, 2026-12-28: everyday gestures
+
+All of the phase's contents are in, following Excalidraw 0.18.1:
+
+- **Lines and arrows by clicking** (`multipoint.rs`): each click adds a point;
+  a click on the last one, Escape, Enter or another tool ends it. A line
+  closed onto its start ends there.
+- **Alt+drag** leaves a copy. **Entering a group** (`groups.rs`) by double
+  click, nested groups included, with a dashed outline round the group.
+- **Ctrl+arrow flowcharts** (`flowchart.rs`): a faint preview while Ctrl is
+  held; the same arrow again adds another; Escape drops them.
+- **Text into a shape, out of it, and wrapped in a new one** (`bound_text.rs`),
+  from the right-click menu.
+- **The caret** (`caret.rs`) is drawn by the app over the text as shown, so it
+  is right on centred and right-aligned lines, and so are clicks and
+  drag-selection. iced's own is hidden.
+- PageUp/PageDown (Shift: sideways), Ctrl+Shift+V, the shortcut list (`?` or
+  the File menu), and Alt or Shift with a letter no longer picks a tool.
+
+Found and fixed on the way:
+
+- **Selecting a rounded line or arrow of three points crashed the app**, in
+  0.5.5 too: rough's `curve_to_bezier` makes one cubic of three points, where
+  two are drawn. Clicks on such a line were tested against the wrong curve.
+- A shape with a label is picked anywhere inside it, not only by its outline.
+- Ctrl+Shift with the `<` key of a Spanish keyboard types `>`, and now makes
+  text larger rather than smaller.
+
+Checked by making the same gestures in both apps in the headless mutter and
+comparing the saved elements: lines by clicks, Alt+drag, dragging inside a
+group and Alt+R give the same result. The flowchart there was compared with
+Excalidraw's code only: in the driven Tauri app Ctrl+Right added nothing.
+Binding text was checked by the editor's tests and by seeing the menu entry.
+
+Still different:
+
+- Handles in the middle of a selected shape's sides: pressing there resizes,
+  where Excalidraw moves the shape.
+- Moving through a flowchart with Alt+arrow, and layer order kept within the
+  group being edited.
+- With an input method, its popup is placed by iced's own layout of the text,
+  so it may be off on centred text. Up and Down also go by iced's lines.
+- Rotated text is typed at the unrotated place, as before.
+- The benchmarks were not run again.

@@ -852,7 +852,7 @@ fn inserting_an_image_and_pasting_text() {
     assert!(ed.scene.by_id(&id).is_none());
 
     // Two lines, a blank between: two texts, the second lower.
-    assert!(ed.paste_text("hello\n\nworld wide", [0.0, 0.0], 200.0));
+    assert!(ed.paste_text("hello\n\nworld wide", [0.0, 0.0], 200.0, false));
     assert_eq!(ed.selection.len(), 2);
     let a = get(&ed, &ed.selection[0].clone()).clone();
     let b = get(&ed, &ed.selection[1].clone()).clone();
@@ -860,11 +860,11 @@ fn inserting_an_image_and_pasting_text() {
     assert!(b.y > a.y + a.height + 10.0, "a blank line leaves a gap");
     // Longer than the width: wrapped, and no longer auto-sized.
     let mut ed = empty();
-    ed.paste_text("one two three four five six", [0.0, 0.0], 100.0);
+    ed.paste_text("one two three four five six", [0.0, 0.0], 100.0, false);
     let t = get(&ed, &ed.selection[0].clone()).clone();
     assert!(t.text.as_ref().unwrap().text.contains('\n'));
     assert_eq!(t.raw()["autoResize"], json!(false));
-    assert!(!ed.paste_text("  \n ", [0.0, 0.0], 100.0), "nothing to paste");
+    assert!(!ed.paste_text("  \n ", [0.0, 0.0], 100.0, false), "nothing to paste");
 }
 
 #[test]
@@ -1170,4 +1170,276 @@ fn copying_a_frame_brings_the_images_in_it() {
     let mut other = empty();
     assert!(other.paste(&copied, [0.0, 0.0]));
     assert!(other.scene.file("abc").is_some());
+}
+
+const ALT: Modifiers = Modifiers { shift: false, alt: true, ctrl: false };
+
+fn click(ed: &mut Editor, p: Point) {
+    ed.pointer_move(p, NONE);
+    ed.pointer_down(p, NONE);
+    ed.pointer_up(p, NONE);
+}
+
+fn points(ed: &Editor, id: &str) -> Vec<Point> {
+    get(ed, id).linear.as_ref().unwrap().points.clone()
+}
+
+#[test]
+fn a_line_is_drawn_by_clicking_its_points() {
+    for end in [Key::Escape, Key::Enter] {
+        let mut ed = empty();
+        ed.tool = Tool::Line;
+        for p in [[0.0, 0.0], [100.0, -50.0], [200.0, 0.0]] {
+            click(&mut ed, p);
+        }
+        ed.pointer_move([300.0, 90.0], NONE);
+        assert_eq!(points(&ed, &ed.ids()[0]).len(), 4, "the next segment follows the pointer");
+        assert!(ed.key(end, NONE));
+        let id = ed.ids()[0].clone();
+        assert_eq!(points(&ed, &id), [[0.0, 0.0], [100.0, -50.0], [200.0, 0.0]], "only what was clicked stays");
+        assert_eq!((ed.tool, &ed.selection), (Tool::Selection, &vec![id]));
+        ed.undo();
+        assert!(ed.ids().is_empty(), "one undo step");
+    }
+}
+
+#[test]
+fn a_line_by_clicks_ends_on_its_last_point_or_its_first() {
+    let mut ed = empty();
+    ed.tool = Tool::Arrow;
+    for p in [[0.0, 0.0], [100.0, 0.0], [100.0, 80.0], [102.0, 81.0]] {
+        click(&mut ed, p);
+    }
+    let id = ed.ids()[0].clone();
+    assert!(!ed.is_busy(), "a click on the last point ends it");
+    assert_eq!(points(&ed, &id).len(), 3);
+
+    ed.tool = Tool::Line;
+    for p in [[0.0, 200.0], [100.0, 200.0], [100.0, 300.0], [3.0, 202.0]] {
+        click(&mut ed, p);
+    }
+    assert!(!ed.is_busy(), "back at the first point, it closes");
+    let line = points(&ed, &ed.ids()[1]);
+    assert_eq!((line.len(), line[3]), (4, [0.0, 0.0]));
+}
+
+#[test]
+fn a_line_left_after_one_click_is_nothing_and_any_action_ends_one() {
+    let mut ed = empty();
+    ed.tool = Tool::Line;
+    click(&mut ed, [0.0, 0.0]);
+    ed.pointer_move([50.0, 50.0], NONE);
+    ed.key(Key::Escape, NONE);
+    assert!(ed.ids().is_empty() && !ed.can_undo());
+
+    ed.tool = Tool::Line;
+    click(&mut ed, [0.0, 0.0]);
+    click(&mut ed, [50.0, 50.0]);
+    ed.pointer_move([90.0, 0.0], NONE);
+    ed.undo();
+    assert!(ed.ids().is_empty(), "undo ends the line, then takes it back");
+    ed.redo();
+    assert_eq!(points(&ed, &ed.ids()[0]).len(), 2);
+}
+
+#[test]
+fn arrows_by_clicks_bind_and_elbow_arrows_end_on_the_second() {
+    for elbow in [false, true] {
+        let mut ed = empty();
+        let a = rect(&mut ed, 0.0, 0.0, 100.0, 100.0);
+        let b = rect(&mut ed, 300.0, 0.0, 100.0, 100.0);
+        ed.style.elbow = elbow;
+        ed.tool = Tool::Arrow;
+        click(&mut ed, [105.0, 50.0]);
+        click(&mut ed, [295.0, 50.0]);
+        assert_eq!(ed.is_busy(), !elbow);
+        ed.key(Key::Escape, NONE);
+        let arrow = ed.ids()[2].clone();
+        let bound = ed.bindings_of(get(&ed, &arrow));
+        assert_eq!(bound, [(true, a), (false, b)], "elbow: {elbow}");
+    }
+}
+
+#[test]
+fn alt_drag_leaves_the_original_and_drags_a_copy() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    ed.edit_at_element(&id);
+    ed.set_text("hi");
+    ed.finish_text();
+    let label = ed.bound_text_of(&id).unwrap();
+    drag(&mut ed, [25.0, 0.0], [225.0, 100.0], ALT);
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (0.0, 0.0));
+    let [copy] = ed.selection.clone().try_into().unwrap();
+    assert_ne!(copy, id);
+    assert_eq!((get(&ed, &copy).x, get(&ed, &copy).y), (200.0, 100.0));
+    let copied = ed.bound_text_of(&copy).unwrap();
+    assert_ne!(copied, label, "its label is a copy too");
+    assert_eq!(get(&ed, &copied).x - get(&ed, &label).x, 200.0);
+    assert_eq!(ed.ids().len(), 4);
+    ed.undo();
+    assert_eq!(ed.ids().len(), 2, "one undo step");
+
+    drag(&mut ed, [25.0, 0.0], [26.0, 0.0], ALT);
+    assert_eq!(ed.ids().len(), 2, "a click with Alt copies nothing");
+}
+
+#[test]
+fn double_click_enters_a_group() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 50.0, 50.0);
+    let b = rect(&mut ed, 100.0, 0.0, 50.0, 50.0);
+    let c = rect(&mut ed, 200.0, 0.0, 50.0, 50.0);
+    ed.select(vec![a.clone(), b.clone()]);
+    ed.group();
+    ed.select(vec![a.clone(), c.clone()]);
+    ed.group();
+    ed.selection.clear();
+
+    click(&mut ed, [0.0, 25.0]);
+    assert_eq!(ed.selection.len(), 3, "a click picks the outermost group");
+    ed.double_click([0.0, 25.0]);
+    assert_eq!(ed.selection.len(), 2, "then the group inside it");
+    assert!(ed.can_ungroup());
+    ed.double_click([0.0, 25.0]);
+    assert_eq!(ed.selection, std::slice::from_ref(&a), "then the shape");
+    assert!(ed.editing.is_none() && !ed.can_ungroup());
+    assert_eq!(ed.editing_group_bounds(), Some([0.0, 0.0, 150.0, 50.0]));
+
+    drag(&mut ed, [14.0, 0.0], [14.0, 100.0], NONE);
+    assert_eq!((get(&ed, &a).y, get(&ed, &b).y), (100.0, 0.0), "moved alone");
+    click(&mut ed, [100.0, 25.0]);
+    assert_eq!(ed.selection, [b], "a neighbour in the group is picked alone too");
+    ed.duplicate();
+    assert_eq!(get(&ed, &ed.selection[0]).group_ids.len(), 2, "a copy made in the group stays in it");
+
+    click(&mut ed, [200.0, 25.0]);
+    assert_eq!(ed.selection.len(), 4, "outside the group being edited: the whole again");
+    click(&mut ed, [500.0, 500.0]);
+    click(&mut ed, [0.0, 125.0]);
+    assert_eq!(ed.selection.len(), 4, "a click on nothing leaves the group");
+}
+
+#[test]
+fn grouping_inside_a_group_nests() {
+    let mut ed = empty();
+    let ids: Vec<String> = (0..3).map(|i| rect(&mut ed, f64::from(i) * 100.0, 0.0, 50.0, 50.0)).collect();
+    ed.select_all();
+    ed.group();
+    let outer = get(&ed, &ids[0]).group_ids[0].clone();
+    ed.double_click([0.0, 25.0]);
+    ed.pointer_down([100.0, 25.0], SHIFT);
+    ed.pointer_up([100.0, 25.0], SHIFT);
+    ed.group();
+    assert_eq!(get(&ed, &ids[0]).group_ids.len(), 2);
+    assert_eq!(get(&ed, &ids[0]).group_ids[1], outer, "the new group is inside");
+    ed.ungroup();
+    assert_eq!(get(&ed, &ids[0]).group_ids, [outer], "only the inner one is undone");
+}
+
+#[test]
+fn ctrl_arrow_adds_joined_shapes() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    assert!(ed.key(Key::Right, CTRL));
+    assert_eq!((get(&ed, &id).x, ed.erasing.len()), (0.0, 2), "a faint shape and arrow, nothing nudged");
+    assert!(ed.ctrl_released());
+    let node = ed.selection[0].clone();
+    assert_eq!((get(&ed, &node).x, get(&ed, &node).y, get(&ed, &node).width), (200.0, 0.0, 100.0));
+    assert!(ed.erasing.is_empty());
+    let arrow = ed.ids()[2].clone();
+    assert_eq!(ed.bindings_of(get(&ed, &arrow)), [(true, id.clone()), (false, node.clone())]);
+    assert!(get(&ed, &arrow).linear.as_ref().unwrap().elbowed);
+    let p = points(&ed, &arrow);
+    assert_eq!(p.len(), 2, "straight across: {p:?}");
+
+    // The next on that side goes beside the first.
+    ed.select(vec![id.clone()]);
+    ed.key(Key::Right, CTRL);
+    ed.ctrl_released();
+    assert_eq!((get(&ed, &ed.selection[0]).x, get(&ed, &ed.selection[0]).y), (200.0, 160.0));
+    ed.undo();
+    assert_eq!(ed.ids().len(), 3, "one undo step");
+
+    // Pressed twice: two, spread about the middle. Another arrow starts over.
+    ed.select(vec![id.clone()]);
+    ed.key(Key::Down, CTRL);
+    ed.key(Key::Down, CTRL);
+    assert_eq!(ed.ids().len(), 7);
+    ed.key(Key::Up, CTRL);
+    assert_eq!(ed.ids().len(), 5);
+    ed.key(Key::Escape, CTRL);
+    assert_eq!(ed.ids().len(), 3, "Escape drops them");
+    assert!(!ed.ctrl_released());
+    let bound = get(&ed, &id).raw()["boundElements"].as_array().unwrap().len();
+    assert_eq!(bound, 1, "and the shape forgets their arrows");
+}
+
+#[test]
+fn text_goes_into_a_shape_and_out_again() {
+    let mut ed = empty();
+    let r = rect(&mut ed, 0.0, 0.0, 200.0, 100.0);
+    ed.paste_text("hello there", [400.0, 300.0], 500.0, false);
+    let t = ed.selection[0].clone();
+    assert!(!ed.can_bind_text());
+    ed.select(vec![r.clone(), t.clone()]);
+    assert!(ed.can_bind_text());
+    ed.bind_text();
+    assert_eq!((ed.bound_text_of(&r), &ed.selection), (Some(t.clone()), &vec![r.clone()]));
+    let e = get(&ed, &t);
+    assert_eq!((e.x + e.width / 2.0, e.y + e.height / 2.0), (100.0, 50.0), "centred in it");
+    assert!(ed.can_unbind_text());
+    ed.unbind_text();
+    assert_eq!(ed.bound_text_of(&r), None);
+    assert!(get(&ed, &t).text.as_ref().unwrap().container_id.is_none());
+
+    ed.select(vec![t.clone()]);
+    ed.wrap_text();
+    let shape = ed.selection[0].clone();
+    assert_eq!(ed.bound_text_of(&shape), Some(t.clone()));
+    assert_eq!(get(&ed, &shape).width, get(&ed, &t).width + 10.0);
+    assert!(ed.scene.position(&shape) < ed.scene.position(&t));
+}
+
+#[test]
+fn letters_with_alt_or_shift_pick_no_tool() {
+    let mut ed = empty();
+    for m in [ALT, SHIFT] {
+        assert!(!ed.key(Key::Char('r'), m));
+        assert_eq!(ed.tool, Tool::Selection);
+    }
+}
+
+#[test]
+fn plain_paste_keeps_the_lines_together() {
+    let mut ed = empty();
+    ed.paste_text("one\ntwo", [0.0, 0.0], 500.0, true);
+    assert_eq!(ed.ids().len(), 1);
+    assert_eq!(get(&ed, &ed.ids()[0]).text.as_ref().unwrap().text, "one\ntwo");
+}
+
+#[test]
+fn a_rounded_line_of_three_points_has_its_handles() {
+    let mut ed = empty();
+    ed.style.round = true;
+    ed.tool = Tool::Line;
+    for p in [[0.0, 0.0], [200.0, 0.0], [200.0, 200.0]] {
+        ed.pointer_move(p, NONE);
+        ed.pointer_down(p, NONE);
+        ed.pointer_up(p, NONE);
+    }
+    ed.key(Key::Escape, NONE);
+    assert!(get(&ed, &ed.selection[0].clone()).roundness.is_some());
+    assert_eq!(ed.point_handles().len(), 5, "three points, two middles");
+}
+
+#[test]
+fn a_labelled_shape_is_picked_anywhere_inside() {
+    let mut ed = empty();
+    let r = rect(&mut ed, 0.0, 0.0, 200.0, 200.0);
+    assert!(ed.element_at([30.0, 160.0]).is_none(), "empty and unfilled: only its outline");
+    assert!(ed.edit_at_element(&r));
+    ed.set_text("hi");
+    ed.finish_text();
+    assert_eq!(ed.element_at([30.0, 160.0]).map(|e| e.id.clone()), Some(r));
 }

@@ -756,3 +756,131 @@ fn images_and_exports_belong_to_the_tab_they_were_asked_for_in() {
     assert!(app.prompt.is_none());
     assert_eq!(app.status.as_deref(), Some("Exporting…"));
 }
+
+fn blank() -> App {
+    App::boot(Args { screenshot: Some("/dev/null".into()), chrome: true, ..Args::default() }).0
+}
+
+fn press(app: &mut App, key: Key, modifiers: keyboard::Modifiers) {
+    press_typing(app, key.clone(), key, modifiers);
+}
+
+/// A key and what it types with the modifiers.
+fn press_typing(app: &mut App, key: Key, modified_key: Key, modifiers: keyboard::Modifiers) {
+    send(
+        app,
+        Message::Key(keyboard::Event::KeyPressed {
+            key,
+            modified_key,
+            physical_key: keyboard::key::Physical::Unidentified(keyboard::key::NativeCode::Unidentified),
+            location: keyboard::Location::Standard,
+            modifiers,
+            text: None,
+            repeat: false,
+        }),
+    );
+}
+
+fn click(app: &mut App, at: [f64; 2]) {
+    send(app, Message::Input(Input::Move(at, NONE)));
+    send(app, Message::Input(Input::Down(at, NONE)));
+    send(app, Message::Input(Input::Up(at, NONE)));
+}
+
+#[test]
+fn a_flowchart_is_kept_when_ctrl_is_let_go_and_comes_into_view() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    app.tab_mut().view = View { pan: iced::Vector::new(app.size.width - 100.0, 100.0), zoom: 1.0 };
+    press(&mut app, Key::Named(Named::ArrowRight), keyboard::Modifiers::CTRL);
+    assert!(app.tab().doc.editor.is_busy(), "a preview while Ctrl is held");
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    let editor = &app.tab().doc.editor;
+    assert!(!editor.is_busy());
+    assert_eq!(editor.scene.visible().count(), 3);
+    let b = editor.selection_bounds().unwrap();
+    let right = app.tab().view.to_screen([b[2], b[3]]);
+    assert!(right.x < app.size.width, "the new shape is in view");
+}
+
+#[test]
+fn choosing_a_tool_ends_a_line_drawn_by_clicks() {
+    let mut app = blank();
+    send(&mut app, Message::Tool(Tool::Line));
+    for at in [[0.0, 0.0], [100.0, 0.0], [100.0, 100.0]] {
+        click(&mut app, at);
+    }
+    send(&mut app, Message::Tool(Tool::Rectangle));
+    let editor = &app.tab().doc.editor;
+    assert_eq!(editor.tool, Tool::Rectangle);
+    assert!(!editor.is_busy());
+    assert_eq!(editor.scene.visible().next().unwrap().linear.as_ref().unwrap().points.len(), 3);
+}
+
+#[test]
+fn pages_plain_paste_and_the_shortcut_list() {
+    let mut app = blank();
+    let before = app.tab().view.pan;
+    press(&mut app, Key::Named(Named::PageDown), keyboard::Modifiers::empty());
+    assert_eq!(app.tab().view.pan.y, before.y - app.size.height);
+    press(&mut app, Key::Named(Named::PageUp), keyboard::Modifiers::SHIFT);
+    assert_eq!(app.tab().view.pan.x, before.x + app.size.width);
+
+    send(&mut app, Message::PastePlain(Some("first\nsecond".into())));
+    let editor = &app.tab().doc.editor;
+    assert_eq!(editor.scene.visible().count(), 1);
+    assert_eq!(editor.scene.visible().next().unwrap().text.as_ref().unwrap().text, "first\nsecond");
+    send(&mut app, Message::PastePlain(None));
+    assert!(app.status.is_some());
+
+    // "?" opens the list, and it or Escape closes it.
+    let key = |c: &str| Key::Character(c.into());
+    press_typing(&mut app, key("/"), key("?"), keyboard::Modifiers::SHIFT);
+    assert!(matches!(app.prompt, Some(Prompt::Shortcuts)));
+    press_typing(&mut app, key("'"), key("?"), keyboard::Modifiers::SHIFT);
+    assert!(app.prompt.is_none());
+}
+
+#[test]
+fn the_caret_follows_a_centred_label() {
+    use text_editor::{Action, Edit, Motion};
+    load_fonts();
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    app.tab_mut().view = View { pan: iced::Vector::ZERO, zoom: 2.0 };
+    press(&mut app, Key::Named(Named::Enter), keyboard::Modifiers::empty());
+    let marks = |app: &App| {
+        let tab = app.tab();
+        caret::marks(&tab.doc.editor, &tab.text_box.as_ref().unwrap().1)
+    };
+    let caret = |app: &App| marks(app).caret.unwrap();
+    // Nothing typed: in the middle of the shape.
+    assert!((caret(&app)[0] - 40.0).abs() < 1.0, "{:?}", caret(&app));
+    for c in "wide words\ni".chars() {
+        let edit = if c == '\n' { Edit::Enter } else { Edit::Insert(c) };
+        send(&mut app, Message::TextAction(Action::Edit(edit)));
+    }
+    // Wrapped to three lines; the last one short, and centred.
+    let label = |app: &App| app.tab().doc.editor.editing_text().unwrap().0.clone();
+    let e = label(&app);
+    assert_eq!(e.text.as_ref().unwrap().text, "wide\nwords\ni");
+    let end = caret(&app);
+    let third = e.height / 3.0;
+    assert!((end[1] - e.y - 2.0 * third).abs() < 0.1, "{end:?}");
+    assert!((end[0] - 40.0).abs() < 8.0 && end[0] > 40.0, "{end:?} just after the i");
+    // A click at the start of "words" puts it there; a drag selects.
+    let words = Point::new(1.0, (third * 1.5) as f32 * 2.0);
+    send(&mut app, Message::TextAction(Action::Click(words)));
+    assert_eq!(app.tab().text_box.as_ref().unwrap().1.cursor().position.column, 5);
+    assert!((caret(&app)[1] - e.y - third).abs() < 0.1);
+    send(&mut app, Message::TextAction(Action::Drag(Point::new(500.0, words.y))));
+    assert_eq!(app.tab().text_box.as_ref().unwrap().1.selection().as_deref(), Some("words"));
+    let selected = marks(&app).selection;
+    assert_eq!(selected.len(), 1);
+    assert!(selected[0][2] > 20.0);
+    // Typing goes over the selection.
+    send(&mut app, Message::TextAction(Action::Edit(Edit::Insert('x'))));
+    assert_eq!(app.tab().doc.editor.editing_text().unwrap().1, "wide x\ni");
+    send(&mut app, Message::TextAction(Action::Move(Motion::Home)));
+    assert!(caret(&app)[0] < 40.0);
+}

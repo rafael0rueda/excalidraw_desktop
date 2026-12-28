@@ -41,18 +41,17 @@ driving the 0.5.5 package's binary in a headless mutter (its RemoteDesktop and
 ScreenCast interfaces, a stand-in settings portal): live light/dark switching,
 dead keys (Spanish layout), library drag and cell hover, the remembered window
 size. That found the caret in the text box never drawn (iced draws it in the
-text's colour, which was transparent); fixed after 0.5.5. On
-a centred label of several lines the caret still sits off the shorter lines
-(iced's `text_editor` has no alignment). The installed RPM shows in
+text's colour, which was transparent); fixed after 0.5.5. The installed RPM shows in
 the launcher with its icon (Rafa, 2026-12-28). Not confirmed on the desktop:
 IME (ibus), opening a drawing from the file manager, and the window size under
 niri. The caret fix is merged (PR #16).
 **The second parity review is done** (2026-12-28, end of
-`docs/iced-port/PLAN.md`): close, not at parity. Four everyday gestures are
-missing: lines by clicking, Alt+drag to duplicate, entering a group, and
-Ctrl+arrow flowcharts. **Next: phase 12** (those
-and a few small gaps), agreed by Rafa on 2026-12-28. The README has a short
-section on the Iced app; install instructions wait for the end of phase 12.
+`docs/iced-port/PLAN.md`): close, not at parity.
+**Phase 12 (everyday gestures) is done** (2026-12-28, branch `iced-phase-12`,
+after PR #17, merged): lines by clicking, Alt+drag, entering groups, Ctrl+arrow
+flowcharts, text in and out of shapes, the caret on centred text, the shortcut
+list. It also fixes a crash on selecting a rounded line of three points, which
+the 0.5.5 Iced package has. What still differs is at the end of the plan.
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
 fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the

@@ -85,6 +85,21 @@ impl App {
         }
     }
 
+    /// `addTextFromPaste`: half the view wide, within 200 to 800.
+    fn paste_as_text(&mut self, text: &str, plain: bool) {
+        let at = self.pointer;
+        let max = (f64::from(self.size.width / self.tab().view.zoom) * 0.5).clamp(200.0, 800.0);
+        self.tab_mut().doc.editor.paste_text(text, at, max, plain);
+    }
+
+    /// Ctrl+Shift+V: one text, whatever the clipboard's text is.
+    pub fn paste_plain(&mut self, text: Option<&str>) {
+        match text.filter(|t| !t.trim().is_empty()) {
+            Some(text) => self.paste_as_text(text, true),
+            None => self.status = Some("There is no text on the clipboard to paste.".into()),
+        }
+    }
+
     /// Ctrl+V: Excalidraw shapes, else text, else an image on the clipboard.
     pub fn paste(&mut self, text: Option<String>) -> Task<Message> {
         let at = self.pointer;
@@ -94,10 +109,7 @@ impl App {
             return Task::none();
         }
         if !text.trim().is_empty() {
-            // `addTextFromPaste`: half the view wide, within 200 to 800.
-            let visible = f64::from(self.size.width / self.tabs[self.active].view.zoom);
-            let max = (visible * 0.5).clamp(200.0, 800.0);
-            self.tabs[self.active].doc.editor.paste_text(&text, at, max);
+            self.paste_as_text(&text, false);
             return Task::none();
         }
         let tab = self.tab().id.clone();

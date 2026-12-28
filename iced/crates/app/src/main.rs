@@ -24,10 +24,12 @@
 //! lines (it thickens them; see PLAN.md) from what the geometry is.
 
 mod bench;
+mod caret;
 mod chrome;
 mod context_menu;
 mod doc;
 mod exporting;
+mod help;
 mod icons;
 mod images;
 mod inserting;
@@ -149,6 +151,12 @@ pub enum Message {
     Redo,
     Key(keyboard::Event),
     Paste(Option<String>),
+    /// Ctrl+Shift+V: as text, whatever it is.
+    PastePlain(Option<String>),
+    /// The caret goes on or off.
+    Blink(Instant),
+    /// "?": the keyboard shortcuts.
+    Shortcuts,
     Resized(Size),
     Tick(Instant),
     Shot(window::Screenshot),
@@ -218,6 +226,8 @@ pub enum Prompt {
     Link { draft: String },
     /// A frame's name, being edited.
     FrameName { id: String, draft: String },
+    /// The keyboard shortcuts.
+    Shortcuts,
 }
 
 /// A quit in progress: which tabs have been asked about, and which of them
@@ -289,6 +299,10 @@ pub struct App {
     hex: String,
     /// The right-click menu, open where it was asked for.
     context: Option<Point>,
+    /// The caret of the text being typed: when it last moved, and whether
+    /// it is in the on half of its blink.
+    caret_since: Instant,
+    caret_on: bool,
 }
 
 /// The text box's widget id, to focus it when typing starts.
@@ -361,6 +375,8 @@ impl App {
             popup: None,
             hex: String::new(),
             context: None,
+            caret_since: launched,
+            caret_on: true,
         };
         if app.dev {
             app.boot_dev(&args);
@@ -593,6 +609,8 @@ impl App {
                 let mut content = text_editor::Content::with_text(&typed);
                 content.perform(text_editor::Action::Move(text_editor::Motion::DocumentEnd));
                 tab.text_box = Some((id, content));
+                self.caret_since = Instant::now();
+                self.caret_on = true;
                 iced::widget::operation::focus(TEXT_BOX)
             }
             Some(_) => Task::none(),
@@ -901,7 +919,7 @@ impl App {
                 }
                 Task::none()
             }
-            Some(Prompt::Error(_) | Prompt::Info(_)) | None => Task::none(),
+            Some(Prompt::Error(_) | Prompt::Info(_) | Prompt::Shortcuts) | None => Task::none(),
         }
     }
 
@@ -929,7 +947,7 @@ impl App {
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -978,6 +996,8 @@ impl App {
             }
             Message::Tool(tool) => {
                 let editor = &mut self.tab_mut().doc.editor;
+                // A line being drawn by clicks ends where it is.
+                editor.finish_open();
                 editor.tool = tool;
                 if tool != Tool::Selection {
                     editor.selection.clear();
@@ -1000,19 +1020,15 @@ impl App {
             Message::Undo => self.tab_mut().doc.editor.undo(),
             Message::Redo => self.tab_mut().doc.editor.redo(),
             Message::Key(event) => return self.key(event),
-            Message::TextAction(action) => {
-                let tab = self.tab_mut();
-                if let Some((_, content)) = &mut tab.text_box {
-                    let edit = action.is_edit();
-                    content.perform(action);
-                    if edit {
-                        let typed = content.text();
-                        tab.doc.editor.set_text(&typed);
-                    }
-                }
-            }
+            Message::TextAction(action) => self.text_action(action),
             Message::TextDone => self.tab_mut().doc.editor.finish_text(),
             Message::Paste(text) => return self.paste(text),
+            Message::PastePlain(text) => self.paste_plain(text.as_deref()),
+            Message::Blink(now) => self.blink(now),
+            Message::Shortcuts => {
+                self.tab_mut().doc.editor.finish_text();
+                self.prompt = Some(Prompt::Shortcuts);
+            }
             Message::InsertImage => return self.pick_image(),
             Message::EditLink => return self.edit_link(),
             Message::Context(action) => return self.context_action(action),
@@ -1149,10 +1165,15 @@ impl App {
     fn key(&mut self, event: keyboard::Event) -> Task<Message> {
         match event {
             keyboard::Event::KeyReleased { key: Key::Named(Named::Space), .. } => self.space = false,
-            keyboard::Event::KeyPressed { key, modifiers, physical_key, .. } => {
+            keyboard::Event::ModifiersChanged(m) if !m.command() => self.keep_flowchart(),
+            keyboard::Event::KeyReleased { key: Key::Named(Named::Control), .. } => self.keep_flowchart(),
+            keyboard::Event::KeyPressed { key, modified_key, modifiers, physical_key, .. } => {
+                // `key` is without Shift: what the two type together.
+                let typed = if let Key::Character(c) = &modified_key { c.as_str() } else { "" };
                 if self.prompt.is_some() {
                     // Escape is Cancel, never Discard (review 2026-11-04, ST-1).
-                    if key == Key::Named(Named::Escape) && !matches!(self.prompt, Some(Prompt::Recover { .. })) {
+                    let list = matches!(self.prompt, Some(Prompt::Shortcuts)) && typed == "?";
+                    if list || key == Key::Named(Named::Escape) && !matches!(self.prompt, Some(Prompt::Recover { .. })) {
                         return self.answer(Answer::Cancel);
                     }
                     return Task::none();
@@ -1187,6 +1208,18 @@ impl App {
                         let next = if lower == "PageUp" { (self.active + n - 1) % n } else { (self.active + 1) % n };
                         self.select_tab(next);
                     }
+                    // A page up or down; with Shift, to the left or right.
+                    (_, "PageDown" | "PageUp") => {
+                        let back = if lower == "PageUp" { 1.0 } else { -1.0 };
+                        let mut view = self.tab().view;
+                        if shift {
+                            view.pan.x += back * self.size.width;
+                        } else {
+                            view.pan.y += back * self.size.height;
+                        }
+                        self.set_view(view);
+                    }
+                    _ if typed == "?" && !ctrl => return self.handle(Message::Shortcuts),
                     (_, "t") if ctrl && !shift => self.new_tab(),
                     (_, "s") if ctrl && shift => return self.handle(Message::SaveAs),
                     // Copy and paste styles; a tenth larger or smaller text.
@@ -1196,6 +1229,8 @@ impl App {
                         }
                     }
                     (_, "v") if ctrl && modifiers.alt() => self.tab_mut().doc.editor.paste_styles(),
+                    // Where ">" is Shift and the "<" key, it is still ">".
+                    _ if ctrl && shift && typed == ">" => self.tab_mut().doc.editor.step_font_size(true),
                     (_, "<" | ",") if ctrl && shift => self.tab_mut().doc.editor.step_font_size(false),
                     (_, ">" | ".") if ctrl && shift => self.tab_mut().doc.editor.step_font_size(true),
                     (_, "e") if ctrl && shift => return self.export_start(exporting::Kind::Png),
@@ -1222,8 +1257,9 @@ impl App {
                             return clipboard::write(text);
                         }
                     }
+                    (_, "v") if ctrl && shift => return clipboard::read().map(Message::PastePlain),
                     (_, "v") if ctrl => return inserting::read_clipboard(),
-                    (_, "9") if !ctrl => return self.pick_image(),
+                    (_, "9") if !ctrl && !shift && !modifiers.alt() => return self.pick_image(),
                     (_, "k") if ctrl => return self.edit_link(),
                     (_, "'") if ctrl => self.toggle_grid(),
                     // Ctrl+1…8: that tab; Ctrl+9: the last.
@@ -1264,6 +1300,8 @@ impl App {
             background: if self.file_background { d.background } else { look.canvas },
             selection: look.accent,
             grid: Color { a: if look.dark { 0.16 } else { 0.13 }, ..look.text },
+            marks: tab.text_box.as_ref().map(|(_, content)| caret::marks(&d.editor, content)).unwrap_or_default(),
+            caret_on: self.caret_on,
             panning: self.space || d.editor.tool == Tool::Hand,
             timings: self.bench.as_ref().map(|_| &self.timings),
             on_input: Box::new(Message::Input),
@@ -1314,9 +1352,9 @@ impl App {
     }
 
     /// The text box over the text being typed. It takes the typing (input
-    /// methods included) and draws the caret and selection; its own text is
-    /// transparent, because the element itself stays drawn underneath, laid
-    /// out live as it will be (wrapped, centred in its shape).
+    /// methods included) but draws nothing: the element itself stays drawn
+    /// underneath, laid out live as it will be (wrapped, centred in its
+    /// shape), and `caret.rs` draws the caret and selection over that.
     ///
     /// Not a box that draws its own text over a hidden element, as
     /// Excalidraw's textarea is: iced's `text_editor` text did not appear in
@@ -1329,13 +1367,10 @@ impl App {
         let t = e.text.as_ref()?;
         let zoom = tab.view.zoom;
         let at = tab.view.to_screen([e.x, e.y]);
-        let color = render::color::parse(&e.stroke_color);
-        let color = Color::from_rgba(color.r, color.g, color.b, color.a);
         let size = t.font_size as f32 * zoom;
-        // A label's box is its width, so the caret wraps where it does, and
-        // room for the caret after the last letter: iced cuts it off at the
-        // edge. Free text gets room to grow.
-        let width = if t.container_id.is_some() { (e.width as f32 * zoom).max(size) + CARET_ROOM } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
+        // A label's box is its width, so Up and Down go by lines much like
+        // the ones shown. Free text gets room to grow.
+        let width = if t.container_id.is_some() { (e.width as f32 * zoom).max(size) } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
         let editor = text_editor(content)
             .id(TEXT_BOX)
             .on_action(Message::TextAction)
@@ -1344,6 +1379,8 @@ impl App {
             .line_height(text::LineHeight::Absolute(iced::Pixels((t.font_size * t.line_height) as f32 * zoom)))
             .padding(0)
             .width(width)
+            // All of the text as shown takes clicks.
+            .height((e.height as f32 * zoom).max(size))
             // A label wraps inside its shape; free text only where typed.
             .wrapping(if t.container_id.is_some() { text::Wrapping::Word } else { text::Wrapping::None })
             .key_binding(|press| {
@@ -1358,12 +1395,10 @@ impl App {
             .style(move |theme, status| text_editor::Style {
                 background: Color::TRANSPARENT.into(),
                 border: iced::Border::default(),
-                // The caret's colour too: `HiddenText` hides only the letters.
-                value: color,
-                selection: Color { a: 0.25, ..color },
+                value: Color::TRANSPARENT,
+                selection: Color::TRANSPARENT,
                 ..text_editor::default(theme, status)
-            })
-            .highlight_with::<HiddenText>((), |_, _| iced::advanced::text::highlighter::Format { color: Some(Color::TRANSPARENT), font: None });
+            });
         Some(container(editor).padding(iced::Padding { top: at.y, left: at.x, right: 0.0, bottom: 0.0 }).into())
     }
 
@@ -1385,6 +1420,7 @@ impl App {
                 _ => None,
             }));
         }
+        subs.extend(self.blinking());
         if !self.dev {
             subs.push(iced::time::every(Duration::from_millis(400)).map(Message::Autosave));
             subs.push(Subscription::run(instance::incoming).map(Message::HandedOver));
@@ -1396,37 +1432,6 @@ impl App {
     fn title(&self) -> String {
         let tab = self.tab();
         format!("{}{} — Excalidraw (Iced)", if tab.dirty() { "• " } else { "" }, tab.title())
-    }
-}
-
-/// Room for the caret at the end of a label, in pixels.
-const CARET_ROOM: f32 = 2.0;
-
-/// Marks all the text in the text box, to be drawn transparent. iced draws the
-/// caret in the text's own colour, so making that transparent hid it as well.
-struct HiddenText;
-
-impl text::Highlighter for HiddenText {
-    type Settings = ();
-    type Highlight = ();
-    type Iterator<'a> = std::iter::Once<(std::ops::Range<usize>, ())>;
-
-    fn new(_: &()) -> Self {
-        Self
-    }
-
-    fn update(&mut self, _: &()) {}
-
-    fn change_line(&mut self, _: usize) {}
-
-    fn highlight_line(&mut self, line: &str) -> Self::Iterator<'_> {
-        std::iter::once((0..line.len(), ()))
-    }
-
-    /// Every line, each time: a line whose marks are unchanged is not laid
-    /// out again.
-    fn current_line(&self) -> usize {
-        0
     }
 }
 

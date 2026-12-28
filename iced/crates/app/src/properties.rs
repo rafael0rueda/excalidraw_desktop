@@ -485,7 +485,7 @@ pub fn view(app: &App) -> Option<Element<'_, Message>> {
             col = col.push(section(look, "Align", rows.push(buttons(second))));
         }
         let selected = editor.selection.len();
-        let grouped = editor.selection.iter().any(|id| editor.scene.by_id(id).is_some_and(|e| !e.group_ids.is_empty()));
+        let grouped = editor.can_ungroup();
         let mut actions = vec![(Icon::Duplicate, false, Msg::Duplicate, "Duplicate — Ctrl+D"), (Icon::Delete, false, Msg::Delete, "Delete")];
         if selected > 1 {
             actions.push((Icon::Group, false, Msg::Group, "Group — Ctrl+G"));

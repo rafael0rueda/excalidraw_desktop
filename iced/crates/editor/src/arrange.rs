@@ -45,7 +45,7 @@ impl Editor {
         let mut keys: Vec<String> = Vec::new();
         let mut units: std::collections::HashMap<String, Vec<String>> = Default::default();
         for e in self.selected() {
-            let key = e.group_ids.last().cloned().unwrap_or_else(|| e.id.clone());
+            let key = self.outer_group(e).cloned().unwrap_or_else(|| e.id.clone());
             let unit = units.entry(key.clone()).or_insert_with(|| {
                 keys.push(key);
                 Vec::new()

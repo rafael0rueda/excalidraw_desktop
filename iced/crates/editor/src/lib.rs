@@ -10,13 +10,17 @@
 
 mod arrange;
 mod binding;
+mod bound_text;
 pub mod elbow;
 mod erase;
+mod flowchart;
 mod frames;
 pub mod geometry;
+mod groups;
 mod history;
 mod insert;
 mod links;
+mod multipoint;
 mod props;
 pub mod text;
 mod transform;
@@ -118,12 +122,29 @@ enum Gesture {
         /// The selection's top left when it was picked up: what the grid
         /// snaps.
         corner: Point,
+        /// Alt was held: a copy is what is being dragged.
+        copied: bool,
     },
     Resize(transform::Resize),
     Rotate(transform::Rotate),
     Create {
         id: String,
         origin: Point,
+    },
+    /// A line or arrow drawn a click at a time: open between clicks.
+    /// `committed` points are down, and the next follows the pointer.
+    Points {
+        id: String,
+        origin: Point,
+        committed: usize,
+    },
+    /// Shapes being added beside `start` with Ctrl+arrow, until Ctrl is let
+    /// go.
+    Flowchart {
+        start: String,
+        to: elbow::Heading,
+        count: usize,
+        ids: Vec<String>,
     },
     /// The eraser, from where the pointer last was.
     Erase {
@@ -182,6 +203,8 @@ pub struct Editor {
     pub erasing: HashSet<String>,
     /// Ctrl+Alt+C's element, and its label: what Ctrl+Alt+V pastes.
     copied_styles: Option<(Element, Option<Element>)>,
+    /// The group whose elements are being picked one by one.
+    editing_group: Option<String>,
     measure: Box<dyn Measure>,
 }
 
@@ -236,6 +259,7 @@ impl Editor {
             text_align: "left".into(),
             erasing: HashSet::new(),
             copied_styles: None,
+            editing_group: None,
             measure: Box::new(Approx),
         }
     }
@@ -304,6 +328,7 @@ impl Editor {
     // --- changing the scene, always through these
 
     fn begin(&mut self) {
+        self.finish_open();
         self.history.begin(&self.scene);
     }
 
@@ -366,12 +391,13 @@ impl Editor {
 
     // --- selection
 
-    /// The ids `id` brings with it: everything in its outermost group.
+    /// The ids `id` brings with it: everything in its outermost group (or,
+    /// inside a group, the outermost below that one).
     fn with_group(&self, id: &str) -> Vec<String> {
         let Some(e) = self.visible(id) else {
             return Vec::new();
         };
-        match e.group_ids.last() {
+        match self.outer_group(e) {
             Some(group) => self
                 .scene
                 .visible()
@@ -383,6 +409,7 @@ impl Editor {
     }
 
     pub fn select(&mut self, ids: Vec<String>) {
+        let group = self.group_in().map(str::to_owned);
         let mut out: Vec<String> = Vec::new();
         for id in ids {
             for g in self.with_group(&id) {
@@ -391,10 +418,13 @@ impl Editor {
                 }
             }
         }
+        self.stay_in_group(group, &out);
         self.selection = out;
     }
 
     pub fn select_all(&mut self) {
+        self.finish_open();
+        self.editing_group = None;
         self.selection = self
             .scene
             .visible()
@@ -515,8 +545,11 @@ impl Editor {
     }
 
     pub fn pointer_down(&mut self, p: Point, m: Modifiers) {
-        if self.gesture.is_some() {
-            return;
+        match self.gesture {
+            Some(Gesture::Points { .. }) => return self.points_down(p, m),
+            Some(Gesture::Flowchart { .. }) => self.finish_flowchart(),
+            Some(_) => return,
+            None => {}
         }
         // A picked line point stays picked only by being pressed again.
         self.selected_point = None;
@@ -617,6 +650,9 @@ impl Editor {
                     Vec::new()
                 };
                 self.selection = base.clone();
+                if base.is_empty() {
+                    self.editing_group = None;
+                }
                 self.gesture = Some(Gesture::Marquee { start: p, base });
                 return;
             }
@@ -630,7 +666,7 @@ impl Editor {
             .collect();
         let corner = self.selection_bounds().map_or(p, |b| [b[0], b[1]]);
         self.begin();
-        self.gesture = Some(Gesture::Drag { start: p, origins, corner });
+        self.gesture = Some(Gesture::Drag { start: p, origins, corner, copied: false });
     }
 
     pub fn pointer_move(&mut self, p: Point, m: Modifiers) {
@@ -666,7 +702,11 @@ impl Editor {
                 self.select(ids);
                 self.gesture = Some(Gesture::Marquee { start, base });
             }
-            Some(Gesture::Drag { start, origins, corner }) => {
+            Some(Gesture::Drag { start, mut origins, corner, mut copied }) => {
+                if m.alt && !copied && !self.is_click(start, p) {
+                    origins = self.leave_copy(origins);
+                    copied = true;
+                }
                 let (mut dx, mut dy) = (p[0] - start[0], p[1] - start[1]);
                 if m.shift {
                     // Shift keeps the drag on one axis.
@@ -687,7 +727,7 @@ impl Editor {
                     self.update_bound_arrows(id, &moving);
                 }
                 self.frame_hint = self.frame_at(p, &moving);
-                self.gesture = Some(Gesture::Drag { start, origins, corner });
+                self.gesture = Some(Gesture::Drag { start, origins, corner, copied });
             }
             Some(Gesture::Resize(r)) => {
                 let updates = r.updates(self.snap(p, m), m);
@@ -732,6 +772,11 @@ impl Editor {
                     .and_then(|q| self.bindable_at(q, &id));
                 self.gesture = Some(Gesture::Create { id, origin });
             }
+            Some(Gesture::Points { id, origin, committed }) => {
+                self.points_move(&id, origin, committed, p, m);
+                self.gesture = Some(Gesture::Points { id, origin, committed });
+            }
+            Some(open @ Gesture::Flowchart { .. }) => self.gesture = Some(open),
             None => {}
         }
     }
@@ -767,11 +812,7 @@ impl Editor {
             Kind::Line | Kind::Arrow => {
                 let (mut dx, mut dy) = (p[0] - origin[0], p[1] - origin[1]);
                 if m.shift {
-                    // `SHIFT_LOCKING_ANGLE`: 15° steps.
-                    let step = std::f64::consts::PI / 12.0;
-                    let len = dx.hypot(dy);
-                    let a = (dy.atan2(dx) / step).round() * step;
-                    (dx, dy) = (len * a.cos(), len * a.sin());
+                    [dx, dy] = geometry::lock_angle([0.0, 0.0], [dx, dy]);
                 }
                 self.change(id, vec![update_points(&[[0.0, 0.0], [dx, dy]])]);
             }
@@ -812,6 +853,14 @@ impl Editor {
         self.binding_hint = None;
         self.frame_hint = None;
         match self.gesture.take() {
+            // Neither ends with the button.
+            Some(open @ (Gesture::Points { .. } | Gesture::Flowchart { .. })) => self.gesture = Some(open),
+            Some(Gesture::Create { id, origin })
+                if self.is_click(origin, p) && self.scene.by_id(&id).is_some_and(|e| matches!(e.kind, Kind::Line | Kind::Arrow)) =>
+            {
+                // A click: the first point of a line drawn by clicks.
+                self.gesture = Some(Gesture::Points { id, origin, committed: 1 });
+            }
             Some(Gesture::Create { id, .. }) => {
                 let e = self.scene.by_id(&id);
                 // `isInvisiblySmallElement`, and a zero-length line.
@@ -920,6 +969,27 @@ impl Editor {
 
     /// Returns true if the key did something.
     pub fn key(&mut self, key: Key, m: Modifiers) -> bool {
+        let side = match key {
+            Key::Left => Some(elbow::Heading::Left),
+            Key::Right => Some(elbow::Heading::Right),
+            Key::Up => Some(elbow::Heading::Up),
+            Key::Down => Some(elbow::Heading::Down),
+            _ => None,
+        };
+        if let (Some(side), true, false, None) = (side, m.ctrl, m.shift, &self.editing) {
+            return self.flowchart(side);
+        }
+        match self.gesture {
+            Some(Gesture::Points { .. }) if matches!(key, Key::Escape | Key::Enter) => {
+                self.finish_points();
+                return true;
+            }
+            Some(Gesture::Flowchart { .. }) if key == Key::Escape => {
+                self.drop_flowchart();
+                return true;
+            }
+            _ => {}
+        }
         if self.gesture.is_some() {
             if key == Key::Escape {
                 self.cancel_gesture();
@@ -961,6 +1031,7 @@ impl Editor {
             }
             (Key::Escape, _, _) => {
                 self.selection.clear();
+                self.editing_group = None;
                 self.tool = Tool::Selection;
             }
             (Key::Left, true, true) => self.align(Align::Left),
@@ -982,7 +1053,8 @@ impl Editor {
                 };
                 self.translate_selected(dx, dy);
             }
-            (Key::Char(c), false, _) => {
+            // With Alt or Shift the letters are other shortcuts, or none.
+            (Key::Char(c), false, false) if !m.alt => {
                 // Excalidraw's tool keys: letters, and the number row.
                 self.tool = match c.to_ascii_lowercase() {
                     'v' | '1' => Tool::Selection,
@@ -1183,11 +1255,7 @@ impl Editor {
         if m.shift && points.len() > 1 {
             // 15° steps from the neighbouring point.
             let n = points[if index == 0 { 1 } else { index - 1 }];
-            let (dx, dy) = (q[0] - n[0], q[1] - n[1]);
-            let step = std::f64::consts::PI / 12.0;
-            let a = (dy.atan2(dx) / step).round() * step;
-            let len = dx.hypot(dy);
-            q = [n[0] + len * a.cos(), n[1] + len * a.sin()];
+            q = geometry::lock_angle(n, q);
         }
         points[index] = q;
         self.set_points(id, points);
@@ -1476,9 +1544,12 @@ impl Editor {
             return;
         }
         let group = random_id();
+        // Inside a group, the new one is inside it too (`addToGroup`).
+        let within = self.group_in().map(str::to_owned);
         self.begin();
         for (id, mut groups) in selected {
-            groups.push(group.clone());
+            let at = groups.iter().position(|g| Some(g) == within.as_ref()).unwrap_or(groups.len());
+            groups.insert(at, group.clone());
             self.change(&id, vec![update("groupIds", json!(groups))]);
         }
         self.commit();
@@ -1489,15 +1560,16 @@ impl Editor {
         let selected: Vec<(String, Vec<String>)> = self
             .selected()
             .iter()
-            .filter(|e| !e.group_ids.is_empty())
-            .map(|e| (e.id.clone(), e.group_ids.clone()))
+            .filter_map(|e| {
+                let outer = self.outer_group(e)?;
+                Some((e.id.clone(), e.group_ids.iter().filter(|g| *g != outer).cloned().collect()))
+            })
             .collect();
         if selected.is_empty() {
             return;
         }
         self.begin();
-        for (id, mut groups) in selected {
-            groups.pop();
+        for (id, groups) in selected {
             self.change(&id, vec![update("groupIds", json!(groups))]);
         }
         self.commit();
@@ -1509,6 +1581,12 @@ impl Editor {
             return;
         }
         self.begin();
+        self.move_ids(&ids, at);
+        self.commit();
+    }
+
+    /// Moves `ids` in the stacking order, within an action.
+    fn move_ids(&mut self, ids: &[String], at: usize) {
         for id in self.scene.order() {
             self.history.touch(&self.scene, &id);
         }
@@ -1518,7 +1596,7 @@ impl Editor {
             .iter()
             .map(|e| (e.id.clone(), e.version))
             .collect();
-        self.scene.move_to(&ids, at);
+        self.scene.move_to(ids, at);
         for (id, v) in before {
             if self.scene.by_id(&id).is_some_and(|e| e.version != v) {
                 self.changes.ids.insert(id);
@@ -1526,7 +1604,6 @@ impl Editor {
         }
         self.changes.order = true;
         self.dirty = true;
-        self.commit();
     }
 
     pub fn bring_to_front(&mut self) {
@@ -1759,6 +1836,7 @@ impl Editor {
         }
         let hit = self.element_at(p).map(|e| e.id.clone());
         match hit {
+            Some(id) if self.enter_group(&id) => {}
             Some(id) => {
                 self.edit_at_element(&id);
             }
@@ -1820,6 +1898,7 @@ impl Editor {
     /// Ends the typing. Text left empty is no text: a new one leaves no
     /// trace, an old one is deleted (with its place in its shape).
     pub fn finish_text(&mut self) {
+        self.finish_open();
         let Some(edit) = self.editing.take() else {
             return;
         };
@@ -1879,8 +1958,9 @@ impl Editor {
     // --- copies
 
     /// The selection as copies with new ids and new groups (nested groups
-    /// kept apart from the originals'), each `offset` away.
-    fn copies(elements: &[Map<String, Value>], offset: Point) -> Vec<Map<String, Value>> {
+    /// kept apart from the originals'), each `offset` away. Copies made
+    /// inside the group `within` stay in it.
+    fn copies(elements: &[Map<String, Value>], offset: Point, within: Option<&str>) -> Vec<Map<String, Value>> {
         let mut ids = std::collections::HashMap::new();
         let mut groups = std::collections::HashMap::new();
         for e in elements {
@@ -1900,10 +1980,15 @@ impl Editor {
                     .unwrap_or_else(random_id);
                 c.insert("id".into(), json!(new_id));
                 if let Some(Value::Array(gs)) = c.get("groupIds") {
+                    let inner = gs.iter().position(|g| g.as_str() == within && within.is_some()).unwrap_or(gs.len());
                     let mapped: Vec<Value> = gs
                         .iter()
                         .filter_map(Value::as_str)
-                        .map(|g| {
+                        .enumerate()
+                        .map(|(i, g)| {
+                            if i >= inner {
+                                return json!(g);
+                            }
                             json!(groups.entry(g.to_owned()).or_insert_with(random_id).clone())
                         })
                         .collect();
@@ -1983,9 +2068,10 @@ impl Editor {
             .filter_map(|id| self.scene.position(id))
             .max()
             .unwrap_or(0);
+        let within = self.group_in().map(str::to_owned);
         self.begin();
         let mut new = Vec::new();
-        for (i, raw) in Self::copies(&raws, [DUPLICATE_OFFSET, DUPLICATE_OFFSET])
+        for (i, raw) in Self::copies(&raws, [DUPLICATE_OFFSET, DUPLICATE_OFFSET], within.as_deref())
             .into_iter()
             .enumerate()
         {
@@ -1995,6 +2081,33 @@ impl Editor {
         }
         self.commit();
         self.selection = new;
+    }
+
+    /// Alt during a drag: what was being dragged goes back where it was, and
+    /// copies of it, on top, are dragged and selected instead.
+    fn leave_copy(&mut self, origins: Vec<(String, f64, f64)>) -> Vec<(String, f64, f64)> {
+        let moved: HashSet<String> = origins.iter().map(|o| o.0.clone()).collect();
+        for (id, x, y) in &origins {
+            self.change(id, vec![update_num("x", *x), update_num("y", *y)]);
+        }
+        for id in &moved {
+            self.update_bound_arrows(id, &moved);
+        }
+        let ids = self.in_order(origins.into_iter().map(|o| o.0).collect());
+        let raws: Vec<_> = ids.iter().filter_map(|id| self.scene.raw_of(id)).collect();
+        let within = self.group_in().map(str::to_owned);
+        let (mut out, mut selection) = (Vec::new(), Vec::new());
+        for (old, raw) in ids.iter().zip(Self::copies(&raws, [0.0, 0.0], within.as_deref())) {
+            let Some(new) = self.add(self.scene.elements.len(), raw) else { continue };
+            if self.selection.contains(old) {
+                selection.push(new.clone());
+            }
+            if let Some(e) = self.scene.by_id(&new) {
+                out.push((new, e.x, e.y));
+            }
+        }
+        self.selection = selection;
+        out
     }
 
     /// The selection in Excalidraw's clipboard format, files included.
@@ -2069,7 +2182,7 @@ impl Editor {
             self.scene.add_file(id, f.clone());
         }
         let mut new = Vec::new();
-        for raw in Self::copies(&raws, offset) {
+        for raw in Self::copies(&raws, offset, None) {
             if let Some(id) = self.add(self.scene.elements.len(), raw) {
                 new.push(id);
             }

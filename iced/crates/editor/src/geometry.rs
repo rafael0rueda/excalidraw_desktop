@@ -129,13 +129,30 @@ pub fn bounds_of<'a>(elements: impl IntoIterator<Item = &'a Element>) -> Option<
     elements.into_iter().map(bounds).reduce(union)
 }
 
+/// The curve drawn through a line's points: a cubic for each segment, end to
+/// end. Not rough's `curve_to_bezier`, which makes a single one of three
+/// points, though what is drawn for them is two (`_curveWithOffset` repeats
+/// the ends).
+fn curve(points: &[Point]) -> Vec<Point> {
+    let n = points.len();
+    let at = |i: usize| points[i.min(n - 1)];
+    let mut out = vec![points[0]];
+    for i in 0..n - 1 {
+        let (before, a, b, after) = (at(i.saturating_sub(1)), at(i), at(i + 1), at(i + 2));
+        out.push([a[0] + (b[0] - before[0]) / 6.0, a[1] + (b[1] - before[1]) / 6.0]);
+        out.push([b[0] + (a[0] - after[0]) / 6.0, b[1] + (a[1] - after[1]) / 6.0]);
+        out.push(b);
+    }
+    out
+}
+
 /// The middle of segment `i` of a line, in the scene: along the curve when
 /// it is curved (`getSegmentMidPoint`).
 pub fn segment_mid(e: &Element, i: usize) -> Option<Point> {
     let l = e.linear.as_ref()?;
     let (a, b) = (*l.points.get(i)?, *l.points.get(i + 1)?);
     let local = if e.roundness.is_some() && l.points.len() > 2 {
-        let bez = rough::points::curve_to_bezier(&l.points, 0.0)?;
+        let bez = curve(&l.points);
         let (p0, c1, c2, p1) = (bez[3 * i], bez[3 * i + 1], bez[3 * i + 2], bez[3 * i + 3]);
         let f = |k: usize| 0.125 * p0[k] + 0.375 * c1[k] + 0.375 * c2[k] + 0.125 * p1[k];
         [f(0), f(1)]
@@ -161,7 +178,7 @@ pub fn arrow_label_center(e: &Element) -> Option<Point> {
     let (a, b) = (l.points[i], l.points[i + 1]);
     let local = if e.roundness.is_some() && n > 2 {
         // The cubic Excalidraw draws for that segment, at its middle.
-        let bez = rough::points::curve_to_bezier(&l.points, 0.0)?;
+        let bez = curve(&l.points);
         let (p0, c1, c2, p1) = (bez[3 * i], bez[3 * i + 1], bez[3 * i + 2], bez[3 * i + 3]);
         let t = 0.5;
         let mt = 1.0 - t;
@@ -176,6 +193,15 @@ pub fn arrow_label_center(e: &Element) -> Option<Point> {
         [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
     };
     Some(to_scene(e, local))
+}
+
+/// `q` turned about `from` to the nearest 15° (`SHIFT_LOCKING_ANGLE`).
+pub fn lock_angle(from: Point, q: Point) -> Point {
+    let (dx, dy) = (q[0] - from[0], q[1] - from[1]);
+    let step = std::f64::consts::PI / 12.0;
+    let a = (dy.atan2(dx) / step).round() * step;
+    let len = dx.hypot(dy);
+    [from[0] + len * a.cos(), from[1] + len * a.sin()]
 }
 
 pub fn distance(a: Point, b: Point) -> f64 {
@@ -253,9 +279,7 @@ fn outline(e: &Element) -> (Vec<Point>, bool) {
             };
             // A curved line is hit along the curve it draws, not its corners.
             let pts = if e.roundness.is_some() && l.points.len() >= 3 {
-                rough::points::curve_to_bezier(&l.points, 0.0)
-                    .map(|b| rough::points::points_on_bezier_curves(&b, 0.5, None))
-                    .unwrap_or_else(|| l.points.clone())
+                rough::points::points_on_bezier_curves(&curve(&l.points), 0.5, None)
             } else {
                 l.points.clone()
             };
@@ -275,7 +299,13 @@ fn outline(e: &Element) -> (Vec<Point>, bool) {
 /// `shouldTestInside`: whether a click inside the shape, not just on its
 /// outline, picks it.
 fn test_inside(e: &Element) -> bool {
+    let labelled = e
+        .raw()
+        .get("boundElements")
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|b| b.iter().any(|b| b["type"] == "text"));
     let filled = !is_transparent(&e.background_color)
+        || labelled
         || matches!(e.kind, Kind::Iframe | Kind::Embeddable | Kind::Text);
     match e.kind {
         Kind::Arrow => false,
@@ -326,6 +356,18 @@ pub fn hit(e: &Element, p: Point, threshold: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_curve_has_a_cubic_for_each_segment() {
+        let points = [[0.0, 0.0], [60.0, 0.0], [60.0, 60.0], [0.0, 60.0]];
+        // As rough makes it, from four points up.
+        assert_eq!(curve(&points), rough::points::curve_to_bezier(&points, 0.0).unwrap());
+        // With three, two of them, through the middle point.
+        let three = curve(&points[..3]);
+        assert_eq!(three.len(), 7);
+        assert_eq!(three[3], points[1]);
+        assert_eq!(three[2], [50.0, -10.0]);
+    }
     use scene::Scene;
 
     fn one(json: &str) -> Scene {
