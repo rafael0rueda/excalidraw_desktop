@@ -36,10 +36,16 @@ Phase 10 (images, eraser, links, arrange, right-click menu, zoom, grid,
 frames, elbow arrows) is done.
 Phase 11 (shortcuts on every layout, Ctrl+T and Ctrl+PageUp/Down, the
 window size remembered, library items dragged onto the drawing, fuzzing,
-cargo-deny) is done, except the by-hand checks, which need a desktop:
-IME and dead keys, live light/dark switching, the installed RPM, library drag
-and cell hover, the remembered window size. **Next: those checks, then the
-parity review again**, which also decides on what is still missing (the plan's
+cargo-deny) is done, except some by-hand checks. Checked on 2026-12-28 by
+driving the 0.5.5 package's binary in a headless mutter (its RemoteDesktop and
+ScreenCast interfaces, a stand-in settings portal): live light/dark switching,
+dead keys (Spanish layout), library drag and cell hover, the remembered window
+size. That found the caret in the text box never drawn (iced draws it in the
+text's colour, which was transparent); fixed after 0.5.5, on `iced-caret`. On
+a centred label of several lines the caret still sits off the shorter lines
+(iced's `text_editor` has no alignment). Still to check on the desktop:
+IME (ibus), the installed RPM (icon, double-clicking a drawing), and the
+window size under niri. **Next: those checks, then the parity review again**, which also decides on what is still missing (the plan's
 phase 10 "Not done" list) and on the README, which does not mention the Iced
 app yet.
 Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
@@ -47,8 +53,8 @@ fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
 nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the
 podman `rust:1-bookworm` container with the `excalidraw-cargo-home` volume.
 Review 2026-11-15 of the branch (`docs/reviews/2026-11-15-iced-port.md`,
-IR-1..IR-12) is fixed. IR-4 and IR-10 (library drag, cell hover) still
-want a by-hand look on a desktop.
+IR-1..IR-12) is fixed. IR-4 and IR-10 (library drag, cell hover) were
+checked in the driven app on 2026-12-28.
 Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
 fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) were
 checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2

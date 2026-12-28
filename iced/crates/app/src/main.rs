@@ -1332,9 +1332,10 @@ impl App {
         let color = render::color::parse(&e.stroke_color);
         let color = Color::from_rgba(color.r, color.g, color.b, color.a);
         let size = t.font_size as f32 * zoom;
-        // A label's box is exactly its width, so the caret wraps where it
-        // does; free text gets room to grow.
-        let width = if t.container_id.is_some() { (e.width as f32 * zoom).max(size) } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
+        // A label's box is its width, so the caret wraps where it does, and
+        // room for the caret after the last letter: iced cuts it off at the
+        // edge. Free text gets room to grow.
+        let width = if t.container_id.is_some() { (e.width as f32 * zoom).max(size) + CARET_ROOM } else { ((e.width as f32 * zoom).max(size) + size).max(40.0) };
         let editor = text_editor(content)
             .id(TEXT_BOX)
             .on_action(Message::TextAction)
@@ -1357,10 +1358,12 @@ impl App {
             .style(move |theme, status| text_editor::Style {
                 background: Color::TRANSPARENT.into(),
                 border: iced::Border::default(),
-                value: Color::TRANSPARENT,
+                // The caret's colour too: `HiddenText` hides only the letters.
+                value: color,
                 selection: Color { a: 0.25, ..color },
                 ..text_editor::default(theme, status)
-            });
+            })
+            .highlight_with::<HiddenText>((), |_, _| iced::advanced::text::highlighter::Format { color: Some(Color::TRANSPARENT), font: None });
         Some(container(editor).padding(iced::Padding { top: at.y, left: at.x, right: 0.0, bottom: 0.0 }).into())
     }
 
@@ -1393,6 +1396,37 @@ impl App {
     fn title(&self) -> String {
         let tab = self.tab();
         format!("{}{} — Excalidraw (Iced)", if tab.dirty() { "• " } else { "" }, tab.title())
+    }
+}
+
+/// Room for the caret at the end of a label, in pixels.
+const CARET_ROOM: f32 = 2.0;
+
+/// Marks all the text in the text box, to be drawn transparent. iced draws the
+/// caret in the text's own colour, so making that transparent hid it as well.
+struct HiddenText;
+
+impl text::Highlighter for HiddenText {
+    type Settings = ();
+    type Highlight = ();
+    type Iterator<'a> = std::iter::Once<(std::ops::Range<usize>, ())>;
+
+    fn new(_: &()) -> Self {
+        Self
+    }
+
+    fn update(&mut self, _: &()) {}
+
+    fn change_line(&mut self, _: usize) {}
+
+    fn highlight_line(&mut self, line: &str) -> Self::Iterator<'_> {
+        std::iter::once((0..line.len(), ()))
+    }
+
+    /// Every line, each time: a line whose marks are unchanged is not laid
+    /// out again.
+    fn current_line(&self) -> usize {
+        0
     }
 }
 
