@@ -19,7 +19,8 @@ editor = { path = "../editor" }
 export = { path = "../export" }
 base64 = "0.22"
 # File dialogs through the XDG desktop portal: no GTK.
-rfd = "0.18"
+# 0.18 needs Rust 1.92, above `rust-version`.
+rfd = "0.17"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "ico"] }
 serde_json = "1"
 # The desktop's light or dark preference, from the XDG portal, as it

@@ -90,7 +90,9 @@ fn a_filled_outline_crossing_every_row_thousands_of_times_is_bounded() {
             let ops: usize = shapes.iter().flat_map(|d| &d.sets).map(|s| s.ops.len()).sum();
             let what = format!("{size:e} {fill}: {ops} operations in {took:?}");
             assert!(ops > 0 && ops < 1_000_000, "{what}");
-            assert!(took < Duration::from_secs(2), "{what}");
+            // Unbounded, this took over a minute. Bounded, about a second in
+            // a debug build here and two on CI, so the limit leaves room.
+            assert!(took < Duration::from_secs(10), "{what}");
         }
     }
 }
