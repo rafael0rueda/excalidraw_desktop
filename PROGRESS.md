@@ -2,6 +2,52 @@
 
 Last updated: 2026-10-07
 
+## Branch `iced-port` (started 2026-11-11)
+
+A native Iced rewrite, planned and tracked in `docs/iced-port/PLAN.md`. Not
+shipped until all its feature work is done; `main` keeps releasing Tauri.
+Phase 0 moved the disk logic (`store`, `scope`, `files`, `recent`, `session`,
+`settings`, `library`) into `iced/crates/core`, which `src-tauri` now depends
+on; `src-tauri/src` keeps only thin `#[tauri::command]` wrappers.
+Phase 1 (viewer + go/no-go gate) is done: **GO**, numbers in the plan.
+Phase 2 (editing: draw, select, transform, undo, clipboard, save) is done.
+Phase 3 (fonts, text, labels, arrow bindings, line editor) is done.
+Phase 4 (tabs, open/save/save as, recent, unsaved guard, autosave and crash
+recovery, CLI args, single instance) is done; it keeps its own config dir,
+`~/.config/excalidraw-desktop-iced`.
+Phase 5 (themes: ten presets, user themes, theme editor, follow system) is
+done.
+Phase 6 (Export menu: PNG, SVG, copy image, embedded drawing; the Library
+panel with the ER and Kanagawa ERD sets, `.excalidrawlib` import/export) is
+done.
+Phase 7 (packaging: `iced/packaging/package.sh` builds an .rpm and a .deb in
+a Debian 12 container, glibc floor 2.35, beside the Tauri package) is done.
+Phase 8 (parity review) is done: everything the README lists around the
+editor is there apart from a few shortcuts, links and window geometry, but the
+editor is short of Excalidraw's, with no properties panel above all. The
+benchmarks still clear the gate. Recommended: keep both, add phases 9–11
+(properties panel, rest of the editor, desktop parity). Decided 2026-11-13:
+keep both, do phases 9–11.
+Phase 9 (the properties panel, toolbar icons) is done.
+Phase 10 (images, eraser, links, arrange, right-click menu, zoom, grid,
+frames, elbow arrows) is done.
+Phase 11 (shortcuts on every layout, Ctrl+T and Ctrl+PageUp/Down, the
+window size remembered, library items dragged onto the drawing, fuzzing,
+cargo-deny) is done, except the by-hand checks, which need a desktop:
+IME, live light/dark switching, the installed RPM. Next: those checks,
+then the parity review again.
+Fuzzing: `FUZZ_ROUNDS=20000 cargo test --release -p export --test
+fuzz_smoke` (stable), or `iced/fuzz` with cargo-fuzz (nightly). Neither
+nightly, cargo-fuzz nor cargo-deny is on this machine; they run in the
+podman `rust:1-bookworm` container with the `excalidraw-cargo-home` volume.
+Review 2026-11-15 of the branch (`docs/reviews/2026-11-15-iced-port.md`,
+IR-1..IR-10) is fixed. IR-4 and IR-10 (library drag, cell hover) still
+want a by-hand look on a desktop.
+Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
+fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) were
+checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
+(held below 0.18, which needs Rust 1.92). Draft PR #11 runs CI on the branch.
+
 ## Decisions already made (do not re-litigate)
 
 - **Tauri v2, not Electron.** Chosen after empirically testing Excalidraw 0.18.1
@@ -524,6 +570,8 @@ what state the project is in.
 | `2026-09-29-security.md` | S1–S3: clipboard decoding, capabilities, embeds; shipped as 0.5.2 |
 | `2026-10-07.md` | D, F, V, K, R and T findings in seven phases; shipped as 0.5.4 |
 | `2026-11-04.md` | 31 scored findings from four reviewers (security, frontend, backend, style); phases 1–7 as PRs |
+| `2026-11-15-iced-port.md` | IR-1..IR-10: the Iced app's session, dialogs, library drag, renderer cap; `store.rs` home fallback |
+| `2026-12-28-iced-port.md` | IS-1..IS-10: the Iced app's recovery, pointer, images, rotated lines, labels, exports, undo |
 
 ## Kanagawa ERD library (2026-09-29)
 
@@ -637,8 +685,10 @@ npm run check                  # the gate: pure modules, versions, bundled libra
 npm run lint                   # the React hooks rules, nothing else
 npm run bump -- 0.5.4          # every place the version is written, at once
 cargo test --lib --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path iced/Cargo.toml   # the shared core crate: config, session, atomic writes
 cargo build --manifest-path src-tauri/Cargo.toml
 npm run bundle                 # RPM and deb
+iced/packaging/package.sh      # the Iced build's RPM and deb (podman; --host to skip the container)
 
 # inspecting the package without installing it
 R="$(ls -t src-tauri/target/release/bundle/rpm/*.rpm | head -1)"
