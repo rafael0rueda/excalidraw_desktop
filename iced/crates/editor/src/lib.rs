@@ -13,6 +13,7 @@ mod binding;
 mod bound_text;
 mod crop;
 pub mod elbow;
+pub mod elbow_fixed;
 mod erase;
 mod flowchart;
 mod frames;
@@ -24,6 +25,7 @@ mod links;
 mod multipoint;
 mod props;
 mod search;
+mod segments;
 mod snap;
 pub mod text;
 mod text_box;
@@ -165,6 +167,13 @@ enum Gesture {
     Erase {
         last: Point,
     },
+    /// Dragging a segment of an elbow arrow: the one ending at point `index`.
+    Segment {
+        id: String,
+        index: usize,
+        start: Point,
+        moved: bool,
+    },
     /// Dragging one point of a line or arrow.
     Point {
         id: String,
@@ -178,6 +187,8 @@ enum Gesture {
 pub enum PointHandle {
     Point(usize, Point),
     Mid(usize, Point),
+    /// The middle of an elbow arrow's segment that was put in place.
+    Fixed(usize, Point),
 }
 
 /// Point handles' radius on screen.
@@ -627,9 +638,14 @@ impl Editor {
                 return;
             };
             self.begin();
+            let elbow = self.scene.by_id(&id).and_then(|e| e.linear.as_ref()).is_some_and(|l| l.elbowed);
             let index = match handle {
                 PointHandle::Point(i, _) => i,
-                PointHandle::Mid(i, at) => {
+                PointHandle::Mid(i, _) | PointHandle::Fixed(i, _) if elbow => {
+                    self.gesture = Some(Gesture::Segment { id, index: i + 1, start: p, moved: false });
+                    return;
+                }
+                PointHandle::Mid(i, at) | PointHandle::Fixed(i, at) => {
                     // A new point where the middle handle was.
                     let Some(e) = self.scene.by_id(&id).cloned() else {
                         return;
@@ -642,7 +658,8 @@ impl Editor {
                     i + 1
                 }
             };
-            self.selected_point = Some(index);
+            // An elbow arrow's points are its route's: none can be deleted.
+            self.selected_point = (!elbow).then_some(index);
             self.gesture = Some(Gesture::Point { id, index });
             return;
         }
@@ -816,6 +833,13 @@ impl Editor {
                 }
                 self.gesture = Some(Gesture::Rotate(r));
             }
+            Some(Gesture::Segment { id, mut index, start, moved }) => {
+                let moved = moved || p != start;
+                if moved {
+                    index = self.drag_segment(&id, index, self.snap(p, m));
+                }
+                self.gesture = Some(Gesture::Segment { id, index, start, moved });
+            }
             Some(Gesture::Point { id, index }) => {
                 self.move_point(&id, index, self.snap(p, m), m);
                 self.gesture = Some(Gesture::Point { id, index });
@@ -980,11 +1004,14 @@ impl Editor {
                     .and_then(|e| {
                         e.linear
                             .as_ref()
-                            .map(|l| index == 0 || index + 1 == l.points.len())
+                            // An elbow arrow's route changes as it is
+                            // dragged, and only its ends are.
+                            .map(|l| l.elbowed || index == 0 || index + 1 == l.points.len())
                     })
                     .unwrap_or(false);
                 if is_end {
                     self.rebind(&id);
+                    self.tidy_elbow(&id);
                 }
                 self.commit();
             }
@@ -1012,7 +1039,14 @@ impl Editor {
                 let moved = origins.iter().any(|(id, x, y)| self.scene.by_id(id).is_some_and(|e| e.x != *x || e.y != *y));
                 if moved {
                     self.update_frames_after_drag(&moving, p);
+                    for arrow in moving.iter().flat_map(|id| self.bound_arrows_of(id)).collect::<HashSet<_>>() {
+                        self.tidy_elbow(&arrow);
+                    }
                 }
+                self.commit();
+            }
+            Some(Gesture::Segment { id, .. }) => {
+                self.tidy_elbow(&id);
                 self.commit();
             }
             Some(_) => self.commit(),
@@ -1270,7 +1304,7 @@ impl Editor {
     /// The handles of the line editor, for drawing them.
     pub fn point_handles(&self) -> Vec<PointHandle> {
         let Some(e) = self.point_edited() else {
-            return Vec::new();
+            return self.elbow_handles();
         };
         let Some(l) = e.linear.as_ref() else {
             return Vec::new();
@@ -1299,7 +1333,7 @@ impl Editor {
     fn point_handle_at(&self, p: Point) -> Option<PointHandle> {
         let reach = (POINT_HANDLE_PX + 3.0) / self.zoom;
         self.point_handles().into_iter().find(|h| {
-            let (PointHandle::Point(_, at) | PointHandle::Mid(_, at)) = *h;
+            let (PointHandle::Point(_, at) | PointHandle::Mid(_, at) | PointHandle::Fixed(_, at)) = *h;
             geometry::distance(at, p) <= reach
         })
     }
@@ -1323,6 +1357,9 @@ impl Editor {
     }
 
     fn move_point(&mut self, id: &str, index: usize, p: Point, m: Modifiers) {
+        if self.drag_elbow_end(id, index == 0, p) {
+            return;
+        }
         let Some(e) = self.scene.by_id(id).cloned() else {
             return;
         };
@@ -1506,54 +1543,6 @@ impl Editor {
         if l.elbowed {
             self.reroute(id);
         }
-    }
-
-    /// An elbow arrow routed again between its ends, bound ones at their
-    /// fixed points (`updateElbowArrowPoints`).
-    fn reroute(&mut self, id: &str) {
-        let Some(a) = self.scene.by_id(id).cloned() else { return };
-        let Some(l) = a.linear.clone() else { return };
-        if !l.elbowed || l.points.len() < 2 {
-            return;
-        }
-        let bound = |key: &str| -> Option<(Element, [f64; 2])> {
-            let b = a.raw().get(key)?;
-            let e = self.visible(b.get("elementId")?.as_str()?)?.clone();
-            let fp = b.get("fixedPoint")?.as_array()?;
-            Some((e, [fp.first()?.as_f64()?, fp.get(1)?.as_f64()?]))
-        };
-        let (sb, eb) = (bound("startBinding"), bound("endBinding"));
-        let start = elbow::End {
-            point: geometry::to_scene(&a, l.points[0]),
-            bound: sb.as_ref().map(|(e, fp)| (e, *fp)),
-            hovered: None,
-            arrowhead: l.start_arrowhead.is_some(),
-        };
-        let end = elbow::End {
-            point: geometry::to_scene(&a, l.points[l.points.len() - 1]),
-            bound: eb.as_ref().map(|(e, fp)| (e, *fp)),
-            hovered: None,
-            arrowhead: l.end_arrowhead.is_some(),
-        };
-        if let Some((x, y, points)) = elbow::route(&start, &end, false) {
-            self.set_elbow_route(id, x, y, &points);
-        }
-    }
-
-    /// `normalizeArrowElementUpdate`'s fields: the route, no fixed segments.
-    fn set_elbow_route(&mut self, id: &str, x: f64, y: f64, points: &[Point]) {
-        self.change(
-            id,
-            vec![
-                update_points(points),
-                update_num("x", x),
-                update_num("y", y),
-                update("fixedSegments", Value::Null),
-                update("startIsSpecial", Value::Null),
-                update("endIsSpecial", Value::Null),
-            ],
-        );
-        self.sync_label(id, false);
     }
 
     /// `updateBoundElements`: the arrows bound to `id` follow it, except
@@ -1913,6 +1902,9 @@ impl Editor {
     /// A double click: type into what is there, or start new text.
     pub fn double_click(&mut self, p: Point) {
         if self.tool != Tool::Selection {
+            return;
+        }
+        if self.release_segment_at(p) {
             return;
         }
         let hit = self.element_at(p).map(|e| e.id.clone());

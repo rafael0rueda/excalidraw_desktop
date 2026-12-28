@@ -413,7 +413,8 @@ impl Editor {
                 let was = e.linear.as_ref().is_some_and(|l| l.elbowed);
                 let elbow = *t == ArrowType::Elbow;
                 let mut u = vec![update("roundness", if *t == ArrowType::Round { json!({ "type": 2 }) } else { Value::Null }), update("elbowed", elbow)];
-                if was || elbow {
+                if was != elbow {
+                    u.extend(["fixedSegments", "startIsSpecial", "endIsSpecial"].map(|k| update(k, Value::Null)));
                     if let Some(l) = &e.linear {
                         if let (Some(a), Some(b)) = (l.points.first(), l.points.last()) {
                             u.push(scene::edit::update_points(&[*a, *b]));

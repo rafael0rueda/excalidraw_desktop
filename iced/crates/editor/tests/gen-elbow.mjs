@@ -8,6 +8,9 @@
  *   diamonds and rotated shapes as Excalidraw computes the point);
  * - arrows being drawn, their end over a shape (`isDragging`), with the
  *   shapes Excalidraw finds under each end recorded.
+ * - arrows whose segments are dragged into place (`fixedSegments`): runs of
+ *   steps, each with the arrow after it, the way `moveFixedSegment`,
+ *   `deleteFixedSegment` and `mutateElement` apply them.
  *
  * Bundled as gen-excalidraw-shapes.mjs is, behind the same stubs.
  *
@@ -140,5 +143,78 @@ for (let i = 0; i < 30; i++) {
   cases.push({ kind: "drawn", elements, arrow, start: null, end: null, dragging: true, hoveredStart: hovered(s), hoveredEnd: hovered(e), result });
 }
 
-writeFileSync(join(here, "elbow.json"), JSON.stringify({ excalidraw: "0.18.1", cases }));
-console.log(`wrote ${cases.length} cases`);
+// Segments dragged into place, a step at a time.
+const steps = [];
+const clone = (v) => JSON.parse(JSON.stringify(v));
+for (let i = 0; i < 80; i++) {
+  const bound = i % 2 === 1;
+  const [a, b] = restore([shape("a", "rectangle", false), shape("b", "rectangle", false)]);
+  const side = (e) => {
+    const t = 0.1 + rand() * 0.8;
+    return pick([[(e.width + 5) / e.width, t], [-5 / e.width, t], [t, (e.height + 5) / e.height], [t, -5 / e.height]]);
+  };
+  const [sx, sy, ex, ey] = bound ? [a.x, a.y, b.x, b.y] : [num(-300, 300), num(-300, 300), num(-300, 300), num(-300, 300)];
+  let [arrow] = restore([arrowRaw(sx, sy, ex - sx, ey - sy, null, "arrow")]);
+  if (bound) {
+    // Often only one end.
+    if (rand() < 0.8) arrow = { ...arrow, startBinding: { elementId: "a", focus: 0, gap: 0, fixedPoint: side(a) } };
+    if (rand() < 0.8) arrow = { ...arrow, endBinding: { elementId: "b", focus: 0, gap: 0, fixedPoint: side(b) } };
+  }
+  const elements = bound ? [a, b] : [];
+  // `mutateElement`: what comes back is merged in.
+  const apply = (updates) => {
+    const map = X.arrayToMap([...elements, arrow]);
+    const r = X.updateElbowArrowPoints({ ...arrow }, map, updates, { isDragging: false });
+    const next = { ...arrow };
+    for (const [k, v] of Object.entries({ ...updates, ...r })) if (v !== undefined) next[k] = v;
+    arrow = clone(next);
+  };
+  const ends = () => [arrow.points[0], arrow.points[arrow.points.length - 1]];
+  const bindings = () => ({ ...(arrow.startBinding ? { startBinding: { ...arrow.startBinding } } : {}), ...(arrow.endBinding ? { endBinding: { ...arrow.endBinding } } : {}) });
+  apply({ points: clone(ends()), ...bindings() });
+  const run = { elements: clone(elements), arrow: clone(arrow), steps: [] };
+  for (let k = 0; k < 8; k++) {
+    const fixed = arrow.fixedSegments ?? [];
+    const op = pick(["move", "move", "move", "release", "end", "tidy"]);
+    const step = { op };
+    try {
+      if (op === "move") {
+        const index = 1 + Math.floor(rand() * (arrow.points.length - 1));
+        const [p, q] = [arrow.points[index - 1], arrow.points[index]];
+        const to = [arrow.x + (p[0] + q[0]) / 2 + num(-120, 120), arrow.y + (p[1] + q[1]) / 2 + num(-120, 120)];
+        const flat = q[0] - p[0] > Math.abs(q[1] - p[1]) || q[0] - p[0] <= -Math.abs(q[1] - p[1]); // `vectorToHeading`
+        const at = (c) => (flat ? [c[0], to[1] - arrow.y] : [to[0] - arrow.x, c[1]]);
+        Object.assign(step, { index, to });
+        apply({ fixedSegments: [...clone(fixed.filter((s) => s.index !== index)), { index, start: at(p), end: at(q) }].sort((s, t) => s.index - t.index) });
+      } else if (op === "release") {
+        if (!fixed.length) continue;
+        step.index = pick(fixed).index;
+        apply({ fixedSegments: clone(fixed.filter((s) => s.index !== step.index)) });
+      } else if (op === "tidy") {
+        apply({});
+      } else if (bound) {
+        const e = pick(elements);
+        e.x += num(-150, 150);
+        e.y += num(-150, 150);
+        step.elements = clone(elements);
+        apply({ points: clone(ends()), ...bindings() });
+      } else {
+        const [first, last] = clone(ends());
+        const p = pick([first, last]);
+        p[0] += num(-150, 150) || 1;
+        p[1] += num(-150, 150);
+        step.points = [first, last];
+        apply({ points: [first, last] });
+      }
+    } catch {
+      break; // Its own checks refuse what it made.
+    }
+    if (!arrow.points.every((p) => p.every(Number.isFinite))) break;
+    step.result = { x: arrow.x, y: arrow.y, points: arrow.points, fixedSegments: arrow.fixedSegments ?? null, startIsSpecial: arrow.startIsSpecial ?? null, endIsSpecial: arrow.endIsSpecial ?? null };
+    run.steps.push(clone(step));
+  }
+  steps.push(run);
+}
+
+writeFileSync(join(here, "elbow.json"), JSON.stringify({ excalidraw: "0.18.1", cases, steps }));
+console.log(`wrote ${cases.length} cases, ${steps.reduce((n, r) => n + r.steps.length, 0)} steps`);

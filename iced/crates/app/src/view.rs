@@ -311,6 +311,11 @@ impl<Message> SceneView<'_, Message> {
                     frame.fill(&dot, if picked { selection } else { Color::WHITE });
                     frame.stroke(&dot, line);
                 }
+                editor::PointHandle::Fixed(_, at) => {
+                    let dot = Path::circle(to(at), 4.0);
+                    frame.fill(&dot, Color::WHITE);
+                    frame.stroke(&dot, line);
+                }
                 editor::PointHandle::Mid(_, at) => {
                     let dot = Path::circle(to(at), 4.0);
                     frame.fill(

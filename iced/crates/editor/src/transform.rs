@@ -1,6 +1,8 @@
 //! The selection box, its handles, and resizing and rotating with them.
 
 use crate::geometry::{self, bounds_of, rotate, Bounds};
+use crate::elbow_fixed::Segment;
+use crate::segments::segments_value;
 use crate::Modifiers;
 use rough::Point;
 use scene::edit::{num, update, update_num, update_points, Updates};
@@ -332,6 +334,12 @@ fn scaled(
         let pts: Vec<Point> = pts.iter().map(|p| [p[0] - o[0], p[1] - o[1]]).collect();
         let b = box_of(&pts);
         out.push(update_points(&pts));
+        // Segments of an elbow arrow put in place go with it.
+        if let Some(fixed) = e.raw().get("fixedSegments").and_then(serde_json::Value::as_array).filter(|f| !f.is_empty()) {
+            let index = |s: &serde_json::Value| s.get("index")?.as_u64().map(|i| i as usize).filter(|i| *i > 0 && *i < pts.len());
+            let fixed: Vec<Segment> = fixed.iter().filter_map(index).map(|i| Segment { index: i, start: pts[i - 1], end: pts[i] }).collect();
+            out.push(update("fixedSegments", segments_value(&fixed)));
+        }
         (o, b)
     } else if let Some(f) = &e.free_draw {
         let pts: Vec<Point> = f.points.iter().map(|p| map(*p)).collect();

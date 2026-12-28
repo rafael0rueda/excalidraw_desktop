@@ -1656,3 +1656,82 @@ fn text_is_found_wherever_it_is_wrapped() {
     ed.delete_selected();
     assert_eq!(ids(&ed.find("beta")), ["b"]);
 }
+
+/// Two rectangles and an elbow arrow from one to the other, selected.
+fn elbow_between() -> (Editor, String, String) {
+    let mut ed = empty();
+    rect(&mut ed, 0.0, 0.0, 100.0, 100.0);
+    let b = rect(&mut ed, 400.0, 200.0, 100.0, 100.0);
+    ed.tool = Tool::Arrow;
+    ed.style.elbow = true;
+    drag(&mut ed, [104.0, 50.0], [396.0, 250.0], NONE);
+    let arrow = ed.selection[0].clone();
+    (ed, b, arrow)
+}
+
+fn handle(ed: &Editor, want: impl Fn(&PointHandle) -> bool) -> Point {
+    match ed.point_handles().into_iter().find(want) {
+        Some(PointHandle::Point(_, p) | PointHandle::Mid(_, p) | PointHandle::Fixed(_, p)) => p,
+        None => panic!("no such handle: {:?}", ed.point_handles()),
+    }
+}
+
+fn scene_points(ed: &Editor, id: &str) -> Vec<Point> {
+    let e = get(ed, id);
+    e.linear.as_ref().unwrap().points.iter().map(|p| [e.x + p[0], e.y + p[1]]).collect()
+}
+
+#[test]
+fn an_elbow_segment_stays_where_it_is_put() {
+    let (mut ed, b, arrow) = elbow_between();
+    let before = scene_points(&ed, &arrow);
+    assert_eq!(before.len(), 4, "{before:?}");
+    // The upright one in the middle, 60 to the left.
+    let mid = handle(&ed, |h| matches!(h, PointHandle::Mid(1, _)));
+    drag(&mut ed, mid, [mid[0] - 60.0, mid[1] + 7.0], NONE);
+    let x = mid[0] - 60.0;
+    assert_eq!(scene_points(&ed, &arrow)[1..3], [[x, before[1][1]], [x, before[2][1]]]);
+    assert_eq!(get(&ed, &arrow).raw()["fixedSegments"][0]["index"], 2);
+    // The shape it ends at moves: the end follows, the segment stays.
+    ed.select(vec![b.clone()]);
+    drag(&mut ed, [450.0, 210.0], [470.0, 310.0], NONE);
+    let moved = scene_points(&ed, &arrow);
+    assert_eq!((moved[1][0], moved[2][0]), (x, x));
+    assert_eq!(moved[3], [before[3][0] + 20.0, before[3][1] + 100.0]);
+    // A double click lets it go; undo puts it back.
+    ed.select(vec![arrow.clone()]);
+    let fixed = handle(&ed, |h| matches!(h, PointHandle::Fixed(1, _)));
+    ed.double_click(fixed);
+    assert_eq!(get(&ed, &arrow).raw()["fixedSegments"], Value::Null);
+    assert_ne!(scene_points(&ed, &arrow)[1][0], x);
+    assert!(ed.editing.is_none());
+    ed.undo();
+    assert_eq!(scene_points(&ed, &arrow), moved);
+    // A click on a handle fixes nothing.
+    ed.undo();
+    ed.undo();
+    ed.select(vec![arrow.clone()]);
+    let mid = handle(&ed, |h| matches!(h, PointHandle::Mid(1, _)));
+    drag(&mut ed, mid, mid, NONE);
+    assert_eq!(scene_points(&ed, &arrow), before);
+    assert_eq!(get(&ed, &arrow).raw()["fixedSegments"], Value::Null);
+}
+
+#[test]
+fn an_elbow_arrows_end_is_dragged_off_and_on() {
+    let (mut ed, b, arrow) = elbow_between();
+    let bound = |ed: &Editor| get(ed, &arrow).raw()["endBinding"]["elementId"].as_str().map(str::to_owned);
+    assert_eq!(bound(&ed), Some(b.clone()));
+    let end = handle(&ed, |h| matches!(h, PointHandle::Point(3, _)));
+    drag(&mut ed, end, [300.0, 500.0], NONE);
+    assert_eq!(bound(&ed), None);
+    assert_eq!(scene_points(&ed, &arrow).last(), Some(&[300.0, 500.0]));
+    let last = scene_points(&ed, &arrow).len() - 1;
+    let end = handle(&ed, |h| matches!(h, PointHandle::Point(i, _) if *i == last));
+    drag(&mut ed, end, [396.0, 250.0], NONE);
+    assert_eq!(bound(&ed), Some(b.clone()));
+    // Elbow again on an elbow arrow changes nothing.
+    let before = scene_points(&ed, &arrow);
+    ed.set_prop(Prop::ArrowType(ArrowType::Elbow));
+    assert_eq!(scene_points(&ed, &arrow), before);
+}

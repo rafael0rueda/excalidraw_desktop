@@ -3,9 +3,7 @@
 //! `Shape.ts`: an A* search over a grid made of the shapes' padded boxes,
 //! bends made dear, so the arrow goes round shapes in few right angles.
 //!
-//! Not ported: dragging a segment of an elbow arrow (`fixedSegments`). An
-//! arrow routed here loses any fixed segments a file gave it, and is
-//! routed fresh, as Excalidraw does when none are fixed.
+//! Arrows with segments dragged into place are `elbow_fixed.rs`'s.
 //!
 //! Outline distances and intersections are the binding module's, whose
 //! rectangles have square corners and ellipses 64 sides, so a bound end can
@@ -20,8 +18,8 @@ pub type Bounds = [f64; 4];
 
 /// `FIXED_BINDING_DISTANCE`, `BASE_PADDING`, `DEDUP_TRESHOLD`, `PRECISION`.
 pub const FIXED_BINDING_DISTANCE: f64 = 5.0;
-const BASE_PADDING: f64 = 40.0;
-const DEDUP_THRESHOLD: f64 = 1.0;
+pub(crate) const BASE_PADDING: f64 = 40.0;
+pub(crate) const DEDUP_THRESHOLD: f64 = 1.0;
 const PRECISION: f64 = 1e-4;
 const MAX_POS: f64 = 1e6;
 
@@ -35,7 +33,16 @@ pub enum Heading {
 use Heading::*;
 
 impl Heading {
-    fn flip(self) -> Self {
+    pub(crate) fn is_horizontal(self) -> bool {
+        matches!(self, Left | Right)
+    }
+
+    /// Whether it goes up the axis it is on: right, or down.
+    pub(crate) fn is_positive(self) -> bool {
+        matches!(self, Right | Down)
+    }
+
+    pub(crate) fn flip(self) -> Self {
         match self {
             Up => Down,
             Right => Left,
@@ -45,10 +52,10 @@ impl Heading {
     }
 }
 
-fn sub(a: Point, b: Point) -> Point {
+pub(crate) fn sub(a: Point, b: Point) -> Point {
     [a[0] - b[0], a[1] - b[1]]
 }
-fn dist(a: Point, b: Point) -> f64 {
+pub(crate) fn dist(a: Point, b: Point) -> f64 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 fn m_dist(a: Point, b: Point) -> f64 {
@@ -73,7 +80,7 @@ fn round6(x: f64) -> f64 {
 }
 
 /// `vectorToHeading`.
-fn vector_to_heading([x, y]: Point) -> Heading {
+pub(crate) fn vector_to_heading([x, y]: Point) -> Heading {
     let (ax, ay) = (x.abs(), y.abs());
     if x > ay {
         Right
@@ -823,7 +830,7 @@ fn astar(grid: &mut Grid, start: usize, end: usize, sh: Heading, eh: Heading, aa
 }
 
 /// `getElbowArrowCornerPoints`: only the corners.
-fn corner_points(points: Vec<Point>) -> Vec<Point> {
+pub(crate) fn corner_points(points: Vec<Point>) -> Vec<Point> {
     if points.len() <= 1 {
         return points;
     }
@@ -847,7 +854,7 @@ fn corner_points(points: Vec<Point>) -> Vec<Point> {
 }
 
 /// `removeElbowArrowShortSegments`.
-fn remove_short_segments(points: Vec<Point>) -> Vec<Point> {
+pub(crate) fn remove_short_segments(points: Vec<Point>) -> Vec<Point> {
     if points.len() < 4 {
         return points;
     }
@@ -857,7 +864,7 @@ fn remove_short_segments(points: Vec<Point>) -> Vec<Point> {
 
 /// `normalizeArrowElementUpdate`: scene points as the arrow's `x`, `y`
 /// and its points from there.
-fn normalize_update(global: &[Point]) -> (f64, f64, Vec<Point>) {
+pub(crate) fn normalize_update(global: &[Point]) -> (f64, f64, Vec<Point>) {
     let [ox, oy] = global[0];
     let points = global.iter().map(|p| [(p[0] - ox).clamp(-MAX_POS, MAX_POS), (p[1] - oy).clamp(-MAX_POS, MAX_POS)]).collect();
     (ox.clamp(-MAX_POS, MAX_POS), oy.clamp(-MAX_POS, MAX_POS), points)
@@ -868,21 +875,41 @@ pub fn valid_elbow_points(points: &[Point]) -> bool {
     points.windows(2).all(|w| (w[1][0] - w[0][0]).abs() < DEDUP_THRESHOLD || (w[1][1] - w[0][1]).abs() < DEDUP_THRESHOLD)
 }
 
+/// The two ends of an arrow, resolved: where they are, the shapes they are
+/// on, and the way the arrow leaves them.
+pub(crate) struct Ends<'a> {
+    pub start: Point,
+    pub end: Point,
+    pub start_el: Option<&'a Element>,
+    pub end_el: Option<&'a Element>,
+    pub start_heading: Heading,
+    pub end_heading: Heading,
+}
+
+/// `getElbowArrowData`'s first half. `dragging` while drawing or dragging an
+/// end, when hovered shapes count.
+pub(crate) fn ends<'a>(start: &End<'a>, end: &End<'a>, dragging: bool) -> Ends<'a> {
+    let (sg, eg) = (global_point(start, dragging), global_point(end, dragging));
+    let (start_el, end_el) = (effective(start, dragging), effective(end, dragging));
+    Ends { start: sg, end: eg, start_el, end_el, start_heading: bind_point_heading(sg, eg, start_el, start.point), end_heading: bind_point_heading(eg, sg, end_el, end.point) }
+}
+
 /// `updateElbowArrowPoints` with no fixed segments: the route between the
-/// two ends, as the arrow's new `x`, `y` and points. `dragging` while
-/// drawing or dragging an end, when hovered shapes count.
+/// two ends, as the arrow's new `x`, `y` and points.
 pub fn route(start: &End, end: &End, dragging: bool) -> Option<(f64, f64, Vec<Point>)> {
-    let sg = global_point(start, dragging);
-    let eg = global_point(end, dragging);
-    let start_el = effective(start, dragging);
-    let end_el = effective(end, dragging);
-    let sh = bind_point_heading(sg, eg, start_el, start.point);
-    let eh = bind_point_heading(eg, sg, end_el, end.point);
+    let points = route_between(&ends(start, end, dragging), start.arrowhead, end.arrowhead, start.bound.is_some())?;
+    Some(normalize_update(&points))
+}
+
+/// The rest of `getElbowArrowData`, and `routeElbowArrow`: the corners of
+/// the route, in the scene. `start_bound`: the arrow starts at a shape.
+pub(crate) fn route_between(d: &Ends, start_head: bool, end_head: bool, start_bound: bool) -> Option<Vec<Point>> {
+    let Ends { start: sg, end: eg, start_el, end_el, start_heading: sh, end_heading: eh } = *d;
     let start_point_bounds = [sg[0] - 2.0, sg[1] - 2.0, sg[0] + 2.0, sg[1] + 2.0];
     let end_point_bounds = [eg[0] - 2.0, eg[1] - 2.0, eg[0] + 2.0, eg[1] + 2.0];
     let head = |arrowhead: bool| if arrowhead { FIXED_BINDING_DISTANCE * 6.0 } else { FIXED_BINDING_DISTANCE * 2.0 };
-    let start_bounds = start_el.map_or(start_point_bounds, |e| aabb_for_element(e, Some(offset_from_heading(sh, head(start.arrowhead), 1.0))));
-    let end_bounds = end_el.map_or(end_point_bounds, |e| aabb_for_element(e, Some(offset_from_heading(eh, head(end.arrowhead), 1.0))));
+    let start_bounds = start_el.map_or(start_point_bounds, |e| aabb_for_element(e, Some(offset_from_heading(sh, head(start_head), 1.0))));
+    let end_bounds = end_el.map_or(end_point_bounds, |e| aabb_for_element(e, Some(offset_from_heading(eh, head(end_head), 1.0))));
     let overlap = inside_bounds(sg, end_el.map_or(end_point_bounds, |e| aabb_for_element(e, Some(offset_from_heading(eh, BASE_PADDING, BASE_PADDING)))))
         || inside_bounds(eg, start_el.map_or(start_point_bounds, |e| aabb_for_element(e, Some(offset_from_heading(sh, BASE_PADDING, BASE_PADDING)))));
     let common = common_aabb(&if overlap { [start_point_bounds, end_point_bounds] } else { [start_bounds, end_bounds] });
@@ -898,8 +925,8 @@ pub fn route(start: &End, end: &End, dragging: bool) -> Option<(f64, f64, Vec<Po
         if overlap { start_point_bounds } else { start_bounds },
         if overlap { end_point_bounds } else { end_bounds },
         common,
-        diff(sh, start.arrowhead),
-        diff(eh, end.arrowhead),
+        diff(sh, start_head),
+        diff(eh, end_head),
         overlap,
         start_el.map(|e| aabb_for_element(e, None)),
         end_el.map(|e| aabb_for_element(e, None)),
@@ -916,7 +943,7 @@ pub fn route(start: &End, end: &End, dragging: bool) -> Option<(f64, f64, Vec<Po
         grid.data[n].closed = true;
     }
     let start_node = grid.node_at(sg);
-    if let (Some(n), Some(_)) = (start_node, start.bound) {
+    if let (Some(n), true) = (start_node, start_bound) {
         grid.data[n].closed = true;
     }
     let dongle_overlap = match (start_dongle, end_dongle) {
@@ -938,9 +965,5 @@ pub fn route(start: &End, end: &End, dragging: bool) -> Option<(f64, f64, Vec<Po
             points.push(eg);
         }
     }
-    let points = corner_points(remove_short_segments(points));
-    if points.is_empty() {
-        return None;
-    }
-    Some(normalize_update(&points))
+    crate::elbow_fixed::tidy(points)
 }

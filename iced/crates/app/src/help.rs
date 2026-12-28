@@ -33,6 +33,7 @@ const LEFT: &[Section] = &[
             ("Line or arrow with many points", "Click, click, …"),
             ("Finish it", "Escape or Enter"),
             ("Edit a line's points", "Double-click"),
+            ("Let go of an elbow arrow's segment", "Double-click its handle"),
             ("Add a joined shape", "Ctrl+Arrow"),
             ("Add or edit text", "Double-click or Enter"),
             ("Finish typing", "Escape or Ctrl+Enter"),
