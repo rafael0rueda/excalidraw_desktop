@@ -318,6 +318,9 @@ pub fn prompt<'a>(look: Look, prompt: &Prompt) -> Element<'a, Message> {
     if let Prompt::Palette(p) = prompt {
         return crate::palette::view(look, p);
     }
+    if let Prompt::Chart(c) = prompt {
+        return crate::charts::view(look, c);
+    }
     let (message, buttons): (String, Vec<(&str, Answer)>) = match prompt {
         Prompt::Unsaved { title, .. } => (
             format!("{title} has unsaved changes. Save before continuing?"),
@@ -329,7 +332,7 @@ pub fn prompt<'a>(look: Look, prompt: &Prompt) -> Element<'a, Message> {
         Prompt::DeleteTheme { name, .. } => (format!("Delete \"{name}\"?"), vec![("Delete", Answer::Confirm), ("Keep", Answer::Cancel)]),
         Prompt::RemoveLibraryItems { what, .. } => (format!("Remove {what} from the library?"), vec![("Remove", Answer::Confirm), ("Keep", Answer::Cancel)]),
         Prompt::ClearCanvas { .. } => ("This will clear the whole canvas. Are you sure?".into(), vec![("Clear canvas", Answer::Confirm), ("Cancel", Answer::Cancel)]),
-        Prompt::Link { .. } | Prompt::FrameName { .. } | Prompt::Shortcuts | Prompt::Palette(_) => unreachable!("drawn by their editors"),
+        Prompt::Link { .. } | Prompt::FrameName { .. } | Prompt::Shortcuts | Prompt::Palette(_) | Prompt::Chart(_) => unreachable!("drawn by their editors"),
     };
     let mut row = row![Space::new().width(Length::Fill)].spacing(8);
     for (i, (label, answer)) in buttons.into_iter().enumerate() {

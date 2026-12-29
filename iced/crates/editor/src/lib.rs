@@ -11,6 +11,7 @@
 mod arrange;
 mod binding;
 mod bound_text;
+mod charts;
 mod crop;
 pub mod elbow;
 pub mod elbow_fixed;
@@ -43,6 +44,7 @@ use scene::{Element, Kind, Scene};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 pub use arrange::{Align, Axis};
+pub use charts::{Chart, Spreadsheet};
 pub use insert::ImageFile;
 pub use links::{link_handle, normalize_link, LINK_SIZE};
 pub use search::Match;

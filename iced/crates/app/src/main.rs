@@ -26,6 +26,7 @@
 
 mod bench;
 mod caret;
+mod charts;
 mod chrome;
 mod context_menu;
 mod cropping;
@@ -236,6 +237,7 @@ pub enum Message {
     ImagePicked(String, Option<PathBuf>),
     /// An image ready to go in: its tab, where, and whether it was pasted.
     ImageReady(String, Result<editor::ImageFile, String>, [f64; 2], bool),
+    Chart(charts::Msg),
 }
 
 /// A question the app is waiting on.
@@ -259,6 +261,8 @@ pub enum Prompt {
     /// The keyboard shortcuts.
     Shortcuts,
     Palette(palette::Palette),
+    /// Cells were pasted: which chart to make of them.
+    Chart(charts::Choice),
 }
 
 /// A quit in progress: which tabs have been asked about, and which of them
@@ -332,6 +336,8 @@ pub struct App {
     status: Option<String>,
     /// The command palette's last, by its name.
     last_command: Option<String>,
+    /// The kind of chart made last, offered first (`currentChartType`).
+    chart: editor::Chart,
     export_prefs: excalidraw_desktop_core::settings::ExportPreferences,
     library: library::Library,
     search: Option<search::Search>,
@@ -423,6 +429,7 @@ impl App {
             pointer: [0.0, 0.0],
             status: None,
             last_command: None,
+            chart: editor::Chart::default(),
             export_prefs: Default::default(),
             library: library::Library::load(false).0,
             stats: None,
@@ -1044,7 +1051,7 @@ impl App {
                 }
                 Task::none()
             }
-            Some(Prompt::Error(_) | Prompt::Info(_) | Prompt::Shortcuts | Prompt::Palette(_)) | None => Task::none(),
+            Some(Prompt::Error(_) | Prompt::Info(_) | Prompt::Shortcuts | Prompt::Palette(_) | Prompt::Chart(_)) | None => Task::none(),
         }
     }
 
@@ -1073,14 +1080,14 @@ impl App {
             self.prompt = None;
         }
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::Palette(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::Palette(_) | Message::Chart(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Palette(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Palette(_) | Message::Chart(charts::Msg::Pictures(..)) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -1176,6 +1183,7 @@ impl App {
             Message::TextAction(action) => self.text_action(action),
             Message::TextDone => self.tab_mut().doc.editor.finish_text(),
             Message::Paste(text) => return self.paste(text),
+            Message::Chart(m) => self.chart_message(m),
             Message::PastePlain(text) => self.paste_plain(text.as_deref()),
             Message::Blink(now) => self.blink(now),
             Message::Shortcuts => {
@@ -1365,6 +1373,16 @@ impl App {
                         _ => return Task::none(),
                     };
                     return self.palette_message(m);
+                }
+                if matches!(self.prompt, Some(Prompt::Chart(_))) {
+                    let m = match key {
+                        Key::Named(Named::ArrowLeft | Named::ArrowRight | Named::Tab) => charts::Msg::Other,
+                        Key::Named(Named::Enter) => charts::Msg::Enter,
+                        Key::Named(Named::Escape) => return self.answer(Answer::Cancel),
+                        _ => return Task::none(),
+                    };
+                    self.chart_message(m);
+                    return Task::none();
                 }
                 if self.prompt.is_some() {
                     // Escape is Cancel, never Discard (review 2026-11-04, ST-1).

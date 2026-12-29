@@ -86,7 +86,10 @@ What differs and what is still missing is at the end of the plan.
 PR #26, released as 0.8.0): Ctrl+/ or Ctrl+Shift+P, and K.
 **Phase 17 (stats: exact sizes and positions) is done** (2026-12-29, branch
 `iced-phase-17`, not released): Alt+/. Tried by Rafa as 0.9.0~rc1.
-Still missing: Mermaid and spreadsheet import.
+PR #27, merged; no release yet.
+**Phase 18 (spreadsheet cells pasted as a bar or line chart) is done** (2026-12-29,
+branch `iced-phase-18`). Rafa's decision: 0.9.0 waits for it and carries both.
+Still missing: Mermaid import.
 
 ## Decisions already made (do not re-litigate)
 

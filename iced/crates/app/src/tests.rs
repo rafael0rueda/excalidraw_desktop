@@ -497,6 +497,48 @@ fn the_properties_panel() {
 }
 
 #[test]
+fn pasted_cells_are_offered_as_charts() {
+    let cells = "Month\tSales\nJan\t3\nFeb\t5";
+    let paste = |app: &mut App| send(app, Message::Paste(Some(cells.into())));
+    let on_canvas = |app: &App, kind: scene::Kind| app.tab().doc.editor.scene.visible().filter(|e| e.kind == kind).count();
+    let mut app = blank();
+    paste(&mut app);
+    assert!(matches!(&app.prompt, Some(Prompt::Chart(c)) if c.kind() == editor::Chart::Bar));
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 0, "nothing until one is chosen");
+    // A picture of an earlier paste is not this one's.
+    send(&mut app, Message::Chart(charts::Msg::Pictures(-1, vec![(1, 1, vec![0; 4])])));
+    assert!(matches!(&app.prompt, Some(Prompt::Chart(c)) if !c.drawn()));
+    send(&mut app, Message::Answer(Answer::Cancel));
+    assert!(app.prompt.is_none());
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 0);
+
+    // The other one, by the keyboard; it is then the first choice.
+    paste(&mut app);
+    send(&mut app, Message::Chart(charts::Msg::Other));
+    send(&mut app, Message::Chart(charts::Msg::Enter));
+    assert!(app.prompt.is_none());
+    assert_eq!((on_canvas(&app, scene::Kind::Ellipse), on_canvas(&app, scene::Kind::Rectangle)), (2, 0));
+    let editor = &app.tab().doc.editor;
+    assert_eq!(editor.selection.len(), editor.scene.visible().count());
+    let stroke = app.active_theme().colors.stroke;
+    assert!(editor.scene.visible().all(|e| e.stroke_color == stroke), "in the theme's colour, to be seen on its canvas");
+    paste(&mut app);
+    assert!(matches!(&app.prompt, Some(Prompt::Chart(c)) if c.kind() == editor::Chart::Line));
+    send(&mut app, Message::Chart(charts::Msg::Pick(editor::Chart::Bar)));
+    assert_eq!(on_canvas(&app, scene::Kind::Rectangle), 2);
+
+    // As the text it is, from the dialog or with Ctrl+Shift+V.
+    let mut app = blank();
+    paste(&mut app);
+    send(&mut app, Message::Chart(charts::Msg::Text));
+    assert!(app.prompt.is_none());
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 3, "a text a line");
+    send(&mut app, Message::PastePlain(Some(cells.into())));
+    assert!(app.prompt.is_none());
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 4);
+}
+
+#[test]
 fn links_through_the_app() {
     let mut app = App::boot(Args { screenshot: Some("/dev/null".into()), chrome: true, ..Args::default() }).0;
     draw_rectangle(&mut app, [0.0, 0.0]);
