@@ -1,6 +1,7 @@
 //! Whatever is pasted: charts at random, and the samples with letters lost,
 //! doubled and swapped. Read or refused, never a panic or an arrow missing.
 
+use mermaid::sequence::{self, Place};
 use mermaid::{parse, Error, Outline, Sizes};
 
 struct Random(u64);
@@ -55,9 +56,30 @@ fn charts_at_random() {
     }
 }
 
+fn check_sequence(text: &str) -> bool {
+    let Ok(s) = sequence::parse(text, &|c| c == "Purple") else { return false };
+    let plan = s.layout(&|t, max| [(t.len() as f64 * 8.0).min(max), if t.is_empty() { 0.0 } else { 20.0 }]);
+    assert_eq!((plan.actors.len(), plan.events.len(), plan.groups.len()), (s.actors.len(), s.events.len(), s.groups.len()), "{text}");
+    assert!(plan.actors.iter().all(|a| [a.x, a.w, a.h, a.top, a.bottom].iter().all(|x| x.is_finite())), "{text}");
+    for p in &plan.events {
+        let ok = match p {
+            Place::None => true,
+            Place::Message { from, to, y, .. } => [from, to, y].iter().all(|x| x.is_finite()),
+            Place::Note(b) | Place::Bar(b) | Place::Frame { bounds: b, .. } => b.iter().all(|x| x.is_finite()) && b[0] <= b[2] && b[1] <= b[3],
+        };
+        assert!(ok, "{p:?} {text}");
+    }
+    true
+}
+
 #[test]
 fn samples_spoilt() {
-    let samples: serde_json::Value = serde_json::from_str(include_str!("samples.json")).unwrap();
+    spoil(include_str!("samples.json"), check);
+    spoil(include_str!("sequences.json"), check_sequence);
+}
+
+fn spoil(samples: &str, check: fn(&str) -> bool) {
+    let samples: serde_json::Value = serde_json::from_str(samples).unwrap();
     let samples: Vec<Vec<char>> = samples.as_object().unwrap().values().map(|v| v.as_str().unwrap().chars().collect()).collect();
     let mut r = Random(11);
     let mut read = 0;

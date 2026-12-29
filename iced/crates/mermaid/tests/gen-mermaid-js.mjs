@@ -1,5 +1,6 @@
-// Writes mermaid-js.json: what Mermaid (the version in
-// node_modules, set up as Excalidraw does) makes of samples.json, for tests/mermaid_js.rs.
+// Writes mermaid-js.json and sequence-js.json: what Mermaid (the version in
+// node_modules, set up as Excalidraw does) makes of samples.json and
+// sequences.json, for tests/mermaid_js.rs and tests/sequence_js.rs.
 // It needs a browser, to measure text. From the repository's root:
 //
 //   node iced/crates/mermaid/tests/gen-mermaid-js.mjs [chromium]
@@ -59,7 +60,49 @@ for (const [name, text] of Object.entries(samples)) {
     out[name] = { text, error: String(e) };
   }
 }
-await fetch("/done", { method: "POST", body: JSON.stringify(out) });
+// Here a text's size is what it is said to be, so that the tests can too.
+const real = SVGElement.prototype.getBBox ?? SVGGraphicsElement.prototype.getBBox;
+SVGTextElement.prototype.getBBox = function () {
+  const n = [...this.textContent].length;
+  const b = real.call(this);
+  return { x: b.x, y: b.y, width: n * 4, height: n ? 20 : 0 };
+};
+mermaid.initialize({ ...MERMAID_CONFIG, fontSize: 16 });
+const sequences = {};
+for (const [name, text] of Object.entries(await (await fetch("/${here}/sequences.json")).json())) {
+  try {
+    const { db } = await mermaid.mermaidAPI.getDiagramFromText(encodeEntities(text));
+    const actors = [...db.getActors().values()].map((a) => ({ id: a.name, text: a.description, type: a.type }));
+    const messages = db.getMessages().map((m) => ({ type: m.type, from: m.from, to: m.to, text: m.message }));
+    const { svg } = await mermaid.render("s", text);
+    const div = document.body.appendChild(document.createElement("div"));
+    div.innerHTML = svg;
+    const of = (el, ...names) => names.map((n) => +el.getAttribute(n));
+    const all = (q) => [...div.querySelectorAll(q)];
+    const rects = (q) => all(q).map((r) => of(r, "x", "y", "width", "height"));
+    for (const a of actors) {
+      const line = all(".actor-line").find((l) => l.getAttribute("name") === a.id);
+      a.line = of(line, "x1", "y1", "y2");
+      const [top] = all("rect.actor-top").filter((r) => r.getAttribute("name") === a.id);
+      if (top) a.top = of(top, "x", "y", "width", "height");
+    }
+    sequences[name] = {
+      text, actors, messages,
+      lines: all('[class^="messageLine"]').map((l) => (l.tagName === "line" ? of(l, "x1", "y1", "x2", "y2") : [...l.getAttribute("d").matchAll(/-?[\\d.]+/g)].map((m) => +m[0]))),
+      numbers: all(".sequenceNumber").map((t) => t.textContent),
+      notes: rects(".note"),
+      bars: rects('[class^="activation"]'),
+      // Four sides each, then the lines between its parts.
+      frames: all(".loopLine").map((l) => of(l, "x1", "y1", "x2", "y2")),
+      behind: rects("svg > rect.rect"),
+      boxes: rects("g > rect.rect"),
+    };
+    div.remove();
+  } catch (e) {
+    sequences[name] = { text, error: String(e) };
+  }
+}
+await fetch("/done", { method: "POST", body: JSON.stringify({ "mermaid-js": out, "sequence-js": sequences }) });
 </script>`;
 
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json" };
@@ -71,8 +114,10 @@ const server = createServer(async (req, res) => {
     for await (const c of req) body += c;
     res.end();
     // Rounded: the last bits differ from one machine to another.
-    const json = JSON.stringify(JSON.parse(body), (_, v) => (typeof v === "number" ? +v.toFixed(4) : v), 1);
-    await writeFile(here + "/mermaid-js.json", json + "\n");
+    for (const [name, all] of Object.entries(JSON.parse(body))) {
+      const json = JSON.stringify(all, (_, v) => (typeof v === "number" ? +v.toFixed(4) : v), 1);
+      await writeFile(`${here}/${name}.json`, json + "\n");
+    }
     browser.kill();
     server.close();
     process.exit(0);

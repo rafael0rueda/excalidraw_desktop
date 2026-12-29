@@ -8,8 +8,11 @@ mod clusters;
 mod dagre;
 mod graph;
 mod parse;
+mod read;
+pub mod sequence;
 
-pub use parse::{parse, Error};
+pub use parse::parse;
+pub use read::Error;
 
 pub type Point = [f64; 2];
 
