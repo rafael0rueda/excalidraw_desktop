@@ -1,6 +1,6 @@
 //! Putting things on the canvas from outside it: the image tool (a file
 //! from the desktop's picker, in the middle of the view), and Ctrl+V of
-//! Excalidraw shapes, plain text or an image.
+//! Excalidraw shapes, cells (`charts.rs`), plain text or an image.
 
 use crate::exporting::off_thread;
 use crate::{images, App, Message};
@@ -12,7 +12,7 @@ const TAB_CLOSED: &str = "The image was not added: its drawing was closed";
 
 impl App {
     /// Where the middle of the view of tab `i` is in its drawing.
-    fn view_centre(&self, i: usize) -> [f64; 2] {
+    pub fn view_centre(&self, i: usize) -> [f64; 2] {
         self.tabs[i].view.to_scene(Point::new(self.size.width / 2.0, self.size.height / 2.0))
     }
 
@@ -86,7 +86,7 @@ impl App {
     }
 
     /// `addTextFromPaste`: half the view wide, within 200 to 800.
-    fn paste_as_text(&mut self, text: &str, plain: bool) {
+    pub fn paste_as_text(&mut self, text: &str, plain: bool) {
         let at = self.pointer;
         let max = (f64::from(self.size.width / self.tab().view.zoom) * 0.5).clamp(200.0, 800.0);
         self.tab_mut().doc.editor.paste_text(text, at, max, plain);
@@ -100,13 +100,16 @@ impl App {
         }
     }
 
-    /// Ctrl+V: Excalidraw shapes, else text, else an image on the clipboard.
+    /// Ctrl+V: Excalidraw shapes, else cells as a chart, else text, else an image on the clipboard.
     pub fn paste(&mut self, text: Option<String>) -> Task<Message> {
         let at = self.pointer;
         let text = text.unwrap_or_default();
         let editor = &mut self.tabs[self.active].doc.editor;
         if editor.paste(&text, at) {
             return Task::none();
+        }
+        if let Some(sheet) = editor::Spreadsheet::parse(&text) {
+            return self.offer_charts(text, &sheet);
         }
         if !text.trim().is_empty() {
             self.paste_as_text(&text, false);

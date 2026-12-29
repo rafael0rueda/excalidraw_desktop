@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.8.0. If you built a different version, use the one
+The commands name version 0.8.1. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.8.0-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.8.1-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.8.0_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.8.1_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -169,6 +169,14 @@ session snapshots.
 
 Drawings named on the command line (`excalidraw-desktop a.excalidraw b.excalidraw`)
 open the same way, as extra tabs on top of the session being restored.
+
+## Charts from a spreadsheet
+
+Copy cells in a spreadsheet and paste them here (`Ctrl+V`): a dialog offers them
+as a bar chart or a line chart, made of ordinary shapes in one group. The cells
+are a column of numbers, or a column of names and one of numbers, with or without
+a heading; the same in rows, or separated by commas, works too. **Paste as text**
+in the dialog, or `Ctrl+Shift+V`, pastes them as they are.
 
 ## Keyboard shortcuts
 
@@ -428,9 +436,8 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **A few of Excalidraw's extras are missing:** importing Mermaid
-  and spreadsheet cells. The lists in
-  [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
+- **One of Excalidraw's extras is missing:** importing Mermaid diagrams. The
+  lists in [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open
   as a new tab, but the compositor may refuse to bring the window forward.

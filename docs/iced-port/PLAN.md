@@ -302,7 +302,8 @@ Kept or added:
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 | 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); released as 0.7.0 |
 | 16 | The command palette and the laser pointer | **Done** 2026-12-29 (results at the end of this file); released as 0.8.0 |
-| 17 | Stats | **Done** 2026-12-29 (results at the end of this file); not released |
+| 17 | Stats | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
+| 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1410,3 +1411,34 @@ search panel. Rafa tried 0.9.0~rc1 on the desktop: all of it works.
 
 Still missing: importing Mermaid and spreadsheet cells, the canvas background
 colour (the theme's here).
+
+## Phase 18: spreadsheet cells as charts (2026-12-29)
+
+Pasting cells asks which chart to make of them, a bar or a line one, with a
+picture of each. Reading the cells and making the charts are
+`editor/src/charts.rs`, after Excalidraw's `charts.ts`; the dialog is
+`app/src/charts.rs`, after `PasteChartDialog`. The chart goes in the middle of the
+view, in one group, as one undo step.
+
+Different from Excalidraw, on purpose:
+
+- Lines, text and fills are in colours that show on the theme's canvas. Its black
+  is invisible on a dark one here, where nothing is inverted.
+- A decimal comma, a currency after the number (`1.234,50 €`) and spaces around a
+  cell are read. One `1,5` settles how its whole column is written; Excalidraw
+  reads it as 15. `1.2.3` is not a number.
+- Tab-separated cells in two rows work, and an empty corner cell. Excalidraw
+  takes rows only when they are separated by commas.
+- `1,234` on its own is pasted as text, not as a chart of 1 and 234.
+- Negative numbers are scaled by the largest in size, so none runs off the chart,
+  and a column with nothing above zero can be drawn.
+- The dialog has "Paste as text", and the arrow keys and Enter.
+
+Kept as it is there: a single column written with commas (`1,5` on each line) is
+read as two comma-separated columns. Nothing in the text says which it is.
+
+Checked with new tests (Excalidraw's own among them), and driven in the headless
+mutter in a light and a dark theme: the dialog, both charts, undo, Escape.
+Rafa tried it on the desktop (the package 0.9.0~rc2): all of it works.
+
+Still missing: importing Mermaid, the canvas background colour (the theme's here).
