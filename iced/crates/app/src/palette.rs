@@ -285,6 +285,9 @@ impl App {
         add(editing, TOOLS, "Insert image", "9", "toolbar picture", false, send(Message::InsertImage));
         add(editing, TOOLS, "Frame", "F", "toolbar", editor.tool == Tool::Frame, send(Message::Tool(Tool::Frame)));
         add(editing, TOOLS, "Eraser", "E", "toolbar", editor.tool == Tool::Eraser, send(Message::Tool(Tool::Eraser)));
+        // Out and away again: view mode has no tool bar.
+        let laser = editor.tool == Tool::Laser;
+        add(true, TOOLS, "Laser pointer", "K", "toolbar presentation", laser, send(Message::Tool(if laser { Tool::Selection } else { Tool::Laser })));
         add(editing, TOOLS, "Keep the tool after drawing", "Q", "toolbar lock", editor.tool_locked, send(Message::ToggleLock));
 
         if !selected {

@@ -190,7 +190,7 @@ impl Editor {
     /// none (`showSelectedShapeActions`).
     pub fn panel(&self) -> Option<Panel> {
         let tool = tool_name(self.tool);
-        let drawing = !matches!(self.tool, Tool::Selection | Tool::Hand | Tool::Eraser);
+        let drawing = !matches!(self.tool, Tool::Selection | Tool::Hand | Tool::Eraser | Tool::Laser);
         if !drawing && self.editing.is_none() && self.selection.is_empty() {
             return None;
         }

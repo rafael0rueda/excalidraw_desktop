@@ -65,6 +65,8 @@ pub enum Tool {
     Text,
     Eraser,
     Frame,
+    /// Points at the drawing and leaves it as it is; the app draws its trail.
+    Laser,
 }
 
 impl Tool {
@@ -1196,6 +1198,8 @@ impl Editor {
                     'e' | '0' => Tool::Eraser,
                     'f' => Tool::Frame,
                     'h' => Tool::Hand,
+                    'k' if self.tool == Tool::Laser => Tool::Selection,
+                    'k' => Tool::Laser,
                     'q' => {
                         self.tool_locked = !self.tool_locked;
                         return true;

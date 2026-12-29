@@ -37,6 +37,7 @@ mod icons;
 mod images;
 mod inserting;
 mod instance;
+mod laser;
 mod layers;
 mod library;
 mod links;
@@ -737,8 +738,11 @@ impl App {
             // Typing ends with the tab it was in.
             self.tab_mut().doc.editor.finish_text();
             let _ = self.sync();
+            let tool = self.tab().doc.editor.tool;
             self.active = i;
             if self.view_mode {
+                // Showing drawings with the laser goes on in the next one.
+                self.tab_mut().doc.editor.tool = tool;
                 self.view_only();
             }
             self.snapshot();
@@ -1513,6 +1517,7 @@ impl App {
         let d = &tab.doc;
         let look = self.look();
         let scene = SceneView {
+            tab: &tab.id,
             layers: &d.layers,
             editor: &d.editor,
             built_at: &tab.built_at,
@@ -1525,7 +1530,7 @@ impl App {
             crop_ghost: self.crop_ghost(),
             found: self.search.as_ref().map_or(&[], |s| &s.matches),
             found_at: self.search.as_ref().and_then(|s| s.at),
-            panning: self.space || self.view_mode || d.editor.tool == Tool::Hand,
+            panning: self.space || d.editor.tool == Tool::Hand || (self.view_mode && d.editor.tool != Tool::Laser),
             view_only: self.view_mode,
             zen: self.zen,
             timings: self.bench.as_ref().map(|_| &self.timings),

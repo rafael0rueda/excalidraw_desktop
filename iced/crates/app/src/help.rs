@@ -24,6 +24,7 @@ const LEFT: &[Section] = &[
             ("Insert image", "9"),
             ("Eraser", "E or 0"),
             ("Frame", "F"),
+            ("Laser pointer", "K"),
             ("Keep the tool after drawing", "Q"),
         ],
     ),

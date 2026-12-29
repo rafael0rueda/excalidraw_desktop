@@ -969,6 +969,45 @@ fn view_mode_ends_what_is_half_done() {
 }
 
 #[test]
+fn the_laser_points_and_changes_nothing() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let before = app.tab().doc.editor.scene.to_file_json();
+    let none = keyboard::Modifiers::empty();
+    let k = |app: &mut App| press(app, Key::Character("k".into()), none);
+    k(&mut app);
+    assert_eq!(app.tab().doc.editor.tool, Tool::Laser);
+    assert!(app.tab().doc.editor.panel().is_none(), "nothing to set for it");
+    let sweep = |app: &mut App| {
+        send(app, Message::Input(Input::Down([0.0, 20.0], NONE)));
+        send(app, Message::Input(Input::Move([60.0, 90.0], NONE)));
+        send(app, Message::Input(Input::Up([60.0, 90.0], NONE)));
+    };
+    sweep(&mut app);
+    assert_eq!(app.tab().doc.editor.scene.to_file_json(), before);
+    assert!(app.tab().doc.editor.selection.is_empty());
+    // It stays out in view mode, and in the next tab there.
+    alt(&mut app, "r");
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(none)));
+    assert_eq!(app.tab().doc.editor.tool, Tool::Laser);
+    sweep(&mut app);
+    assert_eq!(app.tab().doc.editor.scene.to_file_json(), before);
+    app.new_tab();
+    app.select_tab(0);
+    send(&mut app, Message::Tool(Tool::Laser));
+    app.select_tab(1);
+    assert_eq!(app.tab().doc.editor.tool, Tool::Laser);
+    // K puts it away and takes it out there too, and Escape puts it away.
+    k(&mut app);
+    assert_eq!(app.tab().doc.editor.tool, Tool::Selection);
+    k(&mut app);
+    assert_eq!(app.tab().doc.editor.tool, Tool::Laser);
+    press(&mut app, Key::Named(keyboard::key::Named::Escape), none);
+    assert_eq!(app.tab().doc.editor.tool, Tool::Selection);
+    assert!(app.view_mode);
+}
+
+#[test]
 fn zen_mode_closes_the_side_panels_and_works_in_view_mode() {
     let mut app = blank();
     app.library.open = true;

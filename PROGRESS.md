@@ -82,9 +82,9 @@ checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
 0.7.0): view and zen modes, resetting the canvas, the frame actions, the
 eyedropper, selecting several library items, Alt+arrow between joined shapes.
 What differs and what is still missing is at the end of the plan.
-**Phase 16 (the command palette) is done** (2026-12-28, branch `iced-phase-16`,
-not pushed or released): Ctrl+/ or Ctrl+Shift+P. Still missing: the laser
-pointer, stats, Mermaid and spreadsheet import.
+**Phase 16 (the command palette and the laser pointer) is done** (2026-12-29,
+branch `iced-phase-16`, PR #26, not released): Ctrl+/ or Ctrl+Shift+P, and K.
+Still missing: stats, Mermaid and spreadsheet import.
 
 ## Decisions already made (do not re-litigate)
 
