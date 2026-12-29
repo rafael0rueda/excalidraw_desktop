@@ -300,7 +300,7 @@ Kept or added:
 | 12 | Everyday gestures | **Done** 2026-12-28 (results at the end of this file) |
 | 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
-| 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); not released |
+| 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); released as 0.7.0 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1331,7 +1331,7 @@ in the headless mutter: both modes, the eyedropper from a popup, the reset
 question, the library's boxes, range and drag, Alt+arrow, and wrapping a
 selection in a frame. Selecting what is in a frame and emptying one are covered
 by tests only. Rafa tried 0.7.0~rc1 on the desktop: all of it worked except
-Alt+arrow between groups, fixed since.
+Alt+arrow between groups, which works in 0.7.0~rc2.
 
 Still missing: the laser pointer, the command palette, stats, importing Mermaid
 and spreadsheet cells, the canvas background colour (the theme's here).

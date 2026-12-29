@@ -78,8 +78,8 @@ Review 2026-12-28 (`docs/reviews/2026-12-28-iced-port.md`, IS-1..IS-10) is
 fixed. IS-2 and IS-10 (a drag let go over a button, quick pen strokes) were
 checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
 (held below 0.18, which needs Rust 1.92).
-**Phase 15 (the missing extras) is done** (2026-12-28, branch `iced-phase-15`,
-not released): view and zen modes, resetting the canvas, the frame actions, the
+**Phase 15 (the missing extras) is done** (2026-12-28, PR #25, released as
+0.7.0): view and zen modes, resetting the canvas, the frame actions, the
 eyedropper, selecting several library items, Alt+arrow between joined shapes.
 What differs and what is still missing is at the end of the plan.
 
@@ -381,6 +381,11 @@ starts, writes a `meta.json` in the new shape with one tab, and its snapshot
 carries the theme's canvas colour — so startup, restore and autosave all ran.
 
 ## Where things stand
+
+**0.7.0 (2026-12-28) carries phase 15:** view and zen modes, resetting the
+canvas, frame actions, the eyedropper, several library items at once, and
+Alt+arrow between joined shapes and groups. Tagged `v0.7.0`. Tried by Rafa on
+the desktop as 0.7.0~rc1 and ~rc2.
 
 **0.6.0 (2026-12-28) is the first release with the Iced app alone.** It carries
 phase 14: the import from the Tauri app, the package name, and the Tauri code
