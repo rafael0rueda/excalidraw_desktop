@@ -191,7 +191,7 @@ fn sort_group(l: &Layer, v: Id, constraints: &Graph<()>, right: bool, order: &[u
             sum += had * order[e.0.i] as f64;
             weight += had;
         }
-        let mut entry = Entry { vs: vec![w], i: entries.len(), middle: (!into.is_empty()).then(|| sum / weight), weight };
+        let mut entry = Entry { vs: vec![w], i: entries.len(), middle: (!into.is_empty()).then_some(sum / weight), weight };
         if l.g.is_group(w) {
             let sorted = sort_group(l, w, constraints, right, order);
             if let Some(m) = sorted.middle {
