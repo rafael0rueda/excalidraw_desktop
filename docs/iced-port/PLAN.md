@@ -304,7 +304,7 @@ Kept or added:
 | 16 | The command palette and the laser pointer | **Done** 2026-12-29 (results at the end of this file); released as 0.8.0 |
 | 17 | Stats | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 | 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
-| 19 | Mermaid flowcharts pasted as shapes, read and laid out natively | Built 2026-12-29 (results at the end of this file) |
+| 19 | Mermaid flowcharts pasted as shapes, read and laid out natively | **Done** 2026-12-29 (results at the end of this file); released as 0.9.0 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1475,7 +1475,8 @@ Found on the way, not part of this: a character that the drawing fonts lack, suc
 as ♥, takes up room but is not drawn, in any text.
 
 Checked with new tests, and driven in the headless mutter in a light and a dark
-theme: fifteen charts, moving an arrow, undo.
+theme: fifteen charts, moving an arrow, undo. Rafa tried it on the desktop (the
+package 0.9.0~rc3): all of it works.
 
 Still missing: Mermaid's other diagrams, the canvas background colour (the theme's
 here).
