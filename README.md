@@ -227,6 +227,7 @@ key's position, and tab numbers always use the number row.
 | Snap to objects | Alt+S, or hold Ctrl |
 | View mode | Alt+R |
 | Zen mode | Alt+Z |
+| Exact sizes and positions | Alt+/ |
 | Command palette | Ctrl+/ or Ctrl+Shift+P |
 
 ### Editing
@@ -427,8 +428,8 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **A few of Excalidraw's extras are missing:** stats, and importing
-  Mermaid and spreadsheet cells. The lists in
+- **A few of Excalidraw's extras are missing:** importing Mermaid
+  and spreadsheet cells. The lists in
   [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open

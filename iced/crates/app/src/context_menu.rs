@@ -42,6 +42,7 @@ pub enum Action {
     SelectAll,
     UnlockAll,
     ToggleGrid,
+    ToggleStats,
     ToggleSnapping,
     ToggleZen,
     ToggleView,
@@ -101,7 +102,7 @@ impl App {
             }
             v.extend([Rule, grid]);
             v.push(Item(if self.snapping { "Stop snapping to objects" } else { "Snap to objects" }, "Alt+S", ToggleSnapping));
-            v.extend([zen, view]);
+            v.extend([zen, view, Item(if self.stats.is_some() { "Hide the properties panel" } else { "Drawing and shape properties" }, "Alt+/", ToggleStats)]);
             return v;
         }
         let selected = editor.selection.len();
@@ -170,7 +171,7 @@ impl App {
     /// which lists the rest whatever is selected.
     pub fn element_actions(&self) -> Vec<(&'static str, &'static str, Action)> {
         use Action::*;
-        let elsewhere = [Paste, CopyPng, CopySvg, SelectAll, UnlockAll, ToggleGrid, ToggleSnapping, ToggleZen, ToggleView];
+        let elsewhere = [Paste, CopyPng, CopySvg, SelectAll, UnlockAll, ToggleGrid, ToggleSnapping, ToggleZen, ToggleView, ToggleStats];
         let items = self.entries().into_iter().filter_map(|e| if let Entry::Item(label, keys, action) = e { Some((label, keys, action)) } else { None });
         items.filter(|(_, _, action)| !elsewhere.contains(action)).collect()
     }
@@ -228,6 +229,7 @@ impl App {
             Action::SelectAll => editor.select_all(),
             Action::UnlockAll => editor.unlock_all(),
             Action::ToggleGrid => self.toggle_grid(),
+            Action::ToggleStats => return self.stats_message(crate::stats::Msg::Toggle),
             Action::ToggleSnapping => self.toggle_snapping(),
             Action::ToggleZen => self.toggle_zen(),
             Action::ToggleView => self.toggle_view_mode(),

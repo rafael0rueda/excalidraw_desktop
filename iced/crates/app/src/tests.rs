@@ -1318,3 +1318,78 @@ fn the_command_palette_by_its_keys() {
     press_typing(&mut app, key("/"), key("/"), ctrl);
     assert!(open(&app));
 }
+
+#[test]
+fn the_stats_panel_sets_what_is_typed_and_dragged() {
+    use stats::{Field, Msg};
+    let mut app = blank();
+    let to = |app: &mut App, m: Msg| send(app, Message::Stats(m));
+    let none = keyboard::Modifiers::empty();
+    let at = |app: &App| {
+        let e = app.tab().doc.editor.scene.visible().next().unwrap();
+        (e.x, e.y, e.width, e.height)
+    };
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    alt(&mut app, "/");
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(none)));
+    assert!(app.stats_shown());
+    let (x, width) = (Field::Shape(editor::Stat::X), Field::Shape(editor::Stat::Width));
+    // Enter takes it, with a decimal comma too.
+    to(&mut app, Msg::Press(width));
+    to(&mut app, Msg::Typed("120,5".into()));
+    assert_eq!(at(&app).2, 80.0, "not before");
+    to(&mut app, Msg::Submit);
+    assert_eq!(at(&app), (0.0, 0.0, 120.5, 50.0));
+    // Another field, Tab, or a press on the drawing takes it as well.
+    to(&mut app, Msg::Press(x));
+    to(&mut app, Msg::Typed("40".into()));
+    press(&mut app, Key::Named(keyboard::key::Named::Tab), none);
+    assert_eq!(at(&app).0, 40.0);
+    to(&mut app, Msg::Typed("7".into()));
+    press(&mut app, Key::Named(keyboard::key::Named::ArrowUp), none);
+    assert_eq!(at(&app).1, 0.0, "the arrows are not the shape's just now");
+    send(&mut app, Message::Input(Input::Down([900.0, 900.0], NONE)));
+    send(&mut app, Message::Input(Input::Up([900.0, 900.0], NONE)));
+    assert_eq!(at(&app).1, 7.0);
+    assert!(app.tab().doc.editor.selection.is_empty());
+    // Not a number, or given up: as it was.
+    app.tab_mut().doc.editor.select_all();
+    to(&mut app, Msg::Press(x));
+    to(&mut app, Msg::Typed("4o".into()));
+    to(&mut app, Msg::Submit);
+    to(&mut app, Msg::Press(x));
+    to(&mut app, Msg::Typed("99".into()));
+    to(&mut app, Msg::GiveUp);
+    send(&mut app, Message::Zoom(zoom::Zoom::In));
+    assert_eq!(at(&app).0, 40.0);
+    // Dragged, whatever the pointer passes over; Escape puts it back.
+    let drag = |app: &mut App| {
+        to(app, Msg::Grab(x));
+        to(app, Msg::Drag(Point::new(700.0, 200.0)));
+        to(app, Msg::Drag(Point::new(725.0, 200.0)));
+        send(app, Message::Input(Input::Move([300.0, 300.0], NONE)));
+    };
+    drag(&mut app);
+    assert_eq!(at(&app).0, 65.0);
+    press(&mut app, Key::Named(keyboard::key::Named::Escape), none);
+    assert_eq!(at(&app).0, 40.0);
+    drag(&mut app);
+    to(&mut app, Msg::Drop);
+    assert_eq!(at(&app).0, 65.0);
+    send(&mut app, Message::Undo);
+    assert_eq!(at(&app).0, 40.0);
+    // A question ends a drag, and keeps what it did.
+    drag(&mut app);
+    send(&mut app, Message::ClearCanvas);
+    assert!(!app.tab().doc.editor.is_busy());
+    send(&mut app, Message::Answer(Answer::Cancel));
+    assert_eq!(at(&app).0, 65.0);
+    // The grid's step, while there is a grid.
+    send(&mut app, Message::Context(context_menu::Action::ToggleGrid));
+    to(&mut app, Msg::Press(Field::GridStep));
+    to(&mut app, Msg::Typed("400".into()));
+    to(&mut app, Msg::Submit);
+    assert_eq!(app.tab().doc.editor.grid_step(), 100.0);
+    to(&mut app, Msg::Toggle);
+    assert!(!app.stats_shown());
+}

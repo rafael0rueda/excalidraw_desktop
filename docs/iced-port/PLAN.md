@@ -302,6 +302,7 @@ Kept or added:
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 | 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); released as 0.7.0 |
 | 16 | The command palette and the laser pointer | **Done** 2026-12-29 (results at the end of this file); released as 0.8.0 |
+| 17 | Stats | **Done** 2026-12-29 (results at the end of this file); not released |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1380,3 +1381,32 @@ its fading, view mode, K to put it away, and no work done afterwards.
 
 Still missing: stats, importing Mermaid and spreadsheet cells, the canvas
 background colour (the theme's here).
+
+## Phase 17: stats (2026-12-29)
+
+Alt+/, the right-click menu on the empty canvas, the palette. The numbers and
+setting them are `editor/src/stats.rs`, after Excalidraw's `components/Stats`:
+position, size, angle and font size, typed or dragged by the label (Shift for
+steps), for one shape, a group as a whole, or several shapes each. The panel is
+`app/src/stats.rs`; it also has the drawing's size and the grid step. A typed
+number is one undo step, and so is a drag, which is a gesture of the editor's
+(`Gesture::Stat`), so Escape puts it back.
+
+Different from Excalidraw, on purpose:
+
+- X and Y of a line are its box's corner, where Excalidraw's are its first point,
+  which for a line drawn leftwards is on the right.
+- A frame takes what is in it along. Excalidraw's leaves it behind.
+- Sizes that cannot be set (a text's, an elbow arrow's) are shown, not left out.
+- While an image is being cropped its numbers are only shown; the crop is set on
+  the drawing.
+- A decimal comma is read too.
+- With a group dragged, its shapes keep their distances exactly; Excalidraw
+  rounds each one's place.
+
+Checked with new tests, and driven in the headless mutter: clicking a field,
+typing, Tab, Enter, Escape, dragging a label, undo, several shapes, and beside the
+search panel. Rafa tried 0.9.0~rc1 on the desktop: all of it works.
+
+Still missing: importing Mermaid and spreadsheet cells, the canvas background
+colour (the theme's here).

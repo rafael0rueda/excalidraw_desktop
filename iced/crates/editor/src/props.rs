@@ -92,7 +92,7 @@ fn can_change_roundness(t: &str) -> bool {
     matches!(t, "rectangle" | "iframe" | "embeddable" | "line" | "diamond" | "image")
 }
 
-fn type_name(e: &Element) -> &'static str {
+pub(crate) fn type_name(e: &Element) -> &'static str {
     match e.kind {
         Kind::Rectangle => "rectangle",
         Kind::Diamond => "diamond",
@@ -413,7 +413,7 @@ impl Editor {
         }
     }
 
-    fn apply(&mut self, id: &str, prop: &Prop) {
+    pub(crate) fn apply(&mut self, id: &str, prop: &Prop) {
         let Some(e) = self.scene.by_id(id).cloned() else {
             return;
         };

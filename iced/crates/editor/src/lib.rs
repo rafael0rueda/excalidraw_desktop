@@ -28,6 +28,7 @@ mod props;
 mod search;
 mod segments;
 mod snap;
+mod stats;
 pub mod text;
 mod text_box;
 mod transform;
@@ -46,6 +47,7 @@ pub use insert::ImageFile;
 pub use links::{link_handle, normalize_link, LINK_SIZE};
 pub use search::Match;
 pub use snap::SnapLine;
+pub use stats::{Row, Stat, Stats};
 pub use props::{ArrowType, Field, Panel, Prop, FONT_SIZES};
 pub use text::Measure;
 pub use text_box::auto_resize;
@@ -138,6 +140,11 @@ enum Gesture {
     },
     Resize(transform::Resize),
     Rotate(transform::Rotate),
+    /// One of the selection's numbers being dragged in the stats.
+    Stat {
+        stat: Stat,
+        units: Vec<stats::Unit>,
+    },
     /// Cropping an image by a corner or side, or, with none, moving its
     /// picture behind the cut.
     Crop {
@@ -885,7 +892,7 @@ impl Editor {
                 self.points_move(&id, origin, committed, p, m);
                 self.gesture = Some(Gesture::Points { id, origin, committed });
             }
-            Some(open @ Gesture::Flowchart { .. }) => self.gesture = Some(open),
+            Some(open @ (Gesture::Flowchart { .. } | Gesture::Stat { .. })) => self.gesture = Some(open),
             // Where a shape would start, before it is.
             None => self.snap_lines = self.snap_pointer(p, m).1,
         }
@@ -965,7 +972,7 @@ impl Editor {
         self.frame_hint = None;
         match self.gesture.take() {
             // Neither ends with the button.
-            Some(open @ (Gesture::Points { .. } | Gesture::Flowchart { .. })) => self.gesture = Some(open),
+            Some(open @ (Gesture::Points { .. } | Gesture::Flowchart { .. } | Gesture::Stat { .. })) => self.gesture = Some(open),
             Some(Gesture::Create { id, origin, .. })
                 if self.is_click(origin, p) && self.scene.by_id(&id).is_some_and(|e| matches!(e.kind, Kind::Line | Kind::Arrow)) =>
             {
@@ -1026,25 +1033,8 @@ impl Editor {
                 self.commit();
             }
             Some(Gesture::Drag { origins, .. }) => {
-                // An arrow moved without the shapes it is bound to binds to
-                // whatever its ends are on now, or to nothing.
                 let moving: HashSet<String> = origins.iter().map(|o| o.0.clone()).collect();
-                for id in &moving {
-                    let bound_elsewhere = self.scene.by_id(id).is_some_and(|e| {
-                        e.kind == Kind::Arrow
-                            && self
-                                .bindings_of(e)
-                                .iter()
-                                .any(|(_, target)| !moving.contains(target))
-                    });
-                    let unbound_arrow = self
-                        .scene
-                        .by_id(id)
-                        .is_some_and(|e| e.kind == Kind::Arrow && self.bindings_of(e).is_empty());
-                    if bound_elsewhere || unbound_arrow {
-                        self.rebind(id);
-                    }
-                }
+                self.rebind_moved(&moving);
                 // Moved at all: onto a frame, or out of one.
                 let moved = origins.iter().any(|(id, x, y)| self.scene.by_id(id).is_some_and(|e| e.x != *x || e.y != *y));
                 if moved {
@@ -1060,6 +1050,27 @@ impl Editor {
                 self.commit();
             }
             Some(_) => self.commit(),
+        }
+    }
+
+    /// An arrow moved without the shapes it is bound to binds to whatever
+    /// its ends are on now, or to nothing.
+    fn rebind_moved(&mut self, moving: &HashSet<String>) {
+        for id in moving {
+            let bound_elsewhere = self.scene.by_id(id).is_some_and(|e| {
+                e.kind == Kind::Arrow
+                    && self
+                        .bindings_of(e)
+                        .iter()
+                        .any(|(_, target)| !moving.contains(target))
+            });
+            let unbound_arrow = self
+                .scene
+                .by_id(id)
+                .is_some_and(|e| e.kind == Kind::Arrow && self.bindings_of(e).is_empty());
+            if bound_elsewhere || unbound_arrow {
+                self.rebind(id);
+            }
         }
     }
 

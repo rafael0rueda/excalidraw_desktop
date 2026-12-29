@@ -84,7 +84,9 @@ eyedropper, selecting several library items, Alt+arrow between joined shapes.
 What differs and what is still missing is at the end of the plan.
 **Phase 16 (the command palette and the laser pointer) is done** (2026-12-29,
 PR #26, released as 0.8.0): Ctrl+/ or Ctrl+Shift+P, and K.
-Still missing: stats, Mermaid and spreadsheet import.
+**Phase 17 (stats: exact sizes and positions) is done** (2026-12-29, branch
+`iced-phase-17`, not released): Alt+/. Tried by Rafa as 0.9.0~rc1.
+Still missing: Mermaid and spreadsheet import.
 
 ## Decisions already made (do not re-litigate)
 

@@ -1946,3 +1946,168 @@ fn library_items_go_down_in_a_square_grid() {
     ed.undo();
     assert!(ed.ids().is_empty(), "one undo step");
 }
+
+fn stat(ed: &Editor, stat: Stat) -> Option<f64> {
+    ed.stats().unwrap().rows.iter().find(|r| r.stat == stat).unwrap().value
+}
+
+#[test]
+fn stats_of_one_shape_are_read_and_typed() {
+    let mut ed = empty();
+    assert_eq!(ed.stats(), None);
+    let id = rect(&mut ed, 10.0, 20.0, 100.0, 50.0);
+    assert_eq!(ed.stats().unwrap().kind, Some("Rectangle"));
+    assert_eq!([Stat::X, Stat::Y, Stat::Width, Stat::Height, Stat::Angle].map(|s| stat(&ed, s)), [10.0, 20.0, 100.0, 50.0, 0.0].map(Some));
+    assert!(ed.stats().unwrap().rows.iter().all(|r| r.stat != Stat::FontSize), "no text, no text size");
+    ed.set_stat(Stat::Width, 240.5);
+    ed.set_stat(Stat::X, -33.3);
+    let e = get(&ed, &id);
+    assert_eq!((e.x, e.y, e.width, e.height), (-33.3, 20.0, 240.5, 50.0));
+    ed.undo();
+    ed.undo();
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).width), (10.0, 100.0), "a step each");
+    // Turned, X and Y are its own corner's, and stay what was typed.
+    ed.set_stat(Stat::Angle, -90.0);
+    assert_eq!(stat(&ed, Stat::Angle), Some(270.0));
+    let c = geometry::rotation_center(get(&ed, &id));
+    assert!((c[0] - 60.0).abs() < 1e-9 && (c[1] - 45.0).abs() < 1e-9, "about its middle");
+    ed.set_stat(Stat::X, 5.0);
+    ed.set_stat(Stat::Y, 7.0);
+    assert_eq!((stat(&ed, Stat::X), stat(&ed, Stat::Y)), (Some(5.0), Some(7.0)));
+    ed.set_stat(Stat::Height, 80.0);
+    assert_eq!((stat(&ed, Stat::X), stat(&ed, Stat::Y), stat(&ed, Stat::Height)), (Some(5.0), Some(7.0), Some(80.0)));
+    ed.set_stat(Stat::Height, -4.0);
+    assert_eq!(stat(&ed, Stat::Height), Some(1.0));
+    // The number it has already is no step.
+    let mut ed = empty();
+    rect(&mut ed, 0.0, 0.0, 10.0, 10.0);
+    ed.undo();
+    ed.redo();
+    ed.select_all();
+    ed.set_stat(Stat::Width, 10.0);
+    ed.undo();
+    assert_eq!(ed.scene.visible().count(), 0);
+}
+
+#[test]
+fn stats_of_several_are_mixed_until_typed() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 50.0);
+    let b = rect(&mut ed, 200.0, 0.0, 60.0, 50.0);
+    ed.select(vec![a.clone(), b.clone()]);
+    let s = ed.stats().unwrap();
+    assert_eq!((s.kind, s.shapes), (None, 2));
+    assert_eq!((stat(&ed, Stat::X), stat(&ed, Stat::Y), stat(&ed, Stat::Width), stat(&ed, Stat::Height)), (None, Some(0.0), None, Some(50.0)));
+    ed.set_stat(Stat::Width, 80.0);
+    assert_eq!((get(&ed, &a).width, get(&ed, &b).width), (80.0, 80.0));
+    ed.undo();
+    assert_eq!((get(&ed, &a).width, get(&ed, &b).width), (100.0, 60.0));
+    // Grouped they are one thing, scaled from its top left.
+    ed.group();
+    assert_eq!(ed.stats().unwrap().kind, Some("Group"));
+    assert_eq!((stat(&ed, Stat::Width), stat(&ed, Stat::Height)), (Some(260.0), Some(50.0)));
+    assert!(ed.stats().unwrap().rows.iter().all(|r| r.stat != Stat::Angle));
+    ed.set_stat(Stat::Width, 520.0);
+    assert_eq!((stat(&ed, Stat::X), stat(&ed, Stat::Width), stat(&ed, Stat::Height)), (Some(0.0), Some(520.0), Some(100.0)));
+    assert_eq!((get(&ed, &b).x, get(&ed, &b).width), (400.0, 120.0));
+    ed.set_stat(Stat::X, 1000.0);
+    assert_eq!((get(&ed, &a).x, get(&ed, &b).x), (1000.0, 1400.0));
+}
+
+#[test]
+fn stats_are_dragged_in_one_step() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 3.4, 0.0, 100.0, 50.0);
+    ed.stat_start(Stat::X);
+    ed.stat_drag(5.0, false);
+    assert_eq!(get(&ed, &id).x, 8.0, "whole numbers");
+    ed.stat_drag(12.0, true);
+    assert_eq!(get(&ed, &id).x, 20.0, "tens with Shift");
+    // The pointer passes over the drawing: nothing to do with it.
+    ed.pointer_move([500.0, 500.0], NONE);
+    ed.stat_drag(31.0, false);
+    ed.stat_end();
+    assert_eq!(get(&ed, &id).x, 34.0);
+    ed.undo();
+    assert_eq!(get(&ed, &id).x, 3.4);
+    ed.select(vec![id.clone()]);
+    ed.stat_start(Stat::Width);
+    ed.stat_drag(-300.0, false);
+    assert_eq!(get(&ed, &id).width, 1.0);
+    ed.cancel_gesture();
+    assert_eq!(get(&ed, &id).width, 100.0);
+    assert!(!ed.is_busy());
+}
+
+#[test]
+fn stats_take_labels_arrows_and_frames_along() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 200.0, 100.0);
+    ed.edit_at_element(&a);
+    ed.set_text("label");
+    ed.finish_text();
+    let label = ed.bound_text_of(&a).unwrap();
+    let b = rect(&mut ed, 400.0, 0.0, 100.0, 100.0);
+    ed.tool = Tool::Arrow;
+    drag(&mut ed, [205.0, 50.0], [395.0, 50.0], NONE);
+    let arrow = ed.selection[0].clone();
+    let end = |ed: &Editor| {
+        let e = get(ed, &arrow);
+        geometry::to_scene(e, *e.linear.as_ref().unwrap().points.last().unwrap())
+    };
+    let before = end(&ed);
+    ed.select(vec![b.clone()]);
+    ed.set_stat(Stat::X, 500.0);
+    assert!((end(&ed)[0] - before[0] - 100.0).abs() < 1.0, "the arrow follows");
+    // The label keeps to the middle, and its size is the shape's to set.
+    ed.select(vec![a.clone()]);
+    let middle = |ed: &Editor| get(ed, &label).x + get(ed, &label).width / 2.0;
+    let was = middle(&ed);
+    ed.set_stat(Stat::Width, 300.0);
+    assert!((middle(&ed) - was - 50.0).abs() < 1e-6);
+    assert_eq!(stat(&ed, Stat::FontSize), Some(20.0));
+    ed.set_stat(Stat::FontSize, 32.4);
+    assert_eq!(get(&ed, &label).text.as_ref().unwrap().font_size, 32.0);
+    // A group's labels are scaled with it.
+    ed.select(vec![a.clone(), b.clone()]);
+    ed.group();
+    let width = stat(&ed, Stat::Width).unwrap();
+    ed.set_stat(Stat::Width, width / 2.0);
+    assert_eq!(get(&ed, &label).text.as_ref().unwrap().font_size, 16.0);
+    ed.undo();
+    ed.ungroup();
+    // A frame moves with what is in it.
+    ed.tool = Tool::Frame;
+    drag(&mut ed, [-50.0, -50.0], [320.0, 220.0], NONE);
+    let frame = ed.selection[0].clone();
+    assert_eq!(get(&ed, &a).frame_id.as_ref(), Some(&frame));
+    let (x, lx) = (get(&ed, &a).x, get(&ed, &label).x);
+    ed.set_stat(Stat::X, 50.0);
+    assert_eq!((get(&ed, &a).x, get(&ed, &label).x), (x + 100.0, lx + 100.0));
+    assert!(ed.stats().unwrap().rows.iter().all(|r| r.stat != Stat::Angle), "frames do not turn");
+    ed.select(vec![frame, a]);
+    assert_eq!(ed.stats(), None);
+}
+
+#[test]
+fn a_texts_size_is_its_fonts() {
+    let mut ed = empty();
+    ed.start_text([0.0, 0.0]);
+    ed.set_text("some words");
+    ed.finish_text();
+    ed.select_all();
+    let id = ed.selection[0].clone();
+    let width = stat(&ed, Stat::Width).unwrap();
+    let rows = ed.stats().unwrap().rows;
+    assert!(rows.iter().all(|r| r.editable != matches!(r.stat, Stat::Width | Stat::Height)));
+    ed.set_stat(Stat::Width, 500.0);
+    assert_eq!(stat(&ed, Stat::Width), Some(width));
+    // Dragged there and back it is where it was.
+    let (x, y) = (get(&ed, &id).x, get(&ed, &id).y);
+    ed.stat_start(Stat::FontSize);
+    ed.stat_drag(20.0, false);
+    assert!(stat(&ed, Stat::Width).unwrap() > width * 1.9);
+    ed.stat_drag(0.0, false);
+    ed.stat_end();
+    assert_eq!((get(&ed, &id).x, get(&ed, &id).y, stat(&ed, Stat::Width)), (x, y, Some(width)));
+}
