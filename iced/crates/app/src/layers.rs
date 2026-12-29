@@ -196,9 +196,28 @@ impl Layers {
         chunk: &Chunk,
         zoom: f32,
     ) {
-        for id in &chunk.ids {
-            if let Some(p) = self.prepared.get(id) {
-                paint::element(frame, id, p, &self.images, zoom);
+        let shown = || chunk.ids.iter().filter_map(|id| Some((id, self.prepared.get(id)?)));
+        let clipped = |p: &Prepared| p.clip.is_some() || p.cut.is_some();
+        let all: Vec<(&String, &Prepared)> = shown().collect();
+        // iced puts what is drawn clipped under all that is not, whichever
+        // is drawn first. Where there is some of it, the rest is drawn
+        // clipped too, to more than its bounds, so that the order holds.
+        let around = chunk.bounds.filter(|_| all.iter().any(|(_, p)| clipped(p))).map(|[x0, y0, x1, y1]| {
+            let more = 100.0;
+            iced::Rectangle::new(
+                iced::Point::new(x0 as f32 * zoom - more, y0 as f32 * zoom - more),
+                iced::Size::new((x1 - x0) as f32 * zoom + 2.0 * more, (y1 - y0) as f32 * zoom + 2.0 * more),
+            )
+        });
+        for run in all.chunk_by(|a, b| clipped(a.1) == clipped(b.1)) {
+            let draw = |f: &mut iced::widget::canvas::Frame<paint::Renderer>| {
+                for (id, p) in run {
+                    paint::element(f, id, p, &self.images, zoom);
+                }
+            };
+            match around {
+                Some(region) if !clipped(run[0].1) => frame.with_clip(region, draw),
+                _ => draw(frame),
             }
         }
     }

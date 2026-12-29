@@ -1,8 +1,9 @@
-//! Mermaid flowcharts as shapes, as `@excalidraw/mermaid-to-excalidraw` makes
-//! them: subgraphs as groups in a rectangle with a title, the odder shapes as
-//! rectangles, arrows bound to what they join.
+//! Mermaid diagrams as shapes, as `@excalidraw/mermaid-to-excalidraw` makes
+//! them. Here, flowcharts: subgraphs as groups in a rectangle with a title, the odder shapes as
+//! rectangles, arrows bound to what they join. `sequence.rs` has the others.
 
 use crate::binding::focus_and_gap;
+use crate::sequence::Sequence;
 use crate::text::{self, Font};
 use crate::{normalize_link, Editor};
 use mermaid::{Head, Line, Outline, Shape, Sizes};
@@ -22,22 +23,52 @@ const PAD: Point = [60.0, 30.0];
 /// Between the two circles of a double one.
 const RING: f64 = 5.0;
 const THICK: f64 = 4.0;
-const CROSS_GAP: f64 = 6.0;
+pub const CROSS_GAP: f64 = 6.0;
 /// Between shapes when there are subgraphs, whose titles are half as far from
 /// the shapes in them. Mermaid's 50 has titles on top of those.
 const APART: Point = [50.0, 70.0];
 
 /// A text as it will be shown.
 #[derive(Clone, Debug, Default)]
-struct Label {
-    typed: String,
-    shown: String,
-    size: [f64; 2],
+pub struct Label {
+    pub typed: String,
+    pub shown: String,
+    pub size: [f64; 2],
+    font: f64,
 }
 
-/// A flowchart measured, ready to be laid out and drawn on any thread.
+/// Measures and wraps texts of one size.
+pub fn labels(measure: &dyn text::Measure, size: f64) -> impl Fn(&str, f64) -> Label + '_ {
+    let font = Font { family: FAMILY, size, line_height: scene::default_line_height(FAMILY) };
+    move |s: &str, max: f64| {
+        let typed = text::normalize(s);
+        let shown = text::wrap(&typed, font, max, measure);
+        let (w, h) = text::measure(&shown, font, measure);
+        // An empty text would still be a line.
+        let extent = if typed.is_empty() { [0.0; 2] } else { [w, h] };
+        Label { typed, shown, size: extent, font: size }
+    }
+}
+
+/// A diagram measured, ready to be laid out and drawn on any thread.
 #[derive(Clone, Debug)]
-pub struct Diagram {
+pub enum Diagram {
+    Chart(Flowchart),
+    Sequence(Sequence),
+}
+
+impl Diagram {
+    /// Lays it out and draws it, in `stroke` where it names no colour.
+    pub fn draw(&self, stroke: &str) -> Vec<Value> {
+        match self {
+            Diagram::Chart(c) => c.draw(stroke),
+            Diagram::Sequence(s) => s.draw(stroke),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Flowchart {
     chart: mermaid::Chart,
     sizes: Sizes,
     nodes: Vec<Label>,
@@ -47,18 +78,16 @@ pub struct Diagram {
 pub use mermaid::Error as DiagramError;
 
 impl Editor {
-    /// Reads a Mermaid flowchart and measures its texts.
+    /// Reads a Mermaid diagram and measures its texts.
     pub fn diagram(&self, text: &str) -> Result<Diagram, DiagramError> {
-        let chart = mermaid::parse(text)?;
-        let font = Font { family: FAMILY, size: SIZE, line_height: scene::default_line_height(FAMILY) };
-        let label = |s: &str, max: f64| {
-            let typed = text::normalize(s);
-            let shown = text::wrap(&typed, font, max, self.measure.as_ref());
-            let (w, h) = text::measure(&shown, font, self.measure.as_ref());
-            // An empty text would still be a line.
-            let size = if typed.is_empty() { [0.0; 2] } else { [w, h] };
-            Label { typed, shown, size }
-        };
+        Ok(match mermaid::read(text, &render::color::is_color)? {
+            mermaid::Diagram::Chart(c) => Diagram::Chart(self.flowchart_of(c)),
+            mermaid::Diagram::Sequence(s) => Diagram::Sequence(Sequence::new(s, self.measure.as_ref())),
+        })
+    }
+
+    fn flowchart_of(&self, chart: mermaid::Chart) -> Flowchart {
+        let label = labels(self.measure.as_ref(), SIZE);
         let mut sizes = Sizes::default();
         if chart.nodes.iter().any(|n| n.subgraph) {
             sizes.apart = APART;
@@ -86,7 +115,7 @@ impl Editor {
         }
         let edges: Vec<Label> = chart.edges.iter().map(|e| label(&e.text, WRAP)).collect();
         sizes.edges = edges.iter().map(|l| l.size).collect();
-        Ok(Diagram { chart, sizes, nodes, edges })
+        Flowchart { chart, sizes, nodes, edges }
     }
 }
 
@@ -127,7 +156,7 @@ fn color(css: Option<&String>) -> Option<String> {
 }
 
 /// The text colour that shows on `fill`: `usual`, or near black or white.
-fn readable(fill: &str, usual: &str) -> String {
+pub fn readable(fill: &str, usual: &str) -> String {
     let light = |css: &str| {
         let c = render::color::parse(css);
         (0.299 * c.r + 0.587 * c.g + 0.114 * c.b, c.a)
@@ -140,9 +169,9 @@ fn readable(fill: &str, usual: &str) -> String {
 }
 
 /// Elements being made, with the label each one has.
-struct Maker<'a> {
-    stroke: &'a str,
-    made: Vec<Map<String, Value>>,
+pub struct Maker<'a> {
+    pub stroke: &'a str,
+    pub made: Vec<Map<String, Value>>,
 }
 
 fn bind(raw: &mut Map<String, Value>, kind: &str, id: &str) {
@@ -156,12 +185,12 @@ fn bind(raw: &mut Map<String, Value>, kind: &str, id: &str) {
 }
 
 impl Maker<'_> {
-    fn style(&self) -> Style {
+    pub fn style(&self) -> Style {
         Style { stroke_color: self.stroke.to_owned(), ..Style::default() }
     }
 
     /// Puts it in, with its label. Its id.
-    fn put(&mut self, mut raw: Map<String, Value>, label: &Label, color: &str, [align, valign]: [&str; 2], groups: &[String]) -> String {
+    pub fn put(&mut self, mut raw: Map<String, Value>, label: &Label, color: &str, [align, valign]: [&str; 2], groups: &[String]) -> String {
         let id = random_id();
         raw.insert("id".into(), json!(id));
         raw.insert("groupIds".into(), json!(groups));
@@ -181,7 +210,7 @@ impl Maker<'_> {
         });
         let (x, y) = at.unwrap_or_default();
         let style = Style { stroke_color: color.to_owned(), ..self.style() };
-        let mut t = new_text_element(x, y, &style, FAMILY, SIZE, align, valign, Some(&id));
+        let mut t = new_text_element(x, y, &style, FAMILY, label.font, align, valign, Some(&id));
         t.insert("id".into(), json!(text_id));
         t.insert("groupIds".into(), json!(groups));
         t.insert("text".into(), json!(label.shown));
@@ -193,7 +222,42 @@ impl Maker<'_> {
         id
     }
 
-    fn shape(kind: &str, [x, y, w, h]: [f64; 4], style: &Style) -> Map<String, Value> {
+    /// A text of its own, `x` being its left side, middle or right side.
+    pub fn text(&mut self, label: &Label, x: f64, y: f64, align: &str, color: &str, groups: &[String]) {
+        if label.typed.is_empty() {
+            return;
+        }
+        let [w, h] = label.size;
+        let x = match align {
+            "center" => x - w / 2.0,
+            "right" => x - w,
+            _ => x,
+        };
+        let style = Style { stroke_color: color.to_owned(), ..self.style() };
+        let mut t = new_text_element(x, y, &style, FAMILY, label.font, align, "top", None);
+        t.insert("id".into(), json!(random_id()));
+        t.insert("groupIds".into(), json!(groups));
+        t.insert("text".into(), json!(label.shown));
+        t.insert("originalText".into(), json!(label.shown));
+        t.insert("width".into(), num(w));
+        t.insert("height".into(), num(h));
+        self.made.push(t);
+    }
+
+    /// A line or an arrow through these points, not yet put in.
+    pub fn line(kind: &str, points: &[Point], style: &Style) -> Map<String, Value> {
+        let from = points[0];
+        let mut raw = new_element(kind, from[0], from[1], style);
+        let local: Vec<Point> = points.iter().map(|p| [p[0] - from[0], p[1] - from[1]]).collect();
+        raw.insert("points".into(), update_points(&local).1);
+        for (k, name) in ["width", "height"].into_iter().enumerate() {
+            let of = local.iter().map(|p| p[k]);
+            raw.insert(name.into(), num(of.clone().fold(f64::MIN, f64::max) - of.fold(f64::MAX, f64::min)));
+        }
+        raw
+    }
+
+    pub fn shape(kind: &str, [x, y, w, h]: [f64; 4], style: &Style) -> Map<String, Value> {
         let mut raw = new_element(kind, x - w / 2.0, y - h / 2.0, style);
         raw.insert("width".into(), num(w));
         raw.insert("height".into(), num(h));
@@ -201,9 +265,8 @@ impl Maker<'_> {
     }
 }
 
-impl Diagram {
-    /// Lays it out and draws it, in `stroke` where the chart names no colour.
-    pub fn draw(&self, stroke: &str) -> Vec<Value> {
+impl Flowchart {
+    fn draw(&self, stroke: &str) -> Vec<Value> {
         let plan = self.chart.layout(&self.sizes);
         let nodes = &self.chart.nodes;
         let mut maker = Maker { stroke, made: Vec::new() };
@@ -315,16 +378,7 @@ impl Diagram {
                 Line::Dotted => style.stroke_style = "dashed".into(),
                 _ => {}
             }
-            let from = points[0];
-            let mut raw = new_element("arrow", from[0], from[1], &style);
-            let local: Vec<Point> = points.iter().map(|p| [p[0] - from[0], p[1] - from[1]]).collect();
-            raw.insert("points".into(), update_points(&local).1);
-            let span = |k: usize| {
-                let of = local.iter().map(|p| p[k]);
-                of.clone().fold(f64::MIN, f64::max) - of.fold(f64::MAX, f64::min)
-            };
-            raw.insert("width".into(), num(span(0)));
-            raw.insert("height".into(), num(span(1)));
+            let mut raw = Maker::line("arrow", &points, &style);
             for (key, start, v) in [("startBinding", true, e.from), ("endBinding", false, e.to)] {
                 let Some(target) = maker.made.iter().find(|m| m["id"] == json!(ids[v])) else { continue };
                 let both = Scene::parse(&json!({ "type": "excalidraw", "elements": [raw.clone(), target.clone()] }).to_string());
@@ -494,7 +548,7 @@ mod tests {
     fn a_label_is_where_there_is_room_for_it() {
         let ed = editor();
         for text in ["graph TD\n A -->|one| B\n A -->|two| B\n A -->|three| C\n B --> C", "graph LR\n A -->|one| B\n B -->|back| A\n B -->|again| B"] {
-            let d = ed.diagram(text).unwrap();
+            let Diagram::Chart(d) = ed.diagram(text).unwrap() else { panic!() };
             let plan = d.chart.layout(&d.sizes);
             let made = d.draw("#000");
             for (e, r) in d.chart.edges.iter().zip(&plan.edges).filter(|(e, _)| !e.text.is_empty()) {

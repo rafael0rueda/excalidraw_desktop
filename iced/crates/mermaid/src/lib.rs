@@ -1,6 +1,6 @@
-//! Mermaid flowcharts: read from their text (`parse`), and laid out where
-//! Mermaid puts them (`Chart::layout`), given how large the texts are. No
-//! drawing: the editor makes shapes of it.
+//! Mermaid diagrams: read from their text (`read`), and laid out where
+//! Mermaid puts things (`Chart::layout`, `Sequence::layout`), given how large
+//! the texts are. No drawing: the editor makes shapes of it.
 
 #![forbid(unsafe_code)]
 
@@ -13,6 +13,23 @@ pub mod sequence;
 
 pub use parse::parse;
 pub use read::Error;
+
+/// What a text is.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Diagram {
+    Chart(Chart),
+    Sequence(sequence::Sequence),
+}
+
+/// Reads a diagram of any kind. `is_color` tells a colour's name from a
+/// title that starts with a word.
+pub fn read(text: &str, is_color: &dyn Fn(&str) -> bool) -> Result<Diagram, Error> {
+    match parse(text) {
+        Err(Error::NotAChart) => {}
+        chart => return chart.map(Diagram::Chart),
+    }
+    sequence::parse(text, is_color).map(Diagram::Sequence)
+}
 
 pub type Point = [f64; 2];
 

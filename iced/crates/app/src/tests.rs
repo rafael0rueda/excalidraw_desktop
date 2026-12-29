@@ -563,7 +563,7 @@ fn a_pasted_flowchart_is_drawn() {
     send(&mut app, Message::Paste(Some("graph TD\n A --> [".into())));
     assert_eq!(app.tab().doc.editor.scene.visible().count(), 2, "a text a line");
     assert!(app.status.as_deref().is_some_and(|s| s.contains("line 2")), "{:?}", app.status);
-    send(&mut app, Message::Paste(Some("sequenceDiagram".into())));
+    send(&mut app, Message::Paste(Some("mindmap\n root".into())));
     send(&mut app, Message::PastePlain(Some(text.into())));
     assert_eq!(app.tab().doc.editor.scene.visible().count(), 4);
 }

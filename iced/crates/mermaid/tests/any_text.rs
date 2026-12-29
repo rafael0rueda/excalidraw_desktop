@@ -58,7 +58,7 @@ fn charts_at_random() {
 
 fn check_sequence(text: &str) -> bool {
     let Ok(s) = sequence::parse(text, &|c| c == "Purple") else { return false };
-    let plan = s.layout(&|t, max| [(t.len() as f64 * 8.0).min(max), if t.is_empty() { 0.0 } else { 20.0 }]);
+    let plan = s.layout(&|t, max| [(t.len() as f64 * 8.0).min(max), if t.is_empty() { 0.0 } else { 20.0 }], 0.7);
     assert_eq!((plan.actors.len(), plan.events.len(), plan.groups.len()), (s.actors.len(), s.events.len(), s.groups.len()), "{text}");
     assert!(plan.actors.iter().all(|a| [a.x, a.w, a.h, a.top, a.bottom].iter().all(|x| x.is_finite())), "{text}");
     for p in &plan.events {

@@ -509,9 +509,11 @@ const BAR: f64 = 10.0;
 pub const LABEL: [f64; 2] = [50.0, 20.0];
 /// How wide a person is.
 pub const PERSON: f64 = 36.0;
+/// More than a person's name takes: its first line is mostly below.
+const UNDER: f64 = 45.0;
 /// From an actor's line to the text of a message to itself, which is drawn
 /// around the text, and how far down that comes back.
-pub const LOOP: f64 = 14.0;
+pub const LOOP: f64 = 34.0;
 pub const LOOP_DOWN: f64 = 20.0;
 
 /// Left, top, right, bottom.
@@ -626,8 +628,9 @@ struct Across {
 }
 
 impl Sequence {
-    pub fn layout(&self, measure: Measure) -> SequencePlan {
-        let mut actors = self.places(measure);
+    /// `spread` is how much of the way between two actors a message may take.
+    pub fn layout(&self, measure: Measure, spread: f64) -> SequencePlan {
+        let mut actors = self.places(measure, spread);
         let center = |i: usize, a: &[ActorPlace]| a[i].x + a[i].w / 2.0;
         let (across, widths) = self.across(&actors, measure);
         let mut g = Going::default();
@@ -654,7 +657,7 @@ impl Sequence {
                     if m.from == m.to {
                         down += 30.0;
                         let left = w.max(WIDTH) / 2.0;
-                        g.insert(x.from - left, g.y - 10.0 + down, x.from + left.max(w + 2.0 * LOOP), g.y + 30.0 + down);
+                        g.insert(x.from - left, g.y - 10.0 + down, x.from + left.max(w + LOOP + MARGIN), g.y + 30.0 + down);
                     } else {
                         g.insert(x.from, line - 10.0, x.to, line);
                     }
@@ -755,7 +758,7 @@ impl Sequence {
 
     /// `calculateActorMargins` and `addActorRenderingData`: the actors side
     /// by side, with room between them for what is said.
-    fn places(&self, measure: Measure) -> Vec<ActorPlace> {
+    fn places(&self, measure: Measure, spread: f64) -> Vec<ActorPlace> {
         let n = self.actors.len();
         let mut room = vec![0f64; n];
         for event in &self.events {
@@ -764,7 +767,9 @@ impl Sequence {
                 Event::Note { text, wrap, .. } => (text, *wrap),
                 _ => continue,
             };
-            let width = measure(text, if wrap { WIDTH - 2.0 * WRAP_PADDING } else { f64::INFINITY })[0] + 2.0 * WRAP_PADDING;
+            let width = measure(text, if wrap { WIDTH - 2.0 * WRAP_PADDING } else { f64::INFINITY })[0];
+            let spread = if matches!(event, Event::Message(_)) { width / spread - APART } else { 0.0 };
+            let width = (width + 2.0 * WRAP_PADDING).max(spread);
             let mut need = |i: usize, w: f64| room[i] = room[i].max(w);
             match event {
                 Event::Message(m) if m.from.abs_diff(m.to) == 1 => need(m.from.min(m.to), width),
@@ -788,7 +793,7 @@ impl Sequence {
             .iter()
             .map(|a| {
                 let [w, h] = measure(&a.text, if a.wrap { WIDTH - 2.0 * WRAP_PADDING } else { f64::INFINITY });
-                [if a.wrap { WIDTH } else { WIDTH.max(w + 2.0 * WRAP_PADDING) }, HEIGHT.max(h + 2.0 * TEXT_MARGIN)]
+                [if a.wrap { WIDTH } else { WIDTH.max(w + 2.0 * WRAP_PADDING) }, HEIGHT.max(h + if a.person { UNDER } else { 2.0 * TEXT_MARGIN })]
             })
             .collect();
         let height = sizes.iter().map(|s| s[1]).fold(HEIGHT, f64::max);

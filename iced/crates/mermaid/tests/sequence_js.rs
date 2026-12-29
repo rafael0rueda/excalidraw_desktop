@@ -44,7 +44,7 @@ fn check(name: &str, js: &Value, s: &Sequence, wrong: &mut Vec<String>) {
     let actors = js["actors"].as_array().unwrap();
     let ids: Vec<&str> = s.actors.iter().map(|a| a.id.as_str()).collect();
     assert_eq!(ids, actors.iter().map(|a| a["id"].as_str().unwrap()).collect::<Vec<_>>(), "{name}");
-    let plan = s.layout(&measure);
+    let plan = s.layout(&measure, 1.0);
     let near = |a: &[f64], b: &[f64]| a.len() == b.len() && a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1.01);
     for ((a, p), v) in s.actors.iter().zip(&plan.actors).zip(actors) {
         let person = v["type"] == "actor";

@@ -238,7 +238,7 @@ pub enum Message {
     ImagePicked(String, Option<PathBuf>),
     /// An image ready to go in: its tab, where, and whether it was pasted.
     ImageReady(String, Result<editor::ImageFile, String>, [f64; 2], bool),
-    /// A flowchart pasted at a place in the tab with this id, drawn on
+    /// A diagram pasted at a place in the tab with this id, drawn on
     /// another thread; or, if that failed, its text.
     DiagramReady(String, Result<Vec<serde_json::Value>, String>, [f64; 2]),
     Chart(charts::Msg),
