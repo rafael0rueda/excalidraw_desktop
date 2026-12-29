@@ -31,6 +31,7 @@ mod context_menu;
 mod cropping;
 mod doc;
 mod exporting;
+mod eyedropper;
 mod help;
 mod icons;
 mod images;
@@ -40,6 +41,7 @@ mod layers;
 mod library;
 mod links;
 mod measure;
+mod modes;
 mod paint;
 mod properties;
 mod script;
@@ -72,6 +74,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use properties::Popup;
 use tabs::Tab;
 use view::{Input, SceneView, Timings, View};
 
@@ -167,6 +170,8 @@ pub enum Message {
     PastePlain(Option<String>),
     /// The caret goes on or off.
     Blink(Instant),
+    /// Ctrl+Delete: everything off the drawing (asks first).
+    ClearCanvas,
     /// "?": the keyboard shortcuts.
     Shortcuts,
     Resized(Size),
@@ -209,6 +214,7 @@ pub enum Message {
     ExportChoice(exporting::Choice),
     Library(library::Msg),
     Props(properties::Msg),
+    Eyedropper(eyedropper::Msg),
     /// An entry of the right-click menu.
     Context(context_menu::Action),
     /// The zoom buttons, and their keys.
@@ -236,7 +242,10 @@ pub enum Prompt {
     /// Leaving a theme draft unsaved; `then` is what was asked for.
     DiscardTheme { name: String, then: theme_editor::Edit },
     DeleteTheme { name: String },
-    RemoveLibraryItem { id: String, name: String },
+    /// Library items, and what the question calls them.
+    RemoveLibraryItems { ids: Vec<String>, what: String },
+    /// "Reset the canvas", of the tab it was asked in.
+    ClearCanvas { tab: String },
     /// Ctrl+K: the selected element's link, as typed so far.
     Link { draft: String },
     /// A frame's name, being edited.
@@ -303,8 +312,14 @@ pub struct App {
     ticks: u32,
     /// Space held: dragging pans.
     space: bool,
+    /// Shift held: a click on library items selects them.
+    shift: bool,
     /// Shapes snap to each other, in every tab (Alt+S).
     snapping: bool,
+    /// Alt+R: the drawing is only looked at. Alt+Z: only it and the tools
+    /// are shown (modes.rs).
+    view_mode: bool,
+    zen: bool,
     /// The last pointer position, in the scene: where pastes land.
     pointer: [f64; 2],
     status: Option<String>,
@@ -315,6 +330,8 @@ pub struct App {
     /// fonts), and its hex field as typed.
     popup: Option<properties::Popup>,
     hex: String,
+    /// Picking a colour from the window.
+    eyedropper: Option<eyedropper::Eyedropper>,
     /// The right-click menu, open where it was asked for.
     context: Option<Point>,
     /// The caret of the text being typed: when it last moved, and whether
@@ -388,7 +405,10 @@ impl App {
             zoom: args.zoom.unwrap_or(1.0),
             ticks: 0,
             space: false,
+            shift: false,
             snapping: false,
+            view_mode: false,
+            zen: false,
             pointer: [0.0, 0.0],
             status: None,
             export_prefs: Default::default(),
@@ -396,6 +416,7 @@ impl App {
             search: None,
             popup: None,
             hex: String::new(),
+            eyedropper: None,
             context: None,
             caret_since: launched,
             caret_on: true,
@@ -445,7 +466,6 @@ impl App {
             // `popup stroke|background|start|end|fonts`: open in the screenshot.
             let text = std::fs::read_to_string(file).unwrap_or_default();
             if let Some(last) = text.lines().rev().find_map(|l| l.trim().strip_prefix("popup ")) {
-                use properties::Popup;
                 self.popup = match last.trim() {
                     "stroke" => Some(Popup::Stroke),
                     "background" => Some(Popup::Background),
@@ -694,12 +714,26 @@ impl App {
         tab.doc.editor.zoom = f64::from(view.zoom);
     }
 
+    /// "Reset the canvas", confirmed: the drawing empty, the view and the
+    /// styles as a new drawing's; its grid, the theme and the tool stay.
+    fn clear_canvas(&mut self) {
+        let view = fit(None, self.size);
+        let tab = self.tab_mut();
+        tab.doc.editor.clear();
+        // The theme's colours for new elements again.
+        tab.themed = None;
+        self.set_view(view);
+    }
+
     fn select_tab(&mut self, i: usize) {
         if i < self.tabs.len() && i != self.active {
             // Typing ends with the tab it was in.
             self.tab_mut().doc.editor.finish_text();
             let _ = self.sync();
             self.active = i;
+            if self.view_mode {
+                self.view_only();
+            }
             self.snapshot();
         }
     }
@@ -965,9 +999,16 @@ impl App {
                 }
                 Task::none()
             }
-            Some(Prompt::RemoveLibraryItem { id, .. }) => {
+            Some(Prompt::RemoveLibraryItems { ids, .. }) => {
                 if answer == Answer::Confirm {
-                    self.remove_library_item(&id);
+                    self.remove_library_items(&ids);
+                }
+                Task::none()
+            }
+            Some(Prompt::ClearCanvas { tab }) => {
+                if let (Answer::Confirm, Some(i)) = (answer, self.position(&tab)) {
+                    self.select_tab(i);
+                    self.clear_canvas();
                 }
                 Task::none()
             }
@@ -1007,24 +1048,31 @@ impl App {
     }
 
     fn handle(&mut self, message: Message) -> Task<Message> {
+        self.eyedropper_before(&message);
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(_)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
-            if matches!(message, Message::Input(Input::Down(..) | Input::DoubleClick(_))) {
+            if matches!(message, Message::Input(Input::Down(..) | Input::DoubleClick(_) | Input::Click(_))) {
                 return Task::none();
             }
         }
         match message {
-            Message::Input(Input::View(view)) => self.set_view(view),
+            Message::Input(Input::View(view)) => {
+                if self.view_mode {
+                    self.context = None;
+                }
+                self.set_view(view);
+            }
+            Message::Input(Input::Click(p)) => self.view_click(p),
             Message::Input(Input::Down(p, m)) if self.tab().doc.editor.tool == Tool::Selection && !m.shift && !m.ctrl && self.tab().doc.editor.link_at(p).is_some() => {
                 // A link's icon: followed, not clicked through.
                 self.popup = None;
@@ -1064,7 +1112,7 @@ impl App {
                         }
                         self.tab_mut().doc.editor.double_click(p);
                     }
-                    Input::View(_) | Input::Context(..) => {}
+                    Input::View(_) | Input::Context(..) | Input::Click(_) => {}
                 }
             }
             Message::Tool(tool) => {
@@ -1090,6 +1138,7 @@ impl App {
                     return iced::widget::operation::focus(TEXT_BOX);
                 }
             }
+            Message::Eyedropper(m) => return self.eyedropper_message(m),
             Message::Undo => self.tab_mut().doc.editor.undo(),
             Message::Redo => self.tab_mut().doc.editor.redo(),
             Message::Key(event) => {
@@ -1109,6 +1158,10 @@ impl App {
             Message::Shortcuts => {
                 self.tab_mut().doc.editor.finish_text();
                 self.prompt = Some(Prompt::Shortcuts);
+            }
+            Message::ClearCanvas => {
+                self.popup = None;
+                self.prompt = Some(Prompt::ClearCanvas { tab: self.tab().id.clone() });
             }
             Message::InsertImage => return self.pick_image(),
             Message::EditLink => return self.edit_link(),
@@ -1252,8 +1305,21 @@ impl App {
     fn key(&mut self, event: keyboard::Event) -> Task<Message> {
         match event {
             keyboard::Event::KeyReleased { key: Key::Named(Named::Space), .. } => self.space = false,
-            keyboard::Event::ModifiersChanged(m) if !m.command() => self.keep_flowchart(),
+            keyboard::Event::ModifiersChanged(m) => {
+                self.shift = m.shift();
+                if !m.command() {
+                    self.keep_flowchart();
+                }
+                if !m.alt() {
+                    self.tab_mut().doc.editor.alt_released();
+                }
+                self.eyedropper_alt(m.alt());
+            }
             keyboard::Event::KeyReleased { key: Key::Named(Named::Control), .. } => self.keep_flowchart(),
+            keyboard::Event::KeyReleased { key: Key::Named(Named::Alt), .. } => {
+                self.tab_mut().doc.editor.alt_released();
+                self.eyedropper_alt(false);
+            }
             keyboard::Event::KeyPressed { key, modified_key, modifiers, physical_key, .. } => {
                 // `key` is without Shift: what the two type together.
                 let typed = if let Key::Character(c) = &modified_key { c.as_str() } else { "" };
@@ -1262,6 +1328,13 @@ impl App {
                     let list = matches!(self.prompt, Some(Prompt::Shortcuts)) && typed == "?";
                     if list || key == Key::Named(Named::Escape) && !matches!(self.prompt, Some(Prompt::Recover { .. })) {
                         return self.answer(Answer::Cancel);
+                    }
+                    return Task::none();
+                }
+                if self.eyedropper.is_some() {
+                    // Only Escape means anything while picking a colour.
+                    if key == Key::Named(Named::Escape) {
+                        self.put_away();
                     }
                     return Task::none();
                 }
@@ -1286,6 +1359,11 @@ impl App {
                 // Letters as the layout types them, or by position where it
                 // types no Latin ones; digits by position.
                 let lower = shortcuts::shortcut_key(&key, &physical_key);
+                if self.view_mode && !modes::works_viewing(&key, &lower, typed, modifiers) {
+                    return Task::none();
+                }
+                // A letter as a shortcut of its own, and not being typed.
+                let plain = !ctrl && !modifiers.alt() && self.tab().doc.editor.editing.is_none();
                 match (key.as_ref(), lower.as_str()) {
                     (Key::Named(Named::Space), _) => self.space = true,
                     (Key::Named(Named::Tab), _) if ctrl => {
@@ -1310,6 +1388,7 @@ impl App {
                         self.set_view(view);
                     }
                     (Key::Named(Named::Enter), _) if !ctrl && self.start_crop() => {}
+                    (Key::Named(Named::Delete | Named::Backspace), _) if ctrl && self.tab().doc.editor.editing.is_none() => return self.handle(Message::ClearCanvas),
                     _ if typed == "?" && !ctrl => return self.handle(Message::Shortcuts),
                     (_, "t") if ctrl && !shift => self.new_tab(),
                     (_, "s") if ctrl && shift => return self.handle(Message::SaveAs),
@@ -1328,6 +1407,19 @@ impl App {
                     (_, "c") if ctrl && shift => return self.copy_image(),
                     (_, "s") if ctrl => return self.handle(Message::Save),
                     (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
+                    (_, "r") if modifiers.alt() && !ctrl && !shift => self.toggle_view_mode(),
+                    (_, "z") if modifiers.alt() && !ctrl && !shift => self.toggle_zen(),
+                    (Key::Named(Named::Alt), _) if !ctrl => return self.pick_while_alt(),
+                    // Colours from the window, and the colour and font popups.
+                    (_, "s") if shift && plain => return self.pick_colour(Popup::Stroke),
+                    (_, "i") if !shift && plain => {
+                        let which = if self.popup == Some(Popup::Stroke) { Popup::Stroke } else { Popup::Background };
+                        return self.pick_colour(which);
+                    }
+                    (_, "g") if shift && plain => return self.pick_colour(Popup::Background),
+                    (_, "s") if plain => self.open_popup(Popup::Stroke),
+                    (_, "g") if plain => self.open_popup(Popup::Background),
+                    (_, "f") if shift && plain => self.open_popup(Popup::Fonts),
                     (_, "o") if ctrl => return Self::pick_open(),
                     (_, "n") if ctrl => self.new_tab(),
                     (_, "f") if ctrl && !shift => return self.handle(Message::Search(search::Msg::Key)),
@@ -1371,7 +1463,14 @@ impl App {
                     _ => {
                         if let Some(k) = editor_key(&key, &lower) {
                             let m = editor::Modifiers { shift, alt: modifiers.alt(), ctrl };
-                            self.tab_mut().doc.editor.key(k, m);
+                            let editor = &mut self.tab_mut().doc.editor;
+                            let was = editor.selection.clone();
+                            editor.key(k, m);
+                            // Alt+arrow, to a joined shape out of view.
+                            let arrow = matches!(k, editor::Key::Left | editor::Key::Right | editor::Key::Up | editor::Key::Down);
+                            if arrow && m.alt && !ctrl && editor.selection != was {
+                                self.selection_into_view();
+                            }
                         }
                     }
                 }
@@ -1398,7 +1497,9 @@ impl App {
             crop_ghost: self.crop_ghost(),
             found: self.search.as_ref().map_or(&[], |s| &s.matches),
             found_at: self.search.as_ref().and_then(|s| s.at),
-            panning: self.space || d.editor.tool == Tool::Hand,
+            panning: self.space || self.view_mode || d.editor.tool == Tool::Hand,
+            view_only: self.view_mode,
+            zen: self.zen,
             timings: self.bench.as_ref().map(|_| &self.timings),
             on_input: Box::new(Message::Input),
         };
@@ -1416,12 +1517,19 @@ impl App {
         let status = text(self.status.clone().unwrap_or_default()).size(12).color(look.muted);
         // Centred in what the theme editor leaves of the drawing.
         let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
-        let top = column![toolbar::toolbar(look, &d.editor), container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
+        let tools = if self.view_mode { container(iced::widget::Space::new().height(8)).into() } else { toolbar::toolbar(look, &d.editor, self.zen) };
+        let top = column![tools, container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
         layers = layers.push(container(top).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
-        if let Some(props) = properties::view(self) {
+        if let Some(props) = (!self.view_mode && !self.zen).then(|| properties::view(self)).flatten() {
             layers = layers.push(props);
         }
-        layers = layers.push(zoom::view(self));
+        if !self.zen {
+            layers = layers.push(zoom::view(self));
+        }
+        if let Some(exit) = modes::exit_zen(self) {
+            // Beside the panel on the right, if one is open.
+            layers = layers.push(container(exit).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
+        }
         if let Some(menu) = context_menu::view(self) {
             layers = layers.push(menu);
         }
@@ -1442,6 +1550,9 @@ impl App {
         }
         if let Some(ghost) = library::ghost(self) {
             window = window.push(ghost);
+        }
+        if let Some(eyedropper) = eyedropper::view(self) {
+            window = window.push(eyedropper);
         }
         if let Some(prompt) = &self.prompt {
             window = window.push(opaque(chrome::prompt(look, prompt)));
@@ -1518,6 +1629,12 @@ impl App {
                     Some(Message::Library(library::Msg::Cancel))
                 }
                 _ => None,
+            }));
+        }
+        if self.eyedropper.is_some() {
+            // As Excalidraw: given up when the window loses the keyboard.
+            subs.push(iced::event::listen_with(|event, _, _| {
+                matches!(event, iced::Event::Window(iced::window::Event::Unfocused)).then_some(Message::Eyedropper(eyedropper::Msg::Cancel))
             }));
         }
         if self.search.is_some() {

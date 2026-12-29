@@ -13,7 +13,7 @@ use excalidraw_desktop_core::files;
 use iced::widget::image::Handle;
 use iced::Task;
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 const ER: &str = include_str!("../../../../resources/libraries/entity-relationship.excalidrawlib");
@@ -57,12 +57,20 @@ pub enum Msg {
     Insert(String),
     /// Remove an item (asks first).
     Remove(String),
+    /// An item's box ticked, or it was clicked with Shift: selected, or no
+    /// longer. With Shift, all from the last one selected to it.
+    Select(String),
+    /// None selected.
+    Unselect,
+    /// Remove the selected items (asks first).
+    RemoveSelected,
     AddSelection,
     AddSet(Set),
     Import,
     Imported(Vec<PathBuf>),
+    /// All of it, or the selected items.
     Export,
-    ExportTo(Option<PathBuf>),
+    ExportTo(Vec<String>, Option<PathBuf>),
     /// Pictures of items, drawn on another thread: (id, width, height, RGBA).
     Pictures(Vec<(String, u32, u32, Vec<u8>)>),
     /// An item pressed: dragged onto the drawing, or a click.
@@ -98,13 +106,17 @@ pub struct Library {
     persist: bool,
     pub pictures: HashMap<String, Handle>,
     /// Items whose picture is being drawn, or could not be.
-    pending: std::collections::HashSet<String>,
+    pending: HashSet<String>,
     pub open: bool,
     pub drag: Option<Drag>,
     /// The cell under the pointer. Kept here because the cell's button has
     /// no press of its own (the `mouse_area` around it takes the press, to
     /// start a drag), and a button without one is disabled and never hovered.
     pub hovered: Option<String>,
+    /// The items selected, to be put on the drawing, exported or removed
+    /// together, and the last one that was.
+    pub selected: HashSet<String>,
+    last: Option<String>,
 }
 
 /// `restoreLibraryItems`: version 2's `libraryItems`, or version 1's
@@ -181,13 +193,18 @@ impl Library {
                 Err(e) => (Vec::new(), false, Some(format!("The library could not be read: {e}"))),
             }
         };
-        let library = Self { items, writable, persist, pictures: HashMap::new(), pending: Default::default(), open: false, drag: None, hovered: None };
+        let library = Self { items, writable, persist, pictures: HashMap::new(), pending: Default::default(), open: false, drag: None, hovered: None, selected: HashSet::new(), last: None };
         (library, problem)
     }
 
     /// The file's text, as the Tauri app writes it.
     pub fn to_json(&self) -> String {
-        let items: Vec<Value> = self.items.iter().cloned().map(Value::Object).collect();
+        self.json_of(&[])
+    }
+
+    /// The items `ids`, or all if it is empty, as a file.
+    fn json_of(&self, ids: &[String]) -> String {
+        let items: Vec<Value> = self.items.iter().filter(|i| ids.is_empty() || ids.iter().any(|x| x == id(i))).cloned().map(Value::Object).collect();
         scene::to_js_json(&json!({ "type": "excalidrawlib", "version": 2, "source": "excalidraw-desktop", "libraryItems": items }))
     }
 
@@ -207,6 +224,39 @@ impl Library {
         let n = new.len();
         self.items.splice(0..0, new);
         n
+    }
+
+    /// `onItemSelectToggle`. Excalidraw's range goes only downwards, and
+    /// upwards selects nothing; here it goes both ways.
+    fn toggle(&mut self, item: &str, range: bool) {
+        if self.selected.remove(item) {
+            self.last = None;
+            return;
+        }
+        let place = |x: &str| self.items.iter().position(|i| id(i) == x);
+        let from = self.last.as_deref().filter(|_| range).and_then(place);
+        if let (Some(a), Some(b)) = (from, place(item)) {
+            self.selected.extend(self.items[a.min(b)..=a.max(b)].iter().map(|i| id(i).to_owned()));
+        }
+        self.selected.insert(item.to_owned());
+        self.last = Some(item.to_owned());
+    }
+
+    fn unselect(&mut self) {
+        self.selected.clear();
+        self.last = None;
+    }
+
+    /// The selected items' ids, in the library's order.
+    fn chosen(&self) -> Vec<String> {
+        self.items.iter().map(|i| id(i).to_owned()).filter(|i| self.selected.contains(i)).collect()
+    }
+
+    /// What putting `item` on the drawing puts there: the selected items if
+    /// it is one of them (`getInsertedElements`).
+    fn taken_with(&self, item: &str) -> Vec<Vec<Value>> {
+        let all = self.selected.contains(item);
+        self.items.iter().filter(|i| if all { self.selected.contains(id(i)) } else { id(i) == item }).map(|i| elements(i).to_vec()).collect()
     }
 
     /// Items with no picture yet, as owned scenes to draw elsewhere.
@@ -235,6 +285,7 @@ impl App {
         match msg {
             Msg::Toggle => {
                 self.library.open = !self.library.open;
+                self.library.unselect();
                 if self.library.open {
                     // One panel down the right at a time.
                     if self.panel.is_some() {
@@ -262,6 +313,7 @@ impl App {
             Msg::Drop => {
                 let Some(d) = self.library.drag.take() else { return Task::none() };
                 match d.at {
+                    None if self.shift => return self.library(Msg::Select(d.id)),
                     None => return self.library(Msg::Insert(d.id)),
                     Some(p) => {
                         // Over the drawing, not the panel or the tab bar.
@@ -288,8 +340,24 @@ impl App {
             }
             Msg::Remove(id) => {
                 if let Some(item) = self.library.items.iter().find(|i| self::id(i) == id) {
-                    let name = name(item).unwrap_or("this item").to_owned();
-                    self.prompt = Some(Prompt::RemoveLibraryItem { id, name });
+                    let what = name(item).map_or("this item".to_owned(), |n| format!("\"{n}\""));
+                    self.prompt = Some(Prompt::RemoveLibraryItems { ids: vec![id], what });
+                }
+            }
+            Msg::Select(id) => {
+                let range = self.shift;
+                self.library.toggle(&id, range);
+            }
+            Msg::Unselect => self.library.unselect(),
+            Msg::RemoveSelected => {
+                let ids = self.library.chosen();
+                match ids.as_slice() {
+                    [] => {}
+                    [id] => return self.library(Msg::Remove(id.clone())),
+                    _ => {
+                        let what = format!("{} items", ids.len());
+                        self.prompt = Some(Prompt::RemoveLibraryItems { ids, what });
+                    }
                 }
             }
             Msg::AddSelection => {
@@ -363,6 +431,7 @@ impl App {
                 return self.draw_pictures();
             }
             Msg::Export => {
+                let ids = self.library.chosen();
                 return Task::perform(
                     async {
                         rfd::AsyncFileDialog::new()
@@ -372,16 +441,20 @@ impl App {
                             .await
                             .map(|f| f.path().to_path_buf())
                     },
-                    |path| Message::Library(Msg::ExportTo(path)),
+                    move |path| Message::Library(Msg::ExportTo(ids.clone(), path)),
                 );
             }
-            Msg::ExportTo(path) => {
+            Msg::ExportTo(ids, path) => {
                 let Some(mut path) = path else { return Task::none() };
                 if !path.extension().is_some_and(|e| e == "excalidrawlib") {
                     path.as_mut_os_string().push(".excalidrawlib");
                 }
-                match files::write_atomic(&path, self.library.to_json().as_bytes()) {
-                    Ok(()) => self.status = Some(format!("Exported the library to {}", path.display())),
+                match files::write_atomic(&path, self.library.json_of(&ids).as_bytes()) {
+                    Ok(()) => self.status = Some(match ids.len() {
+                        0 => format!("Exported the library to {}", path.display()),
+                        1 => format!("Exported 1 shape to {}", path.display()),
+                        n => format!("Exported {n} shapes to {}", path.display()),
+                    }),
                     Err(e) => self.report_error(format!("Could not export the library: {e}")),
                 }
             }
@@ -395,10 +468,14 @@ impl App {
         Task::none()
     }
 
-    /// Removing an item, once confirmed.
-    pub fn remove_library_item(&mut self, id: &str) {
-        self.library.items.retain(|i| self::id(i) != id);
-        self.library.pictures.remove(id);
+    /// Removing items, once confirmed.
+    pub fn remove_library_items(&mut self, ids: &[String]) {
+        self.library.items.retain(|i| !ids.iter().any(|x| x == self::id(i)));
+        for id in ids {
+            self.library.pictures.remove(id);
+            self.library.selected.remove(id);
+        }
+        self.library.last = None;
         self.library_saved("Removed from the library");
     }
 
@@ -457,22 +534,32 @@ fn cell<'a>(app: &'a App, item: &'a Map<String, Value>) -> Element<'a, Message> 
     };
     // Pressed, then dragged onto the drawing or let go as a click.
     let held = app.library.drag.as_ref().is_some_and(|d| d.id == id);
+    let selected = app.library.selected.contains(&id);
     let hover = held || app.library.hovered.as_ref() == Some(&id);
     let body = button(container(face).center(CELL - 2.0)).padding(0).width(CELL).height(CELL).style(move |_, _| {
         button::Style {
-            background: Some(Background::Color(look.canvas)),
-            border: Border { color: if hover { look.accent } else { look.surface_alt }, width: 1.0, radius: 6.0.into() },
+            background: Some(Background::Color(if selected { chrome::blend(look.canvas, look.accent_soft, 0.6) } else { look.canvas })),
+            border: Border { color: if hover || selected { look.accent } else { look.surface_alt }, width: 1.0, radius: 6.0.into() },
             text_color: look.text,
             ..button::Style::default()
         }
     });
     let body = mouse_area(body)
         .on_press(lib(Msg::Grab(id.clone())))
-        .on_enter(lib(Msg::Hover(id.clone(), true)))
-        .on_exit(lib(Msg::Hover(id.clone(), false)))
         .interaction(iced::mouse::Interaction::Grab);
+    // Around the box and the × too: over them the pointer is off the body.
+    let (enter, leave) = (lib(Msg::Hover(id.clone(), true)), lib(Msg::Hover(id.clone(), false)));
+    // A box to select it with, shown under the pointer and while ticked.
+    let tick = button(container(text(if selected { "✓" } else { "" }).size(10)).center(14.0)).on_press(lib(Msg::Select(id.clone()))).padding(0).style(move |_, _| button::Style {
+        background: Some(Background::Color(if selected { look.accent } else { look.surface })),
+        text_color: look.canvas,
+        border: Border { color: if selected { look.accent } else { look.muted }, width: 1.0, radius: 3.0.into() },
+        ..button::Style::default()
+    });
+    let tick = (hover || selected).then_some(container(tick).padding(5));
     let remove = button(text("×").size(11)).on_press(lib(Msg::Remove(id))).padding([0, 4]).style(chrome::chip(look, false));
-    let both = stack![body, container(remove).align_right(CELL)];
+    let both = stack![body, container(remove).align_right(CELL), tick];
+    let both = mouse_area(both).on_enter(enter).on_exit(leave);
     match name(item) {
         Some(n) => tooltip(both, container(text(n).size(13)).padding([4, 8]).style(move |t| chrome::island(look)(t)), tooltip::Position::Bottom).into(),
         None => both.into(),
@@ -486,7 +573,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     let actions = row![
         action("Add selection", selected.then_some(lib(Msg::AddSelection))),
         action("Import…", Some(lib(Msg::Import))),
-        action("Export…", (!app.library.items.is_empty()).then_some(lib(Msg::Export))),
+        action(if app.library.selected.is_empty() { "Export…" } else { "Export selected…" }, (!app.library.items.is_empty()).then_some(lib(Msg::Export))),
     ]
     .spacing(6);
     let sets = column![
@@ -518,7 +605,15 @@ pub fn view(app: &App) -> Element<'_, Message> {
     } else {
         grid.into()
     };
-    let hint = text("Drag a shape onto the drawing, or click it to put it in the middle of the view.").size(12).color(look.muted);
+    // One height for both, so the shapes stay under the pointer.
+    let hint: Element<'_, Message> = match app.library.selected.len() {
+        0 => text("Drag a shape onto the drawing, or click it. Tick or Shift+click several to use them together.").size(12).color(look.muted).into(),
+        n => row![small(format!("{n} selected")).color(look.text), Space::new().width(Length::Fill), action("Remove…", Some(lib(Msg::RemoveSelected))), action("Unselect", Some(lib(Msg::Unselect)))]
+            .spacing(6)
+            .align_y(Alignment::Center)
+            .into(),
+    };
+    let hint = container(hint).height(34).align_y(Alignment::Center);
 
     let header = row![
         text("Library").size(16).color(look.text),
@@ -535,13 +630,13 @@ pub fn view(app: &App) -> Element<'_, Message> {
 }
 
 impl App {
-    /// A copy of library item `id` on the drawing, centred on `at`.
+    /// A copy of library item `id` on the drawing, centred on `at`; if it
+    /// is selected, of all that are, in a square grid.
     fn insert_library_item(&mut self, id: &str, at: [f64; 2]) {
-        let Some(item) = self.library.items.iter().find(|i| self::id(i) == id) else { return };
-        let items = elements(item).to_vec();
+        let items = self.library.taken_with(id);
         let editor = &mut self.tab_mut().doc.editor;
         editor.finish_text();
-        if editor.insert(&items, None, at) {
+        if editor.insert_grid(&items, at) {
             editor.tool = editor::Tool::Selection;
         }
     }
@@ -554,5 +649,15 @@ pub fn ghost(app: &App) -> Option<Element<'_, Message>> {
     let picture = app.library.pictures.get(&d.id)?;
     let size = CELL - 10.0;
     let img = image(picture.clone()).width(size).height(size).content_fit(iced::ContentFit::Contain).opacity(0.7_f32);
-    Some(pin(img).x(at.x - size / 2.0).y(at.y - size / 2.0).into())
+    // How many come with it.
+    let look = app.look();
+    let n = app.library.selected.len();
+    let count = (n > 1 && app.library.selected.contains(&d.id)).then(|| {
+        container(text(n.to_string()).size(11).color(look.canvas)).padding([1, 6]).style(move |_| container::Style {
+            background: Some(Background::Color(look.accent)),
+            border: Border { radius: 8.0.into(), ..Border::default() },
+            ..container::Style::default()
+        })
+    });
+    Some(pin(stack![img, count]).x(at.x - size / 2.0).y(at.y - size / 2.0).into())
 }

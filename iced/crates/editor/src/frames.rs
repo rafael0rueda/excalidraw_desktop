@@ -99,6 +99,76 @@ impl Editor {
         }
     }
 
+    /// The frame selected, if it is all that is.
+    pub fn selected_frame(&self) -> Option<String> {
+        let [id] = self.selection.as_slice() else { return None };
+        self.visible(id).filter(|e| is_frame(e)).map(|e| e.id.clone())
+    }
+
+    /// "Select all elements in frame": what the selected frame holds, but
+    /// not labels, which go with their shapes.
+    pub fn select_in_frame(&mut self) {
+        let Some(frame) = self.selected_frame() else { return };
+        self.editing_group = None;
+        self.selection = self
+            .scene
+            .visible()
+            .filter(|e| e.frame_id.as_deref() == Some(frame.as_str()) && e.text.as_ref().is_none_or(|t| t.container_id.is_none()))
+            .map(|e| e.id.clone())
+            .collect();
+    }
+
+    /// "Remove all elements from frame": they stay where they are, no
+    /// longer the selected frame's.
+    pub fn empty_frame(&mut self) {
+        let Some(frame) = self.selected_frame() else { return };
+        self.begin();
+        for id in self.with_labels(self.frame_children(&frame)) {
+            self.change(&id, vec![update("frameId", Value::Null)]);
+        }
+        self.commit();
+    }
+
+    /// Whether the selection can be wrapped in a frame: no frame is in it.
+    pub fn can_wrap_in_frame(&self) -> bool {
+        let selected = self.selected();
+        !selected.is_empty() && !selected.iter().any(|e| is_frame(e))
+    }
+
+    /// "Wrap selection in frame": a new frame a little larger than the
+    /// selection, which becomes its (`actionWrapSelectionInFrame`).
+    pub fn wrap_in_frame(&mut self) {
+        /// The action's `PADDING`.
+        const AROUND: f64 = 16.0;
+        if !self.can_wrap_in_frame() {
+            return;
+        }
+        let Some([x, y, x2, y2]) = self.selection_bounds() else { return };
+        let picked: Vec<Element> = self.selected().into_iter().cloned().collect();
+        let within = self.group_in().map(str::to_owned);
+        let mut raw = scene::edit::new_element("frame", x - AROUND, y - AROUND, &self.style);
+        frame_style(&mut raw);
+        raw.insert("width".into(), scene::edit::num(x2 - x + AROUND * 2.0));
+        raw.insert("height".into(), scene::edit::num(y2 - y + AROUND * 2.0));
+        self.begin();
+        // Out of the group being edited: a group is in a frame whole.
+        for e in &picked {
+            if let Some(i) = e.group_ids.iter().position(|g| Some(g) == within.as_ref()) {
+                self.change(&e.id, vec![update("groupIds", json!(e.group_ids[..i]))]);
+            }
+        }
+        let Some(frame) = self.add(self.scene.elements.len(), raw) else {
+            self.commit();
+            return;
+        };
+        for id in self.with_labels(picked.into_iter().map(|e| e.id).collect()) {
+            self.change(&id, vec![update("frameId", frame.as_str())]);
+        }
+        self.commit();
+        self.editing_group = None;
+        self.selection = vec![frame];
+    }
+
     /// The topmost frame `p` is inside, other than those in `except`.
     pub fn frame_at(&self, p: Point, except: &HashSet<String>) -> Option<String> {
         self.scene

@@ -16,6 +16,9 @@ pub enum Action {
     Paste,
     CopyPng,
     CopySvg,
+    SelectInFrame,
+    EmptyFrame,
+    WrapInFrame,
     AutoResize,
     Crop,
     CopyStyles,
@@ -40,6 +43,8 @@ pub enum Action {
     UnlockAll,
     ToggleGrid,
     ToggleSnapping,
+    ToggleZen,
+    ToggleView,
 }
 
 /// The menu's width, and an entry's height, for keeping it on screen.
@@ -76,19 +81,37 @@ impl App {
         use Action::*;
         use Entry::{Item, Rule};
         let editor = &self.tab().doc.editor;
+        let grid = Item(if editor.grid_size().is_some() { "Hide grid" } else { "Show grid" }, "Ctrl+'", ToggleGrid);
+        let zen = Item(if self.zen { "Exit zen mode" } else { "Zen mode" }, "Alt+Z", ToggleZen);
+        let view = Item(if self.view_mode { "Exit view mode" } else { "View mode" }, "Alt+R", ToggleView);
+        if self.view_mode {
+            let copies = [Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg)];
+            let mut v = Vec::new();
+            if !editor.selection.is_empty() {
+                v.push(Item("Copy", "Ctrl+C", Copy));
+            }
+            v.extend(copies);
+            v.extend([Rule, grid, zen, view]);
+            return v;
+        }
         if editor.selection.is_empty() {
             let mut v = vec![Item("Paste", "Ctrl+V", Paste), Rule, Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Select all", "Ctrl+A", SelectAll)];
             if editor.any_locked() {
                 v.push(Item("Unlock all", "", UnlockAll));
             }
-            v.push(Rule);
+            v.extend([Rule, grid]);
             v.push(Item(if self.snapping { "Stop snapping to objects" } else { "Snap to objects" }, "Alt+S", ToggleSnapping));
-            v.push(Item(if editor.grid_size().is_some() { "Hide grid" } else { "Show grid" }, "Ctrl+'", ToggleGrid));
+            v.extend([zen, view]);
             return v;
         }
         let selected = editor.selection.len();
         let grouped = editor.can_ungroup();
         let mut v = vec![Item("Cut", "Ctrl+X", Cut), Item("Copy", "Ctrl+C", Copy), Item("Paste", "Ctrl+V", Paste), Rule];
+        if editor.selected_frame().is_some() {
+            v.extend([Item("Select all elements in frame", "", SelectInFrame), Item("Remove all elements from frame", "", EmptyFrame), Rule]);
+        } else if editor.can_wrap_in_frame() {
+            v.extend([Item("Wrap selection in frame", "", WrapInFrame), Rule]);
+        }
         v.extend([Item("Copy to clipboard as PNG", "Ctrl+Shift+C", CopyPng), Item("Copy to clipboard as SVG", "", CopySvg), Rule, Item("Copy styles", "Ctrl+Alt+C", CopyStyles), Item("Paste styles", "Ctrl+Alt+V", PasteStyles), Rule]);
         if selected > 1 {
             v.push(Item("Group selection", "Ctrl+G", Group));
@@ -166,6 +189,9 @@ impl App {
                 let selection = !editor.selection.is_empty();
                 return self.copy_svg_of(selection);
             }
+            Action::SelectInFrame => editor.select_in_frame(),
+            Action::EmptyFrame => editor.empty_frame(),
+            Action::WrapInFrame => editor.wrap_in_frame(),
             Action::AutoResize => editor.enable_auto_resize(),
             Action::Crop => {
                 self.start_crop();
@@ -194,6 +220,8 @@ impl App {
             Action::UnlockAll => editor.unlock_all(),
             Action::ToggleGrid => self.toggle_grid(),
             Action::ToggleSnapping => self.toggle_snapping(),
+            Action::ToggleZen => self.toggle_zen(),
+            Action::ToggleView => self.toggle_view_mode(),
         }
         Task::none()
     }

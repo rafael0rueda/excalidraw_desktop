@@ -1746,3 +1746,203 @@ fn a_click_with_the_grid_on_moves_nothing() {
     drag(&mut ed, [3.0, 30.0], [13.0, 30.0], NONE);
     assert_eq!((get(&ed, &id).x, get(&ed, &id).y), (20.0, 0.0));
 }
+
+#[test]
+fn a_frame_is_filled_emptied_and_put_round_a_selection() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    let b = rect(&mut ed, 200.0, 40.0, 50.0, 60.0);
+    let out = rect(&mut ed, 600.0, 0.0, 50.0, 50.0);
+    ed.edit_at_element(&a);
+    ed.set_text("label");
+    ed.finish_text();
+    let label = label_of(&ed, &a).id;
+    ed.select(vec![a.clone(), b.clone()]);
+    assert!(ed.can_wrap_in_frame() && ed.selected_frame().is_none());
+    ed.wrap_in_frame();
+    let f = ed.selected_frame().expect("the frame is selected");
+    let fe = get(&ed, &f);
+    assert_eq!([fe.x, fe.y, fe.width, fe.height], [-16.0, -16.0, 282.0, 132.0]);
+    assert!(!ed.can_wrap_in_frame(), "not a frame in a frame");
+    let mut held = ed.frame_children(&f);
+    held.sort();
+    let mut want = vec![a.clone(), b.clone(), label.clone()];
+    want.sort();
+    assert_eq!(held, want);
+    assert_eq!(get(&ed, &out).frame_id, None);
+
+    ed.select_in_frame();
+    assert_eq!(ed.selection, vec![a.clone(), b.clone()], "the label goes with its shape");
+    ed.select(vec![f.clone()]);
+    ed.empty_frame();
+    assert!(ed.frame_children(&f).is_empty());
+    assert_eq!(ed.selection, vec![f.clone()]);
+    ed.undo();
+    assert_eq!(ed.frame_children(&f).len(), 3);
+    ed.undo();
+    assert!(ed.visible(&f).is_none(), "wrapping is one undo step");
+    assert_eq!(get(&ed, &a).frame_id, None);
+}
+
+#[test]
+fn wrapping_part_of_a_group_takes_it_out_of_the_group() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    let b = rect(&mut ed, 200.0, 0.0, 100.0, 60.0);
+    ed.select(vec![a.clone(), b.clone()]);
+    ed.group();
+    ed.double_click([0.0, 30.0]);
+    ed.select(vec![a.clone()]);
+    assert_eq!(ed.selection, vec![a.clone()]);
+    ed.wrap_in_frame();
+    assert!(get(&ed, &a).group_ids.is_empty());
+    assert_eq!(get(&ed, &b).group_ids.len(), 1);
+    assert_eq!(get(&ed, &a).frame_id, ed.selected_frame());
+}
+
+#[test]
+fn clearing_the_canvas_is_one_undo_step() {
+    let mut ed = empty();
+    let a = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    rect(&mut ed, 200.0, 0.0, 100.0, 60.0);
+    ed.select(vec![a.clone()]);
+    ed.toggle_lock();
+    ed.toggle_grid();
+    ed.style.stroke_width = 4.0;
+    ed.clear();
+    assert!(ed.ids().is_empty() && ed.selection.is_empty());
+    assert_eq!(ed.style.stroke_width, Style::default().stroke_width);
+    assert!(ed.grid_size().is_some(), "the grid stays");
+    ed.undo();
+    assert_eq!(ed.ids().len(), 2);
+}
+
+#[test]
+fn alt_arrow_goes_from_shape_to_shape() {
+    const ALT: Modifiers = Modifiers { shift: false, alt: true, ctrl: false };
+    let mut ed = empty();
+    let start = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    let add = |ed: &mut Editor, from: &str, key: Key| {
+        ed.select(vec![from.to_owned()]);
+        ed.key(key, CTRL);
+        ed.ctrl_released();
+        ed.selection[0].clone()
+    };
+    let r1 = add(&mut ed, &start, Key::Right);
+    let r2 = add(&mut ed, &start, Key::Right);
+    let above = add(&mut ed, &r1, Key::Up);
+    ed.select(vec![start.clone()]);
+    let go = |ed: &mut Editor, key: Key| {
+        assert!(ed.key(key, ALT));
+        assert_eq!(ed.selection.len(), 1);
+        ed.selection[0].clone()
+    };
+    // Round the two on the right.
+    assert_eq!(go(&mut ed, Key::Right), r1);
+    assert_eq!(go(&mut ed, Key::Right), r2);
+    assert_eq!(go(&mut ed, Key::Right), r1);
+    // Alt let go: on from there, and with nothing on that side, to one
+    // joined on another that it has not come from.
+    ed.alt_released();
+    assert_eq!(go(&mut ed, Key::Up), above);
+    ed.alt_released();
+    ed.select(vec![start.clone()]);
+    assert_eq!(go(&mut ed, Key::Down), r1, "nothing below: the first joined at all");
+    assert_eq!(go(&mut ed, Key::Down), above, "and on, not back");
+    assert_eq!(go(&mut ed, Key::Down), r1, "which is below it");
+    assert_eq!((get(&ed, &start).x, get(&ed, &above).y), (0.0, -160.0), "nothing is moved");
+    // Several selected: a nudge, as before.
+    ed.select(vec![start.clone(), r1.clone()]);
+    ed.key(Key::Right, ALT);
+    assert_eq!(get(&ed, &start).x, 1.0);
+}
+
+#[test]
+fn alt_arrow_goes_between_groups_along_straight_arrows() {
+    const ALT: Modifiers = Modifiers { shift: false, alt: true, ctrl: false };
+    let mut ed = empty();
+    // As library items are: a shape with others inside it, in one group.
+    let mut item = |x: f64| {
+        let ids = vec![rect(&mut ed, x, 0.0, 140.0, 80.0), rect(&mut ed, x + 10.0, 10.0, 120.0, 60.0)];
+        ed.select(ids.clone());
+        ed.group();
+        ids
+    };
+    let (a, b, c) = (item(0.0), item(300.0), item(600.0));
+    let mut arrow = |from: Point, to: Point| {
+        ed.tool = Tool::Arrow;
+        drag(&mut ed, from, to, NONE);
+        let id = ed.selection[0].clone();
+        assert!(!get(&ed, &id).linear.as_ref().unwrap().elbowed);
+        assert!(binding(&ed, &id, "startBinding").is_some() && binding(&ed, &id, "endBinding").is_some());
+    };
+    arrow([143.0, 40.0], [297.0, 45.0]);
+    arrow([443.0, 40.0], [597.0, 35.0]);
+    ed.tool = Tool::Selection;
+    ed.select(vec![a[0].clone()]);
+    let mut go = |key: Key, want: &[String]| {
+        assert!(ed.key(key, ALT));
+        assert_eq!(ed.selection, want);
+        ed.alt_released();
+    };
+    go(Key::Right, &b);
+    go(Key::Right, &c);
+    go(Key::Left, &b);
+    go(Key::Left, &a);
+    // In one go, Alt held.
+    ed.key(Key::Right, ALT);
+    ed.key(Key::Right, ALT);
+    assert_eq!(ed.selection, c);
+    ed.alt_released();
+    // More than one group: a nudge, as before.
+    ed.select(vec![a[0].clone(), b[0].clone()]);
+    ed.key(Key::Right, ALT);
+    assert_eq!(get(&ed, &a[0]).x, 1.0);
+}
+
+#[test]
+fn a_previewed_colour_leaves_nothing_behind() {
+    let mut ed = empty();
+    let id = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);
+    ed.undo();
+    ed.redo();
+    ed.select(vec![id.clone()]);
+    ed.mark_saved();
+    let (was, style) = (get(&ed, &id).raw().clone(), ed.style.stroke_color.clone());
+    ed.preview_prop(Prop::StrokeColor("#e03131".into()));
+    ed.preview_prop(Prop::BackgroundColor("#ffffff".into()));
+    assert_eq!(get(&ed, &id).background_color, "#ffffff");
+    assert_ne!(get(&ed, &id).stroke_color, "#e03131", "one at a time");
+    ed.take_changes();
+    ed.drop_preview();
+    assert!(ed.take_changes().ids.contains(&id), "drawn again");
+    assert_eq!(*get(&ed, &id).raw(), was);
+    assert_eq!(ed.style.stroke_color, style);
+    assert!(!ed.is_dirty());
+    ed.set_prop(Prop::StrokeColor("#e03131".into()));
+    ed.undo();
+    assert_eq!(get(&ed, &id).stroke_color, style, "one undo step for the one kept");
+}
+
+#[test]
+fn library_items_go_down_in_a_square_grid() {
+    let mut ed = empty();
+    // The same id in both: each keeps its own.
+    let item = |w: f64, h: f64| {
+        let mut e = new_element("rectangle", 500.0, 40.0, &Style::default());
+        e.insert("id".into(), json!("same"));
+        e.insert("width".into(), json!(w));
+        e.insert("height".into(), json!(h));
+        vec![Value::Object(e)]
+    };
+    assert!(ed.insert_grid(&[item(100.0, 40.0), item(60.0, 80.0), item(20.0, 20.0)], [0.0, 0.0]));
+    assert_eq!(ed.selection.len(), 3);
+    let at: Vec<Point> = ed.selection.iter().map(|id| [get(&ed, id).x, get(&ed, id).y]).collect();
+    // Two to a row, 50 apart; each in the middle of its column and row.
+    let rel = |i: usize| [at[i][0] - at[0][0], at[i][1] - at[0][1]];
+    assert_eq!((rel(1), rel(2)), ([150.0, -20.0], [40.0, 110.0]));
+    let b = ed.selection_bounds().unwrap();
+    assert_eq!([b[0] + b[2], b[1] + b[3]], [0.0, 0.0], "centred");
+    ed.undo();
+    assert!(ed.ids().is_empty(), "one undo step");
+}

@@ -32,10 +32,14 @@ impl App {
     /// they are not in it.
     pub fn keep_flowchart(&mut self) {
         let editor = &mut self.tab_mut().doc.editor;
-        if !editor.ctrl_released() {
-            return;
+        if editor.ctrl_released() {
+            self.selection_into_view();
         }
-        let Some(b) = editor.selection_bounds() else { return };
+    }
+
+    /// The selection brought to the middle, if it is not all in view.
+    pub fn selection_into_view(&mut self) {
+        let Some(b) = self.tab().doc.editor.selection_bounds() else { return };
         let mut view = self.tab().view;
         let (a, z) = (view.to_screen([b[0], b[1]]), view.to_screen([b[2], b[3]]));
         if a.x < 0.0 || a.y < 0.0 || z.x > self.size.width || z.y > self.size.height {

@@ -86,6 +86,8 @@ pub enum Input {
     /// The right button: where in the drawing, and where in the widget.
     Context([f64; 2], Point),
     View(View),
+    /// View mode: pressed and let go without panning.
+    Click([f64; 2]),
 }
 
 /// Time spent drawing, for the benchmark: (rebuilding caches, total).
@@ -116,6 +118,10 @@ pub struct SceneView<'a, Message> {
     pub found_at: Option<usize>,
     /// Dragging pans instead of editing: the Hand tool, or Space held.
     pub panning: bool,
+    /// View mode: no handles, and a press that does not pan is a click.
+    pub view_only: bool,
+    /// Zen mode: snap lines are only their crosses, larger.
+    pub zen: bool,
     pub timings: Option<&'a RefCell<Timings>>,
     pub on_input: Box<dyn Fn(Input) -> Message + 'a>,
 }
@@ -221,8 +227,10 @@ impl<Message> SceneView<'_, Message> {
     fn snap_lines(&self, frame: &mut Frame<Renderer>) {
         // `SNAP_COLOR_LIGHT`, `SNAP_COLOR_DARK`.
         let dark = self.background.relative_luminance() < 0.5;
-        let color = if dark { Color::from_rgb8(0xff, 0, 0) } else { Color::from_rgb8(0xff, 0x6b, 0x6b) };
-        let line = Stroke::default().with_width(1.0).with_color(color);
+        let color = if dark && !self.zen { Color::from_rgb8(0xff, 0, 0) } else { Color::from_rgb8(0xff, 0x6b, 0x6b) };
+        // Zen mode: half as large again, and without the long lines.
+        let (size, lines) = if self.zen { (1.5, false) } else { (1.0, true) };
+        let line = Stroke::default().with_width(size).with_color(color);
         let to = |p: [f64; 2]| self.view.to_screen(p);
         let path = Path::new(|b| {
             let mut draw = |from: Point, to: Point| {
@@ -232,13 +240,15 @@ impl<Message> SceneView<'_, Message> {
             for snap in &self.editor.snap_lines {
                 let crosses = match snap {
                     editor::SnapLine::Points(points) => {
-                        if let (Some(first), Some(last)) = (points.first(), points.last()) {
+                        if let (Some(first), Some(last), true) = (points.first(), points.last(), lines) {
                             draw(to(*first), to(*last));
                         }
                         points.as_slice()
                     }
                     editor::SnapLine::Pointer(at, pointer) => {
-                        draw(to(*at), to(*pointer));
+                        if lines {
+                            draw(to(*at), to(*pointer));
+                        }
                         std::slice::from_ref(at)
                     }
                     editor::SnapLine::Gap { from, to: end, horizontal } => {
@@ -246,16 +256,21 @@ impl<Message> SceneView<'_, Message> {
                         // Bars at both ends, and two short ones in the middle.
                         let (across, along) = if *horizontal { (Vector::new(0.0, 8.0), Vector::new(2.0, 0.0)) } else { (Vector::new(8.0, 0.0), Vector::new(0.0, 2.0)) };
                         let middle = from + (end - from) * 0.5;
-                        draw(from, end);
-                        for (at, half) in [(from, across), (end, across), (middle - along, across * 0.5), (middle + along, across * 0.5)] {
-                            draw(at - half, at + half);
+                        if lines {
+                            draw(from, end);
+                            draw(from - across, from + across);
+                            draw(end - across, end + across);
+                        }
+                        for at in [middle - along, middle + along] {
+                            draw(at - across * 0.5, at + across * 0.5);
                         }
                         &[]
                     }
                 };
                 for p in crosses.iter().map(|p| to(*p)) {
-                    draw(p - Vector::new(2.0, 2.0), p + Vector::new(2.0, 2.0));
-                    draw(p - Vector::new(-2.0, 2.0), p + Vector::new(-2.0, 2.0));
+                    let half = 2.0 * size;
+                    draw(p - Vector::new(half, half), p + Vector::new(half, half));
+                    draw(p - Vector::new(-half, half), p + Vector::new(-half, half));
                 }
             }
         });
@@ -287,7 +302,7 @@ impl<Message> SceneView<'_, Message> {
                 frame.stroke(&outline(&h.corners.map(to)), line);
             }
             let size = 8.0;
-            for (handle, at) in h.handles.iter().filter(|_| cropping.is_none()) {
+            for (handle, at) in h.handles.iter().filter(|_| cropping.is_none() && !self.view_only) {
                 let p = to(*at);
                 let shape = if *handle == Handle::Rotation {
                     Path::circle(p, size / 2.0)
@@ -303,7 +318,7 @@ impl<Message> SceneView<'_, Message> {
         }
         // The line editor: a circle on every point, a fainter one in the
         // middle of each segment to add a point there.
-        for handle in ed.point_handles() {
+        for handle in if self.view_only { Vec::new() } else { ed.point_handles() } {
             match handle {
                 editor::PointHandle::Point(i, at) => {
                     let dot = Path::circle(to(at), 5.0);
@@ -563,8 +578,11 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
                 }
                 shell.capture_event();
             }
-            Event::Mouse(mouse::Event::ButtonReleased(_)) => {
-                if state.pan.take().is_some() {
+            Event::Mouse(mouse::Event::ButtonReleased(button)) => {
+                if let Some((start, pan)) = state.pan.take() {
+                    if self.view_only && *button == mouse::Button::Left && pan == self.view.pan {
+                        shell.publish((self.on_input)(Input::Click(self.view.to_scene(start))));
+                    }
                     shell.capture_event();
                 }
                 if state.editing {
@@ -630,6 +648,10 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
         let state = tree.state.downcast_ref::<State>();
         if state.pan.is_some() {
             return mouse::Interaction::Grabbing;
+        }
+        let over = cursor.position_in(layout.bounds()).map(|p| self.view.to_scene(p));
+        if self.view_only && over.is_some_and(|p| self.editor.link_at(p).is_some()) {
+            return mouse::Interaction::Pointer;
         }
         if self.panning {
             return mouse::Interaction::Grab;

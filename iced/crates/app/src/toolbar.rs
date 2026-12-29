@@ -39,7 +39,10 @@ fn keyed<'a>(look: Look, i: Icon, key: &str) -> Element<'a, Message> {
     stack![container(icon(i, look.text, 18.0)).center(Length::Fill), badge].width(26).height(24).into()
 }
 
-pub fn toolbar(look: Look, editor: &Editor) -> Element<'_, Message> {
+/// In zen mode, the tools alone: no key badges, no undo and redo (which
+/// Excalidraw has at the bottom, and hides).
+pub fn toolbar(look: Look, editor: &Editor, zen: bool) -> Element<'_, Message> {
+    let keyed = |look, i, key: &str| keyed(look, i, if zen { "" } else { key });
     let mut tools = row![].spacing(2).align_y(Alignment::Center);
     let locked = editor.tool_locked;
     let lock = button(container(icon(Icon::Lock(locked), look.text, 18.0)).center(Length::Fill).width(26).height(24)).on_press(Message::ToggleLock).padding(3).style(chip(look, locked));
@@ -57,7 +60,9 @@ pub fn toolbar(look: Look, editor: &Editor) -> Element<'_, Message> {
     tools = tools.push(tip(look, eraser, "Eraser — E or 0".into()));
     let undo = button(container(icon(Icon::Undo, look.text, 18.0)).center(Length::Fill).width(26).height(24)).on_press_maybe(editor.can_undo().then_some(Message::Undo)).padding(3).style(chip(look, false));
     let redo = button(container(icon(Icon::Redo, look.text, 18.0)).center(Length::Fill).width(26).height(24)).on_press_maybe(editor.can_redo().then_some(Message::Redo)).padding(3).style(chip(look, false));
-    tools = tools.push(divider(look)).push(tip(look, undo, "Undo — Ctrl+Z".into())).push(tip(look, redo, "Redo — Ctrl+Shift+Z".into()));
+    if !zen {
+        tools = tools.push(divider(look)).push(tip(look, undo, "Undo — Ctrl+Z".into())).push(tip(look, redo, "Redo — Ctrl+Shift+Z".into()));
+    }
     let bar = row![Space::new().width(Length::Fill), container(tools).padding(4).style(island(look)), Space::new().width(Length::Fill)];
     container(bar).padding(8).width(Length::Fill).into()
 }

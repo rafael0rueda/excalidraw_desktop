@@ -23,7 +23,7 @@ const LOOKS: [&str; 11] =
 impl Editor {
     /// The shapes joined to `node` by elbow arrows on side `to`
     /// (`getSuccessors`, `getPredecessors`).
-    fn joined(&self, node: &Element, to: Heading) -> Vec<Element> {
+    pub(crate) fn joined(&self, node: &Element, to: Heading) -> Vec<Element> {
         let mut out = Vec::new();
         for from_here in [true, false] {
             for a in self.scene.visible() {

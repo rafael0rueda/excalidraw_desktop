@@ -23,6 +23,7 @@ mod history;
 mod insert;
 mod links;
 mod multipoint;
+mod navigate;
 mod props;
 mod search;
 mod segments;
@@ -240,6 +241,11 @@ pub struct Editor {
     crop: Option<crop::Cropping>,
     /// The group whose elements are being picked one by one.
     editing_group: Option<String>,
+    /// Where Alt+arrow has been.
+    tour: navigate::Tour,
+    /// A change being shown but not made: the style and whether the
+    /// drawing was changed, before it.
+    previewing: Option<(Style, bool)>,
     measure: Box<dyn Measure>,
 }
 
@@ -299,6 +305,8 @@ impl Editor {
             erasing: HashSet::new(),
             copied_styles: None,
             editing_group: None,
+            tour: navigate::Tour::default(),
+            previewing: None,
             crop: None,
             measure: Box::new(Approx),
         }
@@ -1091,6 +1099,11 @@ impl Editor {
         if let (Some(side), true, false, None) = (side, m.ctrl, m.shift, &self.editing) {
             return self.flowchart(side);
         }
+        if let (Some(side), true, None, None) = (side, m.alt && !m.ctrl, &self.editing, &self.gesture) {
+            if self.explore(side) {
+                return true;
+            }
+        }
         match self.gesture {
             Some(Gesture::Points { .. }) if matches!(key, Key::Escape | Key::Enter) => {
                 self.finish_points();
@@ -1288,6 +1301,26 @@ impl Editor {
         }
         self.commit();
         self.selection.clear();
+    }
+
+    /// "Reset the canvas" (`actionClearCanvas`): everything deleted, locked
+    /// or not, and new elements look as they first did. One undo step.
+    pub fn clear(&mut self) {
+        self.finish_text();
+        self.finish_open();
+        self.finish_crop();
+        self.cancel_gesture();
+        let ids: Vec<String> = self.scene.visible().map(|e| e.id.clone()).collect();
+        self.begin();
+        for id in &ids {
+            self.change(id, vec![update("isDeleted", true)]);
+        }
+        self.commit();
+        self.selection.clear();
+        self.editing_group = None;
+        self.selected_point = None;
+        self.style = Style::default();
+        (self.font_family, self.font_size, self.text_align) = (5.0, 20.0, "left".into());
     }
 
     // --- the line editor

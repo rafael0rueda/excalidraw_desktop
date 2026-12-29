@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.6.0. If you built a different version, use the one
+The commands name version 0.7.0. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.6.0-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.7.0-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.6.0_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.7.0_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -207,6 +207,7 @@ key's position, and tab numbers always use the number row.
 | Edit a line's points | Double-click |
 | Let go of an elbow arrow's segment | Double-click its handle |
 | Add a joined shape | Ctrl+Arrow |
+| Go to a joined shape | Alt+Arrow |
 | Add or edit text | Double-click or Enter |
 | Finish typing | Escape or Ctrl+Enter |
 | Crop an image | Double-click or Enter |
@@ -223,6 +224,8 @@ key's position, and tab numbers always use the number row.
 | Move left or right a page | Shift+PageUp, Shift+PageDown |
 | Grid | Ctrl+' |
 | Snap to objects | Alt+S, or hold Ctrl |
+| View mode | Alt+R |
+| Zen mode | Alt+Z |
 
 ### Editing
 
@@ -231,13 +234,19 @@ key's position, and tab numbers always use the number row.
 | Undo | Ctrl+Z |
 | Redo | Ctrl+Shift+Z or Ctrl+Y |
 | Cut, copy, paste | Ctrl+X, Ctrl+C, Ctrl+V |
+| Select several library shapes | Shift+Click |
 | Paste as plain text | Ctrl+Shift+V |
 | Duplicate | Ctrl+D or Alt+Drag |
 | Select all | Ctrl+A |
 | Find text | Ctrl+F |
 | Delete | Delete |
+| Reset the canvas | Ctrl+Delete |
 | Move | Arrow keys, further with Shift |
 | Copy, paste styles | Ctrl+Alt+C, Ctrl+Alt+V |
+| Stroke, background colour | S, G |
+| Font | Shift+F |
+| Pick the stroke colour from the window | Shift+S |
+| Pick the background colour from the window | I or Shift+G |
 | Smaller, larger text | Ctrl+Shift+<, Ctrl+Shift+> |
 | Link | Ctrl+K |
 | Lock or unlock | Ctrl+Shift+L |
@@ -416,10 +425,8 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **A few of Excalidraw's extras are missing:** view and zen modes, the
-  eyedropper, the laser pointer, the command palette, stats, importing Mermaid
-  and spreadsheet cells, resetting the canvas, and the menu actions for
-  selecting or emptying a frame. The lists in
+- **A few of Excalidraw's extras are missing:** the laser pointer, the command
+  palette, stats, and importing Mermaid and spreadsheet cells. The lists in
   [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open

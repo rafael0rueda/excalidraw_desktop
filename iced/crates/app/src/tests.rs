@@ -377,7 +377,7 @@ fn files_tabs_autosave_recovery_and_quit() {
     assert_eq!(app.library.items.len(), 45);
     // Removing asks first.
     send(&mut app, Message::Library(Msg::Remove(first.clone())));
-    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItem { .. })));
+    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItems { .. })));
     send(&mut app, Message::Answer(Answer::Confirm));
     assert_eq!(app.library.items.len(), 44);
     assert_eq!(library::parse(&std::fs::read_to_string(&lib_file).unwrap()).unwrap().len(), 44);
@@ -670,7 +670,7 @@ fn library_items_are_dragged_onto_the_drawing() {
     send(&mut app, Message::Library(Msg::Grab(id.clone())));
     send(&mut app, Message::Library(Msg::DragMove(Point::new(200.0, 300.0))));
     send(&mut app, Message::Library(Msg::Remove(id.clone())));
-    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItem { .. })));
+    assert!(matches!(app.prompt, Some(Prompt::RemoveLibraryItems { .. })));
     assert!(app.library.drag.is_none(), "a dialog lets go of it");
     send(&mut app, Message::Answer(Answer::Cancel));
     send(&mut app, Message::Library(Msg::Drop));
@@ -905,4 +905,259 @@ fn an_image_is_cropped_and_drawn_so() {
     press(&mut app, Key::Named(Named::Escape), keyboard::Modifiers::empty());
     assert!(app.crop_ghost().is_none() && app.tab().doc.layers.cropping.is_none());
     assert_eq!(app.tab().doc.editor.selection, [id]);
+}
+
+fn alt(app: &mut App, c: &str) {
+    press(app, Key::Character(c.into()), keyboard::Modifiers::ALT);
+}
+
+fn elements(app: &App) -> usize {
+    app.tab().doc.editor.scene.visible().count()
+}
+
+#[test]
+fn view_mode_only_looks() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    send(&mut app, Message::Tool(Tool::Rectangle));
+    app.popup = Some(properties::Popup::Stroke);
+    alt(&mut app, "r");
+    assert!(app.view_mode && app.popup.is_none());
+    assert_eq!(app.tab().doc.editor.tool, Tool::Selection);
+    // Nothing that changes the drawing works.
+    let command = keyboard::Modifiers::CTRL;
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    press(&mut app, Key::Character("a".into()), command);
+    assert!(app.tab().doc.editor.selection.is_empty());
+    press(&mut app, Key::Character("r".into()), keyboard::Modifiers::empty());
+    assert_eq!(app.tab().doc.editor.tool, Tool::Selection);
+    press(&mut app, Key::Character("z".into()), command);
+    assert_eq!(elements(&app), 1);
+    alt(&mut app, "s");
+    assert!(!app.snapping);
+    // Zooming and the grid do.
+    press(&mut app, Key::Character("0".into()), command);
+    press(&mut app, Key::Character("=".into()), command);
+    assert!((app.tab().view.zoom - 1.1).abs() < 1e-6);
+    press(&mut app, Key::Character("'".into()), command);
+    assert!(app.tab().doc.editor.grid_size().is_some());
+    // A right click selects, to copy; a click lets go again.
+    send(&mut app, Message::Input(Input::Context([0.0, 20.0], Point::new(50.0, 50.0))));
+    assert_eq!(app.tab().doc.editor.selection.len(), 1);
+    send(&mut app, Message::Input(Input::Click([300.0, 300.0])));
+    assert!(app.context.is_none(), "the first click closes the menu");
+    send(&mut app, Message::Input(Input::Click([300.0, 300.0])));
+    assert!(app.tab().doc.editor.selection.is_empty());
+    // Out again, and all of it works.
+    alt(&mut app, "r");
+    press(&mut app, Key::Character("a".into()), command);
+    assert_eq!(app.tab().doc.editor.selection.len(), 1);
+}
+
+#[test]
+fn view_mode_ends_what_is_half_done() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    // A drag under way goes back.
+    let before = app.tab().doc.editor.scene.to_file_json();
+    send(&mut app, Message::Input(Input::Down([0.0, 20.0], NONE)));
+    send(&mut app, Message::Input(Input::Move([60.0, 90.0], NONE)));
+    alt(&mut app, "r");
+    assert!(!app.tab().doc.editor.is_busy());
+    let place = |json: &str| scene::Scene::parse(json).unwrap().elements.iter().map(|e| (e.x, e.y)).collect::<Vec<_>>();
+    assert_eq!(place(&app.tab().doc.editor.scene.to_file_json()), place(&before));
+}
+
+#[test]
+fn zen_mode_closes_the_side_panels_and_works_in_view_mode() {
+    let mut app = blank();
+    app.library.open = true;
+    alt(&mut app, "z");
+    assert!(app.zen && !app.library.open);
+    alt(&mut app, "r");
+    alt(&mut app, "z");
+    assert!(!app.zen && app.view_mode);
+    send(&mut app, Message::Context(context_menu::Action::ToggleZen));
+    assert!(app.zen);
+}
+
+#[test]
+fn alt_arrow_brings_the_joined_shape_into_view() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let start = app.tab().doc.editor.selection.clone();
+    press(&mut app, Key::Named(Named::ArrowRight), keyboard::Modifiers::CTRL);
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    let node = app.tab().doc.editor.selection.clone();
+    app.tab_mut().doc.editor.select(start.clone());
+    app.tab_mut().view = View { pan: iced::Vector::new(app.size.width - 100.0, 100.0), zoom: 1.0 };
+    press(&mut app, Key::Named(Named::ArrowRight), keyboard::Modifiers::ALT);
+    assert_eq!(app.tab().doc.editor.selection, node);
+    let b = app.tab().doc.editor.selection_bounds().unwrap();
+    assert!(app.tab().view.to_screen([b[2], b[3]]).x < app.size.width);
+    press(&mut app, Key::Named(Named::ArrowLeft), keyboard::Modifiers::ALT);
+    assert_eq!(app.tab().doc.editor.selection, start);
+}
+
+#[test]
+fn the_canvas_is_reset_after_a_question() {
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let stroke = app.tab().doc.editor.style.stroke_color.clone();
+    app.tab_mut().doc.editor.style.stroke_color = "#e03131".into();
+    press(&mut app, Key::Named(Named::Delete), keyboard::Modifiers::CTRL);
+    assert!(matches!(app.prompt, Some(Prompt::ClearCanvas { .. })));
+    press(&mut app, Key::Named(Named::Escape), keyboard::Modifiers::empty());
+    assert!(app.prompt.is_none() && elements(&app) == 1);
+    press(&mut app, Key::Named(Named::Backspace), keyboard::Modifiers::CTRL);
+    send(&mut app, Message::Answer(Answer::Confirm));
+    assert_eq!(elements(&app), 0);
+    assert_eq!(app.tab().doc.editor.style.stroke_color, stroke, "the theme's again");
+    send(&mut app, Message::Undo);
+    assert_eq!(elements(&app), 1);
+    // Not while only looking.
+    alt(&mut app, "r");
+    press(&mut app, Key::Named(Named::Delete), keyboard::Modifiers::CTRL);
+    assert!(app.prompt.is_none());
+}
+
+#[test]
+fn frames_from_the_right_click_menu() {
+    use context_menu::Action;
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let shape = app.tab().doc.editor.selection.clone();
+    send(&mut app, Message::Context(Action::WrapInFrame));
+    let frame = app.tab().doc.editor.selected_frame().unwrap();
+    send(&mut app, Message::Context(Action::SelectInFrame));
+    assert_eq!(app.tab().doc.editor.selection, shape);
+    app.tab_mut().doc.editor.select(vec![frame.clone()]);
+    send(&mut app, Message::Context(Action::EmptyFrame));
+    assert!(app.tab().doc.editor.frame_children(&frame).is_empty());
+}
+
+/// A 4 × 4 window: red above, blue below.
+fn red_over_blue() -> window::Screenshot {
+    let rgba: Vec<u8> = (0..16).flat_map(|i| if i < 8 { [0xe0, 0x31, 0x31, 255] } else { [0x19, 0x71, 0xc2, 255] }).collect();
+    window::Screenshot::new(rgba, Size::new(4, 4), 2.0)
+}
+
+#[test]
+fn the_eyedropper_picks_from_the_window() {
+    use eyedropper::Msg;
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    let colours = |app: &App| {
+        let e = app.tab().doc.editor.scene.visible().next().unwrap();
+        (e.stroke_color.clone(), e.background_color.clone())
+    };
+    let first = colours(&app);
+    let to = |app: &mut App, m: Msg| send(app, Message::Eyedropper(m));
+    press(&mut app, Key::Character("s".into()), keyboard::Modifiers::SHIFT);
+    assert!(app.eyedropper.is_some());
+    to(&mut app, Msg::Picture(red_over_blue()));
+    // Held, it shows on the selection; Escape takes it back.
+    to(&mut app, Msg::Move(Point::new(1.0, 1.5)));
+    assert_eq!(colours(&app), first);
+    to(&mut app, Msg::Press);
+    assert_eq!(colours(&app).0, "#1971c2");
+    press(&mut app, Key::Named(Named::Escape), keyboard::Modifiers::empty());
+    assert!(app.eyedropper.is_none());
+    assert_eq!(colours(&app), first);
+    // Let go, it is picked, in one undo step.
+    press(&mut app, Key::Character("s".into()), keyboard::Modifiers::SHIFT);
+    to(&mut app, Msg::Picture(red_over_blue()));
+    to(&mut app, Msg::Press);
+    to(&mut app, Msg::Move(Point::new(1.0, 1.5)));
+    to(&mut app, Msg::Move(Point::new(1.0, 0.5)));
+    to(&mut app, Msg::Release);
+    assert!(app.eyedropper.is_none());
+    assert_eq!(colours(&app), ("#e03131".into(), first.1.clone()));
+    send(&mut app, Message::Undo);
+    assert_eq!(colours(&app), first);
+    // I is the background; with Alt, the other one.
+    for (alt, want) in [(false, (first.0.clone(), "#1971c2".to_owned())), (true, ("#1971c2".to_owned(), "#1971c2".to_owned()))] {
+        press(&mut app, Key::Character("i".into()), keyboard::Modifiers::empty());
+        to(&mut app, Msg::Picture(red_over_blue()));
+        to(&mut app, Msg::Move(Point::new(1.0, 1.5)));
+        if alt {
+            send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::ALT)));
+        }
+        to(&mut app, Msg::Press);
+        to(&mut app, Msg::Release);
+        assert_eq!(colours(&app), want);
+    }
+    // Anything else done ends it.
+    press(&mut app, Key::Character("i".into()), keyboard::Modifiers::empty());
+    to(&mut app, Msg::Picture(red_over_blue()));
+    to(&mut app, Msg::Move(Point::new(1.0, 0.5)));
+    to(&mut app, Msg::Press);
+    send(&mut app, Message::NewTab);
+    assert!(app.eyedropper.is_none());
+    send(&mut app, Message::SelectTab(0));
+    assert_eq!(colours(&app).1, "#1971c2");
+}
+
+#[test]
+fn alt_picks_while_held_with_a_colour_popup_open() {
+    use eyedropper::Msg;
+    let mut app = blank();
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    press(&mut app, Key::Character("g".into()), keyboard::Modifiers::empty());
+    assert_eq!(app.popup, Some(Popup::Background));
+    press(&mut app, Key::Named(Named::Alt), keyboard::Modifiers::ALT);
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::ALT)));
+    for m in [Msg::Picture(red_over_blue()), Msg::Move(Point::new(1.0, 0.5)), Msg::Press, Msg::Release] {
+        send(&mut app, Message::Eyedropper(m));
+    }
+    assert!(app.eyedropper.is_some(), "still out");
+    assert_eq!(app.tab().doc.editor.scene.visible().next().unwrap().background_color, "#e03131");
+    assert_eq!(app.hex, "e03131");
+    send(&mut app, Message::Key(keyboard::Event::ModifiersChanged(keyboard::Modifiers::empty())));
+    assert!(app.eyedropper.is_none());
+    assert_eq!(app.popup, Some(Popup::Background), "the popup stays");
+    // Without a selection, S and G open nothing.
+    app.popup = None;
+    app.tab_mut().doc.editor.selection.clear();
+    press(&mut app, Key::Character("s".into()), keyboard::Modifiers::empty());
+    assert_eq!(app.popup, None);
+}
+
+#[test]
+fn several_library_items_are_used_together() {
+    use library::Msg;
+    let mut app = blank();
+    app.library.open = true;
+    let ids: Vec<String> = app.library.items.iter().map(|i| library::id(i).to_owned()).collect();
+    let to = |app: &mut App, m: Msg| send(app, Message::Library(m));
+    let shift = |app: &mut App, on: bool| send(app, Message::Key(keyboard::Event::ModifiersChanged(if on { keyboard::Modifiers::SHIFT } else { keyboard::Modifiers::empty() })));
+    // Ticked, then with Shift all up to the one clicked, either way.
+    to(&mut app, Msg::Select(ids[3].clone()));
+    shift(&mut app, true);
+    to(&mut app, Msg::Grab(ids[1].clone()));
+    to(&mut app, Msg::Drop);
+    assert_eq!(app.library.selected, ids[1..=3].iter().cloned().collect());
+    assert_eq!(elements(&app), 0, "a Shift+click puts nothing on the drawing");
+    to(&mut app, Msg::Select(ids[2].clone()));
+    shift(&mut app, false);
+    assert_eq!(app.library.selected.len(), 2);
+    // Clicked, both go on the drawing; one not selected goes alone.
+    let size = |app: &App, id: &str| app.library.items.iter().find(|i| library::id(i) == id).unwrap()["elements"].as_array().unwrap().len();
+    let both = size(&app, &ids[1]) + size(&app, &ids[3]);
+    to(&mut app, Msg::Insert(ids[3].clone()));
+    assert_eq!(elements(&app), both);
+    to(&mut app, Msg::Insert(ids[0].clone()));
+    assert_eq!(elements(&app), both + size(&app, &ids[0]));
+    // Exported on their own.
+    let out = std::env::temp_dir().join(format!("excalidraw-iced-lib-{}.excalidrawlib", std::process::id()));
+    to(&mut app, Msg::ExportTo(vec![ids[1].clone(), ids[3].clone()], Some(out.clone())));
+    assert_eq!(library::parse(&std::fs::read_to_string(&out).unwrap()).unwrap().len(), 2);
+    let _ = std::fs::remove_file(&out);
+    // Removed after one question.
+    to(&mut app, Msg::RemoveSelected);
+    let Some(Prompt::RemoveLibraryItems { what, .. }) = &app.prompt else { panic!("expected the question") };
+    assert_eq!(what, "2 items");
+    send(&mut app, Message::Answer(Answer::Confirm));
+    assert_eq!(app.library.items.len(), ids.len() - 2);
+    assert!(app.library.selected.is_empty());
 }
