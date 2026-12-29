@@ -11,7 +11,7 @@ use iced::widget::{button, container, row, stack, text, tooltip, Space};
 use iced::{Alignment, Background, Element, Length};
 
 /// Each tool, its icon, its name, its letter and its number key.
-const TOOLS: [(Tool, Icon, &str, &str, &str); 9] = [
+pub const TOOLS: [(Tool, Icon, &str, &str, &str); 9] = [
     (Tool::Hand, Icon::Hand, "Hand (panning tool)", "H", ""),
     (Tool::Selection, Icon::Select, "Selection", "V", "1"),
     (Tool::Rectangle, Icon::Rectangle, "Rectangle", "R", "2"),

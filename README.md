@@ -226,6 +226,7 @@ key's position, and tab numbers always use the number row.
 | Snap to objects | Alt+S, or hold Ctrl |
 | View mode | Alt+R |
 | Zen mode | Alt+Z |
+| Command palette | Ctrl+/ or Ctrl+Shift+P |
 
 ### Editing
 

@@ -1161,3 +1161,109 @@ fn several_library_items_are_used_together() {
     assert_eq!(app.library.items.len(), ids.len() - 2);
     assert!(app.library.selected.is_empty());
 }
+
+/// The palette's labels, and the chosen one.
+fn palette_of(app: &App) -> (Vec<String>, String) {
+    let Some(Prompt::Palette(p)) = &app.prompt else { panic!("no palette") };
+    let (labels, at) = p.labels();
+    (labels.into_iter().map(str::to_owned).collect(), at.to_owned())
+}
+
+#[test]
+fn the_command_palette_finds_and_runs_what_can_be_done() {
+    let palette = |app: &mut App, m| send(app, Message::Palette(m));
+    let mut app = blank();
+    palette(&mut app, palette::Msg::Toggle);
+    let (all, at) = palette_of(&app);
+    assert_eq!(at, all[0], "the first, before anything is typed");
+    assert!(!all.iter().any(|l| l == "Undo" || l == "Duplicate"), "nothing to undo, nothing selected");
+    let mut unique = all.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), all.len());
+    palette(&mut app, palette::Msg::Step(false));
+    assert_eq!(palette_of(&app).1, all[all.len() - 1], "round to the end");
+    // Typed and chosen: it runs, and the palette is gone.
+    palette(&mut app, palette::Msg::Query("diamond".into()));
+    assert_eq!(palette_of(&app).1, "Diamond");
+    palette(&mut app, palette::Msg::Enter);
+    assert!(app.prompt.is_none());
+    assert_eq!(app.tab().doc.editor.tool, Tool::Diamond);
+
+    // The last one used comes first, once.
+    palette(&mut app, palette::Msg::Toggle);
+    let (all, at) = palette_of(&app);
+    assert_eq!((at.as_str(), all.iter().filter(|l| *l == "Diamond").count()), ("Diamond", 1));
+    palette(&mut app, palette::Msg::Query("no such thing".into()));
+    assert!(palette_of(&app).0.is_empty());
+    palette(&mut app, palette::Msg::Enter);
+    palette(&mut app, palette::Msg::Step(true));
+    assert!(matches!(app.prompt, Some(Prompt::Palette(_))), "nothing to run");
+    palette(&mut app, palette::Msg::Close);
+
+    // With something selected, what can be done to it; one that asks, asks.
+    draw_rectangle(&mut app, [0.0, 0.0]);
+    palette(&mut app, palette::Msg::Toggle);
+    let all = palette_of(&app).0;
+    assert!(["Undo", "Duplicate", "Delete", "Change the stroke colour"].iter().all(|l| all.iter().any(|x| x == l)), "{all:?}");
+    assert!(!all.iter().any(|l| l == "Align left"), "one shape has nothing to align with");
+    palette(&mut app, palette::Msg::Query("stroke col".into()));
+    palette(&mut app, palette::Msg::Enter);
+    assert_eq!(app.popup, Some(properties::Popup::Stroke));
+    palette(&mut app, palette::Msg::Toggle);
+    assert_eq!(app.popup, None);
+    // The eyedropper's picture waits until the palette is off the window.
+    palette(&mut app, palette::Msg::Query("pick stroke".into()));
+    palette(&mut app, palette::Msg::Enter);
+    for left in [true, true, false] {
+        assert_eq!(app.eyedropper.as_ref().map(eyedropper::Eyedropper::waits_for_frames), Some(left));
+        send(&mut app, Message::Eyedropper(eyedropper::Msg::Frame));
+    }
+    send(&mut app, Message::Eyedropper(eyedropper::Msg::Cancel));
+    palette(&mut app, palette::Msg::Toggle);
+    palette(&mut app, palette::Msg::Query("reset canvas".into()));
+    palette(&mut app, palette::Msg::Enter);
+    assert!(matches!(app.prompt, Some(Prompt::ClearCanvas { .. })));
+    palette(&mut app, palette::Msg::Toggle);
+    assert!(matches!(app.prompt, Some(Prompt::ClearCanvas { .. })), "a question stays up");
+    send(&mut app, Message::Answer(Answer::Cancel));
+
+    // In view mode, nothing that changes the drawing.
+    app.toggle_view_mode();
+    palette(&mut app, palette::Msg::Toggle);
+    let all = palette_of(&app).0;
+    assert!(["Undo", "Paste", "Diamond", "Library", "Reset the canvas"].iter().all(|l| !all.iter().any(|x| x == l)), "{all:?}");
+    assert!(all.iter().any(|l| l == "View mode"));
+}
+
+#[test]
+fn the_command_palette_by_its_keys() {
+    let mut app = blank();
+    let key = |c: &str| Key::Character(c.into());
+    let (ctrl, none) = (keyboard::Modifiers::CTRL, keyboard::Modifiers::empty());
+    let open = |app: &App| matches!(app.prompt, Some(Prompt::Palette(_)));
+    press_typing(&mut app, key("p"), key("P"), ctrl | keyboard::Modifiers::SHIFT);
+    assert!(open(&app));
+    press_typing(&mut app, key("/"), key("/"), ctrl);
+    assert!(!open(&app));
+    // Where "/" is Shift and 7, it is not "go to tab 7".
+    press_typing(&mut app, key("7"), key("/"), ctrl | keyboard::Modifiers::SHIFT);
+    assert!(open(&app));
+    press(&mut app, Key::Named(Named::Escape), none);
+    assert!(!open(&app));
+    // The arrows are the palette's, with the search panel open too.
+    send(&mut app, Message::Search(search::Msg::Open));
+    press_typing(&mut app, key("/"), key("/"), ctrl);
+    let (all, _) = palette_of(&app);
+    press(&mut app, Key::Named(Named::ArrowDown), none);
+    press(&mut app, Key::Named(Named::ArrowDown), none);
+    press(&mut app, Key::Named(Named::ArrowUp), none);
+    assert_eq!(palette_of(&app).1, all[1]);
+    // Drawings from another window are not kept behind it.
+    send(&mut app, Message::HandedOver(Vec::new()));
+    assert!(!open(&app));
+    // It opens in view mode.
+    alt(&mut app, "r");
+    press_typing(&mut app, key("/"), key("/"), ctrl);
+    assert!(open(&app));
+}

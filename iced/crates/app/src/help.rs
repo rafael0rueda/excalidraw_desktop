@@ -54,6 +54,7 @@ const LEFT: &[Section] = &[
             ("Snap to objects", "Alt+S, or hold Ctrl"),
             ("View mode", "Alt+R"),
             ("Zen mode", "Alt+Z"),
+            ("Command palette", "Ctrl+/ or Ctrl+Shift+P"),
         ],
     ),
 ];

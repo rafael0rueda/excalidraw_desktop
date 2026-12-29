@@ -301,6 +301,7 @@ Kept or added:
 | 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 | 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); released as 0.7.0 |
+| 16 | The command palette | **Done** 2026-12-28 (results at the end of this file); not released |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1333,5 +1334,26 @@ selection in a frame. Selecting what is in a frame and emptying one are covered
 by tests only. Rafa tried 0.7.0~rc1 on the desktop: all of it worked except
 Alt+arrow between groups, which works in 0.7.0~rc2.
 
-Still missing: the laser pointer, the command palette, stats, importing Mermaid
+Still missing: the laser pointer, the command palette (phase 16), stats, importing Mermaid
 and spreadsheet cells, the canvas background colour (the theme's here).
+
+## Phase 16: the command palette (2026-12-28)
+
+Ctrl+/ or Ctrl+Shift+P, and the File menu: `app/src/palette.rs`, after
+Excalidraw's `CommandPalette`. It lists what can be done just now, in its groups,
+with the last one used first; typing finds by letters in order, the best first.
+What it has for a selection is the right-click menu's own list
+(`element_actions`), so an entry added there is in both.
+
+Different from Excalidraw, on purpose:
+
+- Also here: tabs, recent drawings, themes, export choices, distributing, and
+  the eyedropper. What is on is ticked.
+- A word found in one piece outranks its letters scattered about; the `fuzzy`
+  package takes the first letters it sees and can miss that.
+
+iced's screenshot is of the last frame drawn, so the eyedropper, started from the
+palette, waits two frames for the palette to be off the window.
+
+Checked with new tests and by driving a debug build in the headless mutter. Not
+tried on the desktop yet.
