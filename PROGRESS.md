@@ -90,7 +90,11 @@ PR #27.
 **Phase 18 (spreadsheet cells pasted as a bar or line chart) is done** (2026-12-29,
 branch `iced-phase-18`). Tried by Rafa as 0.9.0~rc2;
 both are released as **0.8.1** (Rafa's choice of number).
-Still missing: Mermaid import.
+**Phase 19 (Mermaid flowcharts pasted as shapes) is built** (2026-12-29, branch
+`iced-phase-19`), to be tried by Rafa. No JavaScript: `iced/crates/mermaid` reads
+the text and is a port of dagre; `editor/src/diagram.rs` makes the shapes.
+`node iced/crates/mermaid/tests/gen-mermaid-js.mjs` makes its reference again.
+Still missing: Mermaid's other diagrams, which are pasted as text.
 
 ## Decisions already made (do not re-litigate)
 

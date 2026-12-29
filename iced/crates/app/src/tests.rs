@@ -539,6 +539,36 @@ fn pasted_cells_are_offered_as_charts() {
 }
 
 #[test]
+fn a_pasted_flowchart_is_drawn() {
+    let mut app = blank();
+    let text = "graph TD\n A[One] -->|yes| B{Two}";
+    send(&mut app, Message::Paste(Some(text.into())));
+    assert!(app.status.is_some(), "being drawn on another thread");
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 0);
+    let made = app.tab().doc.editor.diagram(text).unwrap().draw("#abc");
+    let tab = app.tab().id.clone();
+    // It goes where it was pasted, though another tab is in view by now.
+    send(&mut app, Message::NewTab);
+    send(&mut app, Message::DiagramReady(tab, Ok(made), [100.0, 50.0]));
+    assert!(app.status.is_none());
+    assert_eq!((app.tab().doc.editor.scene.visible().count(), app.tabs[0].doc.editor.scene.visible().count()), (0, 6));
+    assert!(app.tabs[0].dirty());
+    // To a tab closed since, to nothing.
+    send(&mut app, Message::DiagramReady("gone".into(), Err(text.into()), [0.0, 0.0]));
+    assert!(app.status.is_some());
+
+    // What cannot be read is the text it is, and says where; so is another
+    // kind of diagram, and Ctrl+Shift+V.
+    let mut app = blank();
+    send(&mut app, Message::Paste(Some("graph TD\n A --> [".into())));
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 2, "a text a line");
+    assert!(app.status.as_deref().is_some_and(|s| s.contains("line 2")), "{:?}", app.status);
+    send(&mut app, Message::Paste(Some("sequenceDiagram".into())));
+    send(&mut app, Message::PastePlain(Some(text.into())));
+    assert_eq!(app.tab().doc.editor.scene.visible().count(), 4);
+}
+
+#[test]
 fn links_through_the_app() {
     let mut app = App::boot(Args { screenshot: Some("/dev/null".into()), chrome: true, ..Args::default() }).0;
     draw_rectangle(&mut app, [0.0, 0.0]);

@@ -178,6 +178,15 @@ are a column of numbers, or a column of names and one of numbers, with or withou
 a heading; the same in rows, or separated by commas, works too. **Paste as text**
 in the dialog, or `Ctrl+Shift+V`, pastes them as they are.
 
+## Mermaid flowcharts
+
+Copy a [Mermaid](https://mermaid.js.org) flowchart (text that starts with `graph`
+or `flowchart`, with or without its code block's marks) and paste it here
+(`Ctrl+V`): it is drawn at the pointer with ordinary shapes, and arrows joined to
+them. Subgraphs are groups. Shapes there is no equivalent for, such as cylinders
+and hexagons, are rectangles. A chart that cannot be read is pasted as text, and
+the status line says which line is wrong; `Ctrl+Shift+V` always pastes the text.
+
 ## Keyboard shortcuts
 
 The app lists these too: press `?`, or **File → Keyboard shortcuts**. Two more
@@ -436,8 +445,9 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **One of Excalidraw's extras is missing:** importing Mermaid diagrams. The
-  lists in [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
+- **Of Mermaid's diagrams, only flowcharts are drawn.** The others (sequence,
+  class and so on) are pasted as text. The lists in
+  [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open
   as a new tab, but the compositor may refuse to bring the window forward.
@@ -452,6 +462,7 @@ iced/crates/            The app, one Rust workspace
   render/               Turns elements into shapes to draw
   rough/                rough.js in Rust, for the hand-drawn lines
   export/               PNG and SVG
+  mermaid/              Reads Mermaid flowcharts and lays them out
   fontmerge/            Merges Excalidraw's split fonts into one per family, at build time
   core/                 What is kept on disk: session, settings, library, recent files,
                         atomic writes, and the import from the Tauri app

@@ -237,6 +237,9 @@ pub enum Message {
     ImagePicked(String, Option<PathBuf>),
     /// An image ready to go in: its tab, where, and whether it was pasted.
     ImageReady(String, Result<editor::ImageFile, String>, [f64; 2], bool),
+    /// A flowchart pasted at a place in the tab with this id, drawn on
+    /// another thread; or, if that failed, its text.
+    DiagramReady(String, Result<Vec<serde_json::Value>, String>, [f64; 2]),
     Chart(charts::Msg),
 }
 
@@ -1080,14 +1083,14 @@ impl App {
             self.prompt = None;
         }
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::Palette(_) | Message::Chart(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::Palette(_) | Message::Chart(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::DiagramReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Palette(_) | Message::Chart(charts::Msg::Pictures(..)) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Palette(_) | Message::Chart(charts::Msg::Pictures(..)) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::DiagramReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -1206,6 +1209,7 @@ impl App {
                 }
             }
             Message::ImagePicked(tab, path) => return self.image_picked(tab, path),
+            Message::DiagramReady(tab, result, at) => self.diagram_ready(&tab, result, at),
             Message::ImageReady(tab, result, at, pasted) => self.image_ready(&tab, result, at, pasted),
             Message::SelectTab(i) => self.select_tab(i),
             Message::CloseTab(id) => return self.close_tab(&id),
