@@ -1,0 +1,2240 @@
+{
+ "simple": {
+  "text": "sequenceDiagram\n    Alice->>John: Hello John, how are you?\n    John-->>Alice: Great!\n    Alice-)John: See you later!",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     235
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "John",
+    "text": "John",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     235
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "Hello John, how are you?"
+   },
+   {
+    "type": 1,
+    "from": "John",
+    "to": "Alice",
+    "text": "Great!"
+   },
+   {
+    "type": 24,
+    "from": "Alice",
+    "to": "John",
+    "text": "See you later!"
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    271,
+    115
+   ],
+   [
+    274,
+    165,
+    79,
+    165
+   ],
+   [
+    76,
+    215,
+    271,
+    215
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "aliases": {
+  "text": "sequenceDiagram\n    participant A as Alice\n    actor J as John\n    participant web-app\n    A->>J: Hello, how are you?\n    J->>web-app: Great!\n    web-app--xA: lost\n    A->J: open\n    J-->A: dotted open\n    A--)J: async; J-xA: cross",
+  "actors": [
+   {
+    "id": "A",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     435
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "J",
+    "text": "John",
+    "type": "actor",
+    "line": [
+     275,
+     80,
+     435
+    ]
+   },
+   {
+    "id": "web-app",
+    "text": "web-app",
+    "type": "participant",
+    "line": [
+     475,
+     65,
+     435
+    ],
+    "top": [
+     400,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "A",
+    "to": "J",
+    "text": "Hello, how are you?"
+   },
+   {
+    "type": 0,
+    "from": "J",
+    "to": "web-app",
+    "text": "Great!"
+   },
+   {
+    "type": 4,
+    "from": "web-app",
+    "to": "A",
+    "text": "lost"
+   },
+   {
+    "type": 5,
+    "from": "A",
+    "to": "J",
+    "text": "open"
+   },
+   {
+    "type": 6,
+    "from": "J",
+    "to": "A",
+    "text": "dotted open"
+   },
+   {
+    "type": 25,
+    "from": "A",
+    "to": "J",
+    "text": "async"
+   },
+   {
+    "type": 3,
+    "from": "J",
+    "to": "A",
+    "text": "cross"
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    271,
+    115
+   ],
+   [
+    276,
+    165,
+    471,
+    165
+   ],
+   [
+    474,
+    215,
+    79,
+    215
+   ],
+   [
+    76,
+    265,
+    274,
+    265
+   ],
+   [
+    274,
+    315,
+    76,
+    315
+   ],
+   [
+    76,
+    365,
+    271,
+    365
+   ],
+   [
+    274,
+    415,
+    79,
+    415
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "far": {
+  "text": "sequenceDiagram\n    participant A\n    participant B\n    participant C\n    A->>B: a message long enough to push these two apart from each other\n    C->>A: over two\n    B->>C: x\n    Note right of C: at the end of it all, a note that is fairly long\n    Note left of A: at the start\n    Note left of C: between B and C, another long note that needs the room",
+  "actors": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     385
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": "participant",
+    "line": [
+     389,
+     65,
+     385
+    ],
+    "top": [
+     314,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": "participant",
+    "line": [
+     675,
+     65,
+     385
+    ],
+    "top": [
+     600,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "A",
+    "to": "B",
+    "text": "a message long enough to push these two apart from each other"
+   },
+   {
+    "type": 0,
+    "from": "C",
+    "to": "A",
+    "text": "over two"
+   },
+   {
+    "type": 0,
+    "from": "B",
+    "to": "C",
+    "text": "x"
+   },
+   {
+    "type": 2,
+    "from": "C",
+    "to": "C",
+    "text": "at the end of it all, a note that is fairly long"
+   },
+   {
+    "type": 2,
+    "from": "A",
+    "to": "A",
+    "text": "at the start"
+   },
+   {
+    "type": 2,
+    "from": "C",
+    "to": "C",
+    "text": "between B and C, another long note that needs the room"
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    385,
+    115
+   ],
+   [
+    674,
+    165,
+    79,
+    165
+   ],
+   [
+    390,
+    215,
+    671,
+    215
+   ]
+  ],
+  "numbers": [],
+  "notes": [
+   [
+    700,
+    225,
+    212,
+    40
+   ],
+   [
+    -100,
+    275,
+    150,
+    40
+   ],
+   [
+    414,
+    325,
+    236,
+    40
+   ]
+  ],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "activations": {
+  "text": "sequenceDiagram\n    Alice->>+John: Hello John\n    Alice->>+John: can you hear me?\n    John-->>-Alice: Hi Alice\n    John-->>-Alice: I feel great!\n    activate Alice\n    Alice->>John: one\n    deactivate Alice\n    activate John\n    deactivate John",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     335
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "John",
+    "text": "John",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     335
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "Hello John"
+   },
+   {
+    "type": 17,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "can you hear me?"
+   },
+   {
+    "type": 17,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 1,
+    "from": "John",
+    "to": "Alice",
+    "text": "Hi Alice"
+   },
+   {
+    "type": 18,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 1,
+    "from": "John",
+    "to": "Alice",
+    "text": "I feel great!"
+   },
+   {
+    "type": 18,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 17,
+    "from": "Alice",
+    "text": ""
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "one"
+   },
+   {
+    "type": 18,
+    "from": "Alice",
+    "text": ""
+   },
+   {
+    "type": 17,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 18,
+    "from": "John",
+    "text": ""
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    267,
+    115
+   ],
+   [
+    76,
+    165,
+    267,
+    165
+   ],
+   [
+    270,
+    215,
+    79,
+    215
+   ],
+   [
+    270,
+    265,
+    79,
+    265
+   ],
+   [
+    80,
+    315,
+    271,
+    315
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [
+   [
+    270,
+    115,
+    10,
+    150
+   ],
+   [
+    275,
+    167,
+    10,
+    48
+   ],
+   [
+    70,
+    265,
+    10,
+    50
+   ],
+   [
+    270,
+    309,
+    10,
+    18
+   ]
+  ],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "loops": {
+  "text": "sequenceDiagram\n    Alice->John: Hello John\n    loop Every minute\n        John-->Alice: Great!\n        opt maybe\n            Alice->>John: inner\n        end\n    end\n    break oops\n        John->>Alice: stop\n    end\n    John->>Alice: after",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     500
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "John",
+    "text": "John",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     500
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 5,
+    "from": "Alice",
+    "to": "John",
+    "text": "Hello John"
+   },
+   {
+    "type": 10,
+    "text": "Every minute"
+   },
+   {
+    "type": 6,
+    "from": "John",
+    "to": "Alice",
+    "text": "Great!"
+   },
+   {
+    "type": 15,
+    "text": "maybe"
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "inner"
+   },
+   {
+    "type": 16,
+    "text": ""
+   },
+   {
+    "type": 11,
+    "text": ""
+   },
+   {
+    "type": 30,
+    "text": "oops"
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Alice",
+    "text": "stop"
+   },
+   {
+    "type": 31,
+    "text": ""
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Alice",
+    "text": "after"
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    274,
+    115
+   ],
+   [
+    274,
+    210,
+    76,
+    210
+   ],
+   [
+    76,
+    305,
+    271,
+    305
+   ],
+   [
+    274,
+    420,
+    79,
+    420
+   ],
+   [
+    274,
+    480,
+    79,
+    480
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [
+   [
+    64,
+    220,
+    286,
+    220
+   ],
+   [
+    286,
+    220,
+    286,
+    315
+   ],
+   [
+    64,
+    315,
+    286,
+    315
+   ],
+   [
+    64,
+    220,
+    64,
+    315
+   ],
+   [
+    54,
+    125,
+    296,
+    125
+   ],
+   [
+    296,
+    125,
+    296,
+    325
+   ],
+   [
+    54,
+    325,
+    296,
+    325
+   ],
+   [
+    54,
+    125,
+    54,
+    325
+   ],
+   [
+    64,
+    335,
+    286,
+    335
+   ],
+   [
+    286,
+    335,
+    286,
+    430
+   ],
+   [
+    64,
+    430,
+    286,
+    430
+   ],
+   [
+    64,
+    335,
+    64,
+    430
+   ]
+  ],
+  "behind": [],
+  "boxes": []
+ },
+ "alt": {
+  "text": "sequenceDiagram\n    Alice->>Bob: Hello Bob\n    alt is sick\n        Bob->>Alice: Not so good :(\n    else is well\n        Bob->>Alice: Fresh\n    else\n        Bob->>Alice: neither\n    end\n    par A to B\n        Alice->>Bob: Hi\n    and A to C\n        Alice->>Charlie: Hi\n    end\n    critical connect\n        Bob->>Charlie: go\n    option timeout\n        Bob->>Charlie: log\n    end",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     810
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Bob",
+    "text": "Bob",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     810
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Charlie",
+    "text": "Charlie",
+    "type": "participant",
+    "line": [
+     475,
+     65,
+     810
+    ],
+    "top": [
+     400,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Bob",
+    "text": "Hello Bob"
+   },
+   {
+    "type": 12,
+    "text": "is sick"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Alice",
+    "text": "Not so good :("
+   },
+   {
+    "type": 13,
+    "text": "is well"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Alice",
+    "text": "Fresh"
+   },
+   {
+    "type": 13,
+    "text": ""
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Alice",
+    "text": "neither"
+   },
+   {
+    "type": 14,
+    "text": ""
+   },
+   {
+    "type": 19,
+    "text": "A to B"
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Bob",
+    "text": "Hi"
+   },
+   {
+    "type": 20,
+    "text": "A to C"
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Charlie",
+    "text": "Hi"
+   },
+   {
+    "type": 21,
+    "text": ""
+   },
+   {
+    "type": 27,
+    "text": "connect"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Charlie",
+    "text": "go"
+   },
+   {
+    "type": 28,
+    "text": "timeout"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Charlie",
+    "text": "log"
+   },
+   {
+    "type": 29,
+    "text": ""
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    271,
+    115
+   ],
+   [
+    274,
+    210,
+    79,
+    210
+   ],
+   [
+    274,
+    305,
+    79,
+    305
+   ],
+   [
+    274,
+    380,
+    79,
+    380
+   ],
+   [
+    76,
+    485,
+    271,
+    485
+   ],
+   [
+    76,
+    580,
+    471,
+    580
+   ],
+   [
+    276,
+    685,
+    471,
+    685
+   ],
+   [
+    276,
+    780,
+    471,
+    780
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [
+   [
+    64,
+    125,
+    286,
+    125
+   ],
+   [
+    286,
+    125,
+    286,
+    390
+   ],
+   [
+    64,
+    390,
+    286,
+    390
+   ],
+   [
+    64,
+    125,
+    64,
+    390
+   ],
+   [
+    64,
+    225,
+    286,
+    225
+   ],
+   [
+    64,
+    320,
+    286,
+    320
+   ],
+   [
+    64,
+    400,
+    486,
+    400
+   ],
+   [
+    486,
+    400,
+    486,
+    590
+   ],
+   [
+    64,
+    590,
+    486,
+    590
+   ],
+   [
+    64,
+    400,
+    64,
+    590
+   ],
+   [
+    64,
+    500,
+    486,
+    500
+   ],
+   [
+    264,
+    600,
+    486,
+    600
+   ],
+   [
+    486,
+    600,
+    486,
+    790
+   ],
+   [
+    264,
+    790,
+    486,
+    790
+   ],
+   [
+    264,
+    600,
+    264,
+    790
+   ],
+   [
+    264,
+    700,
+    486,
+    700
+   ]
+  ],
+  "behind": [],
+  "boxes": []
+ },
+ "rects": {
+  "text": "sequenceDiagram\n    participant Alice\n    participant John\n    rect rgb(191, 223, 255)\n    note right of Alice: Alice calls John.\n    Alice->>+John: Hello John\n    rect rgb(200, 150, 255)\n    Alice->>+John: hear me?\n    John-->>-Alice: Hi Alice\n    end\n    John-->>-Alice: I feel great!\n    end\n    Alice ->>+ John: Did you want to go?\n    John -->>- Alice: Yeah! See you there.",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     495
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "John",
+    "text": "John",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     495
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 22,
+    "text": "rgb(191, 223, 255)"
+   },
+   {
+    "type": 2,
+    "from": "Alice",
+    "to": "Alice",
+    "text": "Alice calls John."
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "Hello John"
+   },
+   {
+    "type": 17,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 22,
+    "text": "rgb(200, 150, 255)"
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "hear me?"
+   },
+   {
+    "type": 17,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 1,
+    "from": "John",
+    "to": "Alice",
+    "text": "Hi Alice"
+   },
+   {
+    "type": 18,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 23,
+    "text": ""
+   },
+   {
+    "type": 1,
+    "from": "John",
+    "to": "Alice",
+    "text": "I feel great!"
+   },
+   {
+    "type": 18,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 23,
+    "text": ""
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "Did you want to go?"
+   },
+   {
+    "type": 17,
+    "from": "John",
+    "text": ""
+   },
+   {
+    "type": 1,
+    "from": "John",
+    "to": "Alice",
+    "text": "Yeah! See you there."
+   },
+   {
+    "type": 18,
+    "from": "John",
+    "text": ""
+   }
+  ],
+  "lines": [
+   [
+    76,
+    185,
+    267,
+    185
+   ],
+   [
+    76,
+    255,
+    267,
+    255
+   ],
+   [
+    270,
+    305,
+    79,
+    305
+   ],
+   [
+    270,
+    365,
+    79,
+    365
+   ],
+   [
+    76,
+    425,
+    267,
+    425
+   ],
+   [
+    270,
+    475,
+    79,
+    475
+   ]
+  ],
+  "numbers": [],
+  "notes": [
+   [
+    100,
+    95,
+    150,
+    40
+   ]
+  ],
+  "bars": [
+   [
+    270,
+    187,
+    10,
+    178
+   ],
+   [
+    275,
+    257,
+    10,
+    48
+   ],
+   [
+    270,
+    425,
+    10,
+    50
+   ]
+  ],
+  "frames": [],
+  "behind": [
+   [
+    54,
+    75,
+    251,
+    300
+   ],
+   [
+    64,
+    195,
+    231,
+    120
+   ]
+  ],
+  "boxes": []
+ },
+ "notes": {
+  "text": "sequenceDiagram\n    Alice->John: Hello\n    Note over Alice,John: A typical interaction<br/>in two lines\n    Note over John: over one\n    Note over John,Alice: other way\n    John->>Alice: two<br/>lines\n    John->>Bob: three<br/>lines<br/>here",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     465
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "John",
+    "text": "John",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     465
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Bob",
+    "text": "Bob",
+    "type": "participant",
+    "line": [
+     475,
+     65,
+     465
+    ],
+    "top": [
+     400,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 5,
+    "from": "Alice",
+    "to": "John",
+    "text": "Hello"
+   },
+   {
+    "type": 2,
+    "from": "Alice",
+    "to": "John",
+    "text": "A typical interaction<br/>in two lines"
+   },
+   {
+    "type": 2,
+    "from": "John",
+    "to": "John",
+    "text": "over one"
+   },
+   {
+    "type": 2,
+    "from": "John",
+    "to": "Alice",
+    "text": "other way"
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Alice",
+    "text": "two<br/>lines"
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Bob",
+    "text": "three<br/>lines<br/>here"
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    274,
+    115
+   ],
+   [
+    274,
+    355,
+    79,
+    355
+   ],
+   [
+    276,
+    445,
+    471,
+    445
+   ]
+  ],
+  "numbers": [],
+  "notes": [
+   [
+    50,
+    125,
+    250,
+    60
+   ],
+   [
+    200,
+    195,
+    150,
+    40
+   ],
+   [
+    50,
+    245,
+    250,
+    40
+   ]
+  ],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "numbers": {
+  "text": "sequenceDiagram\n    autonumber\n    Alice->>John: Hello\n    John->>Alice: Hi\n    autonumber 10 5\n    Alice->>John: ten\n    John->>Alice: fifteen\n    autonumber off\n    Alice->>John: none\n    autonumber 1.5 0.1\n    Alice->>John: and a half\n    John->>Alice: more",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     435
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "John",
+    "text": "John",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     435
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 26,
+    "text": {
+     "visible": true
+    }
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "Hello"
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Alice",
+    "text": "Hi"
+   },
+   {
+    "type": 26,
+    "text": {
+     "start": 10,
+     "step": 5,
+     "visible": true
+    }
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "ten"
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Alice",
+    "text": "fifteen"
+   },
+   {
+    "type": 26,
+    "text": {
+     "visible": false
+    }
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "none"
+   },
+   {
+    "type": 26,
+    "text": {
+     "start": 1.5,
+     "step": 0.1,
+     "visible": true
+    }
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "John",
+    "text": "and a half"
+   },
+   {
+    "type": 0,
+    "from": "John",
+    "to": "Alice",
+    "text": "more"
+   }
+  ],
+  "lines": [
+   [
+    82,
+    115,
+    271,
+    115
+   ],
+   [
+    280,
+    165,
+    79,
+    165
+   ],
+   [
+    82,
+    215,
+    271,
+    215
+   ],
+   [
+    280,
+    265,
+    79,
+    265
+   ],
+   [
+    76,
+    315,
+    271,
+    315
+   ],
+   [
+    82,
+    365,
+    271,
+    365
+   ],
+   [
+    280,
+    415,
+    79,
+    415
+   ]
+  ],
+  "numbers": [
+   "1",
+   "2",
+   "10",
+   "15",
+   "1.5",
+   "1.6"
+  ],
+  "notes": [],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "self": {
+  "text": "sequenceDiagram\n    Alice->>Alice: hm\n    Alice->>+Bob: x\n    Bob->>Bob: think\n    Bob->>-Alice: y\n    loop again\n        Bob->>Bob: more\n    end",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     510
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Bob",
+    "text": "Bob",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     510
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Alice",
+    "text": "hm"
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Bob",
+    "text": "x"
+   },
+   {
+    "type": 17,
+    "from": "Bob",
+    "text": ""
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Bob",
+    "text": "think"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Alice",
+    "text": "y"
+   },
+   {
+    "type": 18,
+    "from": "Bob",
+    "text": ""
+   },
+   {
+    "type": 10,
+    "text": "again"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Bob",
+    "text": "more"
+   },
+   {
+    "type": 11,
+    "text": ""
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    136,
+    105,
+    136,
+    145,
+    76,
+    135
+   ],
+   [
+    76,
+    195,
+    267,
+    195
+   ],
+   [
+    280,
+    245,
+    340,
+    235,
+    340,
+    275,
+    280,
+    265
+   ],
+   [
+    270,
+    325,
+    79,
+    325
+   ],
+   [
+    276,
+    420,
+    336,
+    410,
+    336,
+    450,
+    276,
+    440
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [
+   [
+    270,
+    195,
+    10,
+    130
+   ]
+  ],
+  "frames": [
+   [
+    191,
+    335,
+    361,
+    335
+   ],
+   [
+    361,
+    335,
+    361,
+    490
+   ],
+   [
+    191,
+    490,
+    361,
+    490
+   ],
+   [
+    191,
+    335,
+    191,
+    490
+   ]
+  ],
+  "behind": [],
+  "boxes": []
+ },
+ "boxes": {
+  "text": "sequenceDiagram\n    box Purple Alice & John\n    participant A\n    participant J\n    end\n    box Another Group\n    participant B\n    participant C\n    end\n    A->>J: Hello John\n    J->>B: Great!\n    B->>C: x\n    C->>D: outside",
+  "actors": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": "participant",
+    "line": [
+     80,
+     95,
+     315
+    ],
+    "top": [
+     5,
+     30,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "J",
+    "text": "J",
+    "type": "participant",
+    "line": [
+     280,
+     95,
+     315
+    ],
+    "top": [
+     205,
+     30,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": "participant",
+    "line": [
+     500,
+     95,
+     315
+    ],
+    "top": [
+     425,
+     30,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": "participant",
+    "line": [
+     700,
+     95,
+     315
+    ],
+    "top": [
+     625,
+     30,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "D",
+    "text": "D",
+    "type": "participant",
+    "line": [
+     915,
+     95,
+     315
+    ],
+    "top": [
+     840,
+     30,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "A",
+    "to": "J",
+    "text": "Hello John"
+   },
+   {
+    "type": 0,
+    "from": "J",
+    "to": "B",
+    "text": "Great!"
+   },
+   {
+    "type": 0,
+    "from": "B",
+    "to": "C",
+    "text": "x"
+   },
+   {
+    "type": 0,
+    "from": "C",
+    "to": "D",
+    "text": "outside"
+   }
+  ],
+  "lines": [
+   [
+    81,
+    145,
+    276,
+    145
+   ],
+   [
+    281,
+    195,
+    496,
+    195
+   ],
+   [
+    501,
+    245,
+    696,
+    245
+   ],
+   [
+    701,
+    295,
+    911,
+    295
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": [
+   [
+    400,
+    -5,
+    400,
+    405
+   ],
+   [
+    -20,
+    -5,
+    400,
+    405
+   ]
+  ]
+ },
+ "created": {
+  "text": "sequenceDiagram\n    Alice->>Bob: Hello Bob\n    Bob->>Alice: Fine\n    create participant Carl\n    Alice->>Carl: Hi Carl!\n    create actor D as Donald\n    Carl->>D: Hi!\n    destroy Carl\n    Alice-xCarl: too many\n    destroy Bob\n    Bob->>Alice: I agree",
+  "actors": [
+   {
+    "id": "Alice",
+    "text": "Alice",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     515
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Bob",
+    "text": "Bob",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     430
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Carl",
+    "text": "Carl",
+    "type": "participant",
+    "line": [
+     550,
+     247.5,
+     347.5
+    ],
+    "top": [
+     475,
+     182.5,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "D",
+    "text": "Donald",
+    "type": "actor",
+    "line": [
+     825,
+     345,
+     515
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Bob",
+    "text": "Hello Bob"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Alice",
+    "text": "Fine"
+   },
+   {
+    "type": 0,
+    "from": "Alice",
+    "to": "Carl",
+    "text": "Hi Carl!"
+   },
+   {
+    "type": 0,
+    "from": "Carl",
+    "to": "D",
+    "text": "Hi!"
+   },
+   {
+    "type": 3,
+    "from": "Alice",
+    "to": "Carl",
+    "text": "too many"
+   },
+   {
+    "type": 0,
+    "from": "Bob",
+    "to": "Alice",
+    "text": "I agree"
+   }
+  ],
+  "lines": [
+   [
+    76,
+    115,
+    271,
+    115
+   ],
+   [
+    274,
+    165,
+    79,
+    165
+   ],
+   [
+    76,
+    215,
+    468,
+    215
+   ],
+   [
+    551,
+    297.5,
+    800,
+    297.5
+   ],
+   [
+    76,
+    380,
+    468,
+    380
+   ],
+   [
+    199,
+    462.5,
+    79,
+    462.5
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "both ways": {
+  "text": "sequenceDiagram\n    A<<->>B: both\n    B<<-->>A: back\n    A-|\\B: half\n    A-\\\\B: stick\n    A//--B: reverse\n    B/|-A: reverse too",
+  "actors": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     385
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     385
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 33,
+    "from": "A",
+    "to": "B",
+    "text": "both"
+   },
+   {
+    "type": 34,
+    "from": "B",
+    "to": "A",
+    "text": "back"
+   },
+   {
+    "type": 41,
+    "from": "A",
+    "to": "B",
+    "text": "half"
+   },
+   {
+    "type": 43,
+    "from": "A",
+    "to": "B",
+    "text": "stick"
+   },
+   {
+    "type": 57,
+    "from": "A",
+    "to": "B",
+    "text": "reverse"
+   },
+   {
+    "type": 45,
+    "from": "B",
+    "to": "A",
+    "text": "reverse too"
+   }
+  ],
+  "lines": [
+   [
+    79,
+    115,
+    271,
+    115
+   ],
+   [
+    271,
+    165,
+    79,
+    165
+   ],
+   [
+    76,
+    215,
+    271,
+    215
+   ],
+   [
+    76,
+    265,
+    274,
+    265
+   ],
+   [
+    76,
+    315,
+    274,
+    315
+   ],
+   [
+    271,
+    365,
+    76,
+    365
+   ]
+  ],
+  "numbers": [],
+  "notes": [],
+  "bars": [],
+  "frames": [],
+  "behind": [],
+  "boxes": []
+ },
+ "words": {
+  "text": "sequenceDiagram\n    title: A title\n    accTitle: for readers\n    accDescr { more\n    of it }\n    participant S as The Server #quot;one#quot;\n    link S: Docs @ https://example.com\n    LOOP twice\n    Client A->>S: 1 #lt; 2 # not this\n    END\n    # nor this\n    %% nor this\n    Note Over S: wrap: ok",
+  "actors": [
+   {
+    "id": "S",
+    "text": "The Server ﬂ°quot¶ßoneﬂ°quot¶ß",
+    "type": "participant",
+    "line": [
+     75,
+     65,
+     240
+    ],
+    "top": [
+     0,
+     0,
+     150,
+     65
+    ]
+   },
+   {
+    "id": "Client A",
+    "text": "Client A",
+    "type": "participant",
+    "line": [
+     275,
+     65,
+     240
+    ],
+    "top": [
+     200,
+     0,
+     150,
+     65
+    ]
+   }
+  ],
+  "messages": [
+   {
+    "type": 10,
+    "text": "twice"
+   },
+   {
+    "type": 0,
+    "from": "Client A",
+    "to": "S",
+    "text": "1 ﬂ°lt¶ß 2"
+   },
+   {
+    "type": 11,
+    "text": ""
+   },
+   {
+    "type": 2,
+    "from": "S",
+    "to": "S",
+    "text": "ok"
+   }
+  ],
+  "lines": [
+   [
+    274,
+    160,
+    79,
+    160
+   ]
+  ],
+  "numbers": [],
+  "notes": [
+   [
+    0,
+    180,
+    150,
+    40
+   ]
+  ],
+  "bars": [],
+  "frames": [
+   [
+    64,
+    75,
+    286,
+    75
+   ],
+   [
+    286,
+    75,
+    286,
+    170
+   ],
+   [
+    64,
+    170,
+    286,
+    170
+   ],
+   [
+    64,
+    75,
+    64,
+    170
+   ]
+  ],
+  "behind": [],
+  "boxes": []
+ }
+}

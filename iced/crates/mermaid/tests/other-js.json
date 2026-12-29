@@ -1,0 +1,5021 @@
+{
+ "class": {
+  "text": "classDiagram\n    note \"From Duck till Zebra\"\n    Animal <|-- Duck\n    note for Duck \"can fly<br>can swim\"\n    Animal <|-- Fish\n    Animal <|-- Zebra\n    Animal : +int age\n    Animal : +String gender\n    Animal: +isMammal()\n    Animal: +mate()\n    class Duck{\n      +String beakColor\n      +swim()\n      +quack()\n    }\n    class Fish{\n      -int sizeInFeet\n      -canEat()\n    }\n    class Zebra{\n      +bool is_wild\n      +run()\n    }",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "Animal",
+    "shape": "classBox",
+    "label": "Animal",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [
+     {
+      "displayText": "+int age",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "+String gender",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [
+     {
+      "displayText": "+isMammal()",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "+mate()",
+      "cssStyle": ""
+     }
+    ],
+    "box": [
+     546.8203,
+     119,
+     189.1094,
+     222
+    ]
+   },
+   {
+    "id": "Duck",
+    "shape": "classBox",
+    "label": "Duck",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [
+     {
+      "displayText": "+String beakColor",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [
+     {
+      "displayText": "+swim()",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "+quack()",
+      "cssStyle": ""
+     }
+    ],
+    "box": [
+     112.5547,
+     376,
+     209.1094,
+     192
+    ]
+   },
+   {
+    "id": "Fish",
+    "shape": "classBox",
+    "label": "Fish",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [
+     {
+      "displayText": "-int sizeInFeet",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [
+     {
+      "displayText": "-canEat()",
+      "cssStyle": ""
+     }
+    ],
+    "box": [
+     459.5078,
+     376,
+     170.1719,
+     162
+    ]
+   },
+   {
+    "id": "Zebra",
+    "shape": "classBox",
+    "label": "Zebra",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [
+     {
+      "displayText": "+bool is_wild",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [
+     {
+      "displayText": "+run()",
+      "cssStyle": ""
+     }
+    ],
+    "box": [
+     677.75,
+     376,
+     166.3125,
+     162
+    ]
+   },
+   {
+    "id": "note0",
+    "shape": "note",
+    "label": "From Duck till Zebra",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     306.25,
+     119,
+     192.0313,
+     42
+    ]
+   },
+   {
+    "id": "note1",
+    "shape": "note",
+    "label": "can fly<br>can swim",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     112.5547,
+     119,
+     95.3594,
+     72
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "note1",
+    "end": "Duck",
+    "from": "none",
+    "to": "none",
+    "pattern": "dotted",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      112.5547,
+      155
+     ],
+     [
+      112.5547,
+      255
+     ],
+     [
+      112.5547,
+      280
+     ]
+    ],
+    "drawn": [
+     [
+      112.555,
+      155
+     ],
+     [
+      112.555,
+      255
+     ],
+     [
+      112.555,
+      280
+     ]
+    ]
+   },
+   {
+    "start": "Animal",
+    "end": "Duck",
+    "from": "extension",
+    "to": "none",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      452.2656,
+      178.2238
+     ],
+     [
+      329.6875,
+      255
+     ],
+     [
+      217.1094,
+      317.7356
+     ]
+    ],
+    "drawn": [
+     [
+      437.646,
+      187.38
+     ],
+     [
+      329.688,
+      255
+     ],
+     [
+      217.109,
+      317.736
+     ]
+    ]
+   },
+   {
+    "start": "Animal",
+    "end": "Fish",
+    "from": "extension",
+    "to": "none",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      475.5579,
+      230
+     ],
+     [
+      459.5078,
+      255
+     ],
+     [
+      459.5078,
+      295
+     ]
+    ],
+    "drawn": [
+     [
+      466.239,
+      244.516
+     ],
+     [
+      459.508,
+      255
+     ],
+     [
+      459.508,
+      295
+     ]
+    ]
+   },
+   {
+    "start": "Animal",
+    "end": "Zebra",
+    "from": "extension",
+    "to": "none",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      641.375,
+      217.2164
+     ],
+     [
+      677.75,
+      255
+     ],
+     [
+      677.75,
+      295
+     ]
+    ],
+    "drawn": [
+     [
+      653.339,
+      229.643
+     ],
+     [
+      677.75,
+      255
+     ],
+     [
+      677.75,
+      295
+     ]
+    ]
+   }
+  ]
+ },
+ "class_relations": {
+  "text": "classDiagram\n    direction LR\n    A <|-- B : Inheritance\n    C *-- D : Composition\n    E o-- F : Aggregation\n    G <-- H\n    I -- J : Link\n    K <.. L : Dependency\n    M <|.. N\n    O .. P\n    Q \"1\" --> \"0..*\" R : has\n    S <|--|> T\n    U --* V\n    W --o X\n    bar ()-- foo\n    foo --() baz",
+  "direction": "LR",
+  "nodes": [
+   {
+    "id": "A",
+    "shape": "classBox",
+    "label": "A",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     53,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "B",
+    "shape": "classBox",
+    "label": "B",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     53,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "C",
+    "shape": "classBox",
+    "label": "C",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     193,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "D",
+    "shape": "classBox",
+    "label": "D",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     193,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "E",
+    "shape": "classBox",
+    "label": "E",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     333,
+     37.3438,
+     90
+    ]
+   },
+   {
+    "id": "F",
+    "shape": "classBox",
+    "label": "F",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     333,
+     36.2188,
+     90
+    ]
+   },
+   {
+    "id": "G",
+    "shape": "classBox",
+    "label": "G",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     473,
+     39.5625,
+     90
+    ]
+   },
+   {
+    "id": "H",
+    "shape": "classBox",
+    "label": "H",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     473,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "I",
+    "shape": "classBox",
+    "label": "I",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     613,
+     29.5625,
+     90
+    ]
+   },
+   {
+    "id": "J",
+    "shape": "classBox",
+    "label": "J",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     613,
+     35.125,
+     90
+    ]
+   },
+   {
+    "id": "K",
+    "shape": "classBox",
+    "label": "K",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     753,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "L",
+    "shape": "classBox",
+    "label": "L",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     753,
+     36.2188,
+     90
+    ]
+   },
+   {
+    "id": "M",
+    "shape": "classBox",
+    "label": "M",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     893,
+     40.6719,
+     90
+    ]
+   },
+   {
+    "id": "N",
+    "shape": "classBox",
+    "label": "N",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     893,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "O",
+    "shape": "classBox",
+    "label": "O",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     1033,
+     39.5625,
+     90
+    ]
+   },
+   {
+    "id": "P",
+    "shape": "classBox",
+    "label": "P",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     1033,
+     37.3438,
+     90
+    ]
+   },
+   {
+    "id": "Q",
+    "shape": "classBox",
+    "label": "Q",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     1173,
+     39.5625,
+     90
+    ]
+   },
+   {
+    "id": "R",
+    "shape": "classBox",
+    "label": "R",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     1173,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "S",
+    "shape": "classBox",
+    "label": "S",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     1313,
+     37.3438,
+     90
+    ]
+   },
+   {
+    "id": "T",
+    "shape": "classBox",
+    "label": "T",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     1313,
+     36.2188,
+     90
+    ]
+   },
+   {
+    "id": "U",
+    "shape": "classBox",
+    "label": "U",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     1453,
+     38.4531,
+     90
+    ]
+   },
+   {
+    "id": "V",
+    "shape": "classBox",
+    "label": "V",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     1453,
+     37.3438,
+     90
+    ]
+   },
+   {
+    "id": "W",
+    "shape": "classBox",
+    "label": "W",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     29.4453,
+     1593,
+     42.8906,
+     90
+    ]
+   },
+   {
+    "id": "X",
+    "shape": "classBox",
+    "label": "X",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     1593,
+     37.3438,
+     90
+    ]
+   },
+   {
+    "id": "foo",
+    "shape": "classBox",
+    "label": "foo",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     240.75,
+     1733,
+     55.0938,
+     90
+    ]
+   },
+   {
+    "id": "interface0",
+    "shape": "rect",
+    "label": "bar",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     29.4453,
+     1733,
+     28.9063,
+     30
+    ]
+   },
+   {
+    "id": "interface1",
+    "shape": "rect",
+    "label": "baz",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     334.4219,
+     1733,
+     32.25,
+     30
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "A",
+    "end": "B",
+    "from": "extension",
+    "to": "none",
+    "pattern": "solid",
+    "label": "Inheritance",
+    "near": "",
+    "far": "",
+    "size": [
+     98.9688,
+     30
+    ],
+    "points": [
+     [
+      48.6719,
+      53
+     ],
+     [
+      132.0469,
+      53
+     ],
+     [
+      221.5234,
+      53
+     ]
+    ],
+    "drawn": [
+     [
+      65.922,
+      53
+     ],
+     [
+      132.047,
+      53
+     ],
+     [
+      221.523,
+      53
+     ]
+    ]
+   },
+   {
+    "start": "C",
+    "end": "D",
+    "from": "composition",
+    "to": "none",
+    "pattern": "solid",
+    "label": "Composition",
+    "near": "",
+    "far": "",
+    "size": [
+     111.1719,
+     30
+    ],
+    "points": [
+     [
+      48.6719,
+      193
+     ],
+     [
+      132.0469,
+      193
+     ],
+     [
+      221.5234,
+      193
+     ]
+    ],
+    "drawn": [
+     [
+      65.922,
+      193
+     ],
+     [
+      132.047,
+      193
+     ],
+     [
+      221.523,
+      193
+     ]
+    ]
+   },
+   {
+    "start": "E",
+    "end": "F",
+    "from": "aggregation",
+    "to": "none",
+    "pattern": "solid",
+    "label": "Aggregation",
+    "near": "",
+    "far": "",
+    "size": [
+     107.875,
+     30
+    ],
+    "points": [
+     [
+      48.1172,
+      333
+     ],
+     [
+      132.0469,
+      333
+     ],
+     [
+      222.6406,
+      333
+     ]
+    ],
+    "drawn": [
+     [
+      65.367,
+      333
+     ],
+     [
+      132.047,
+      333
+     ],
+     [
+      222.641,
+      333
+     ]
+    ]
+   },
+   {
+    "start": "G",
+    "end": "H",
+    "from": "dependency",
+    "to": "none",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      49.2266,
+      473
+     ],
+     [
+      132.0469,
+      473
+     ],
+     [
+      221.5234,
+      473
+     ]
+    ],
+    "drawn": [
+     [
+      55.227,
+      473
+     ],
+     [
+      132.047,
+      473
+     ],
+     [
+      221.523,
+      473
+     ]
+    ]
+   },
+   {
+    "start": "I",
+    "end": "J",
+    "from": "none",
+    "to": "none",
+    "pattern": "solid",
+    "label": "Link",
+    "near": "",
+    "far": "",
+    "size": [
+     36.7031,
+     30
+    ],
+    "points": [
+     [
+      44.2266,
+      613
+     ],
+     [
+      132.0469,
+      613
+     ],
+     [
+      223.1875,
+      613
+     ]
+    ],
+    "drawn": [
+     [
+      44.227,
+      613
+     ],
+     [
+      132.047,
+      613
+     ],
+     [
+      223.188,
+      613
+     ]
+    ]
+   },
+   {
+    "start": "K",
+    "end": "L",
+    "from": "dependency",
+    "to": "none",
+    "pattern": "dashed",
+    "label": "Dependency",
+    "near": "",
+    "far": "",
+    "size": [
+     112.3125,
+     30
+    ],
+    "points": [
+     [
+      48.6719,
+      753
+     ],
+     [
+      132.0469,
+      753
+     ],
+     [
+      222.6406,
+      753
+     ]
+    ],
+    "drawn": [
+     [
+      54.672,
+      753
+     ],
+     [
+      132.047,
+      753
+     ],
+     [
+      222.641,
+      753
+     ]
+    ]
+   },
+   {
+    "start": "M",
+    "end": "N",
+    "from": "extension",
+    "to": "none",
+    "pattern": "dashed",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      49.7813,
+      893
+     ],
+     [
+      132.0469,
+      893
+     ],
+     [
+      221.5234,
+      893
+     ]
+    ],
+    "drawn": [
+     [
+      67.031,
+      893
+     ],
+     [
+      132.047,
+      893
+     ],
+     [
+      221.523,
+      893
+     ]
+    ]
+   },
+   {
+    "start": "O",
+    "end": "P",
+    "from": "none",
+    "to": "none",
+    "pattern": "dashed",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      49.2266,
+      1033
+     ],
+     [
+      132.0469,
+      1033
+     ],
+     [
+      222.0781,
+      1033
+     ]
+    ],
+    "drawn": [
+     [
+      49.227,
+      1033
+     ],
+     [
+      132.047,
+      1033
+     ],
+     [
+      222.078,
+      1033
+     ]
+    ]
+   },
+   {
+    "start": "Q",
+    "end": "R",
+    "from": "none",
+    "to": "dependency",
+    "pattern": "solid",
+    "label": "has",
+    "near": "1",
+    "far": "0..*",
+    "size": [
+     32.25,
+     30
+    ],
+    "points": [
+     [
+      49.2266,
+      1173
+     ],
+     [
+      132.0469,
+      1173
+     ],
+     [
+      221.5234,
+      1173
+     ]
+    ],
+    "drawn": [
+     [
+      49.227,
+      1173
+     ],
+     [
+      132.047,
+      1173
+     ],
+     [
+      215.523,
+      1173
+     ]
+    ]
+   },
+   {
+    "start": "S",
+    "end": "T",
+    "from": "extension",
+    "to": "extension",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      48.1172,
+      1313
+     ],
+     [
+      132.0469,
+      1313
+     ],
+     [
+      222.6406,
+      1313
+     ]
+    ],
+    "drawn": [
+     [
+      65.367,
+      1313
+     ],
+     [
+      132.047,
+      1313
+     ],
+     [
+      205.391,
+      1313
+     ]
+    ]
+   },
+   {
+    "start": "U",
+    "end": "V",
+    "from": "none",
+    "to": "composition",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      48.6719,
+      1453
+     ],
+     [
+      132.0469,
+      1453
+     ],
+     [
+      222.0781,
+      1453
+     ]
+    ],
+    "drawn": [
+     [
+      48.672,
+      1453
+     ],
+     [
+      132.047,
+      1453
+     ],
+     [
+      204.828,
+      1453
+     ]
+    ]
+   },
+   {
+    "start": "W",
+    "end": "X",
+    "from": "none",
+    "to": "aggregation",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      50.8906,
+      1593
+     ],
+     [
+      132.0469,
+      1593
+     ],
+     [
+      222.0781,
+      1593
+     ]
+    ],
+    "drawn": [
+     [
+      50.891,
+      1593
+     ],
+     [
+      132.047,
+      1593
+     ],
+     [
+      204.828,
+      1593
+     ]
+    ]
+   },
+   {
+    "start": "interface0",
+    "end": "foo",
+    "from": "lollipop",
+    "to": "none",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      43.8984,
+      1733
+     ],
+     [
+      132.0469,
+      1733
+     ],
+     [
+      213.2031,
+      1733
+     ]
+    ],
+    "drawn": [
+     [
+      57.398,
+      1733
+     ],
+     [
+      132.047,
+      1733
+     ],
+     [
+      213.203,
+      1733
+     ]
+    ]
+   },
+   {
+    "start": "foo",
+    "end": "interface1",
+    "from": "none",
+    "to": "lollipop",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      268.2969,
+      1733
+     ],
+     [
+      293.2969,
+      1733
+     ],
+     [
+      318.2969,
+      1733
+     ]
+    ],
+    "drawn": [
+     [
+      268.297,
+      1733
+     ],
+     [
+      293.297,
+      1733
+     ],
+     [
+      304.797,
+      1733
+     ]
+    ]
+   }
+  ]
+ },
+ "class_members": {
+  "text": "classDiagram\nclass Shape~T~[\"A shape\"]:::hot {\n    <<interface>>\n    -List~int~ position\n    +Map~string, int~ all$\n    #getPoints(List~int~ p) List~int~\n    +draw()* void\n    +make(a, b)$\n    +id\n}\nclass Empty\nclass Color\n<<enumeration>> Color\nColor : RED\nColor : BLUE %% a comment\n%% another\nShape~T~ --> Color\nclassDef hot fill:#f96,stroke:#333\nstyle Empty fill:#bbf\ncssClass \"Color,Empty\" hot\nclick Color href \"https://example.com\"\n",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "Shape",
+    "shape": "classBox",
+    "label": "A shape<T>",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [
+     "interface"
+    ],
+    "members": [
+     {
+      "displayText": "-List<int> position",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "+Map<string, int> all",
+      "cssStyle": "text-decoration:underline;"
+     },
+     {
+      "displayText": "+id",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [
+     {
+      "displayText": "#getPoints(List<int> p) : List<int>",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "+draw() : void",
+      "cssStyle": "font-style:italic;"
+     },
+     {
+      "displayText": "+make(a, b)",
+      "cssStyle": "text-decoration:underline;"
+     }
+    ],
+    "box": [
+     190.9453,
+     164,
+     365.8906,
+     312
+    ]
+   },
+   {
+    "id": "Empty",
+    "shape": "classBox",
+    "label": "Empty",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     466.4531,
+     164,
+     85.125,
+     90
+    ]
+   },
+   {
+    "id": "Color",
+    "shape": "classBox",
+    "label": "Color",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [
+     "enumeration"
+    ],
+    "members": [
+     {
+      "displayText": "RED",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "BLUE %% a comment",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [],
+    "box": [
+     190.9453,
+     466,
+     288.5781,
+     192
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "Shape",
+    "end": "Color",
+    "from": "none",
+    "to": "dependency",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      190.9453,
+      320
+     ],
+     [
+      190.9453,
+      345
+     ],
+     [
+      190.9453,
+      370
+     ]
+    ],
+    "drawn": [
+     [
+      190.945,
+      320
+     ],
+     [
+      190.945,
+      345
+     ],
+     [
+      190.945,
+      364
+     ]
+    ]
+   }
+  ]
+ },
+ "class_namespaces": {
+  "text": "classDiagram\ndirection TB\nnamespace Base.Shapes {\n    class Triangle\n    class Rectangle {\n      double width\n      double height\n    }\n}\nnamespace Other[\"Other things\"] {\n  class Thing\n}\nTriangle --> Thing : uses\nRectangle --> Thing\nThing --> Outside",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "Base",
+    "shape": "rect",
+    "label": "Base",
+    "group": true,
+    "parent": null,
+    "dir": null,
+    "box": [
+     234.3047,
+     139,
+     452.6094,
+     262
+    ],
+    "size": [
+     45.5938,
+     30
+    ]
+   },
+   {
+    "id": "Base.Shapes",
+    "shape": "rect",
+    "label": "Shapes",
+    "group": true,
+    "parent": "Base",
+    "dir": null,
+    "box": [
+     234.3047,
+     139,
+     412.6094,
+     212
+    ],
+    "size": [
+     67.8438,
+     30
+    ]
+   },
+   {
+    "id": "Other",
+    "shape": "rect",
+    "label": "Other things",
+    "group": true,
+    "parent": null,
+    "dir": null,
+    "box": [
+     206.5039,
+     420,
+     300.5234,
+     140
+    ],
+    "size": [
+     108.9531,
+     30
+    ]
+   },
+   {
+    "id": "Triangle",
+    "shape": "classBox",
+    "label": "Triangle",
+    "group": false,
+    "parent": "Base.Shapes",
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     113.3516,
+     139,
+     100.7031,
+     90
+    ]
+   },
+   {
+    "id": "Rectangle",
+    "shape": "classBox",
+    "label": "Rectangle",
+    "group": false,
+    "parent": "Base.Shapes",
+    "dir": null,
+    "annotations": [],
+    "members": [
+     {
+      "displayText": "double width",
+      "cssStyle": ""
+     },
+     {
+      "displayText": "double height",
+      "cssStyle": ""
+     }
+    ],
+    "methods": [],
+    "box": [
+     309.6563,
+     139,
+     191.9063,
+     162
+    ]
+   },
+   {
+    "id": "Thing",
+    "shape": "classBox",
+    "label": "Thing",
+    "group": false,
+    "parent": "Other",
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     211.5039,
+     420,
+     78.4375,
+     90
+    ]
+   },
+   {
+    "id": "Outside",
+    "shape": "classBox",
+    "label": "Outside",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "annotations": [],
+    "members": [],
+    "methods": [],
+    "box": [
+     211.5039,
+     585,
+     98.4531,
+     90
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "Triangle",
+    "end": "Thing",
+    "from": "none",
+    "to": "dependency",
+    "pattern": "solid",
+    "label": "uses",
+    "near": "",
+    "far": "",
+    "size": [
+     42.25,
+     30
+    ],
+    "points": [
+     [
+      113.3516,
+      184
+     ],
+     [
+      113.3516,
+      245
+     ],
+     [
+      113.3516,
+      270
+     ],
+     [
+      113.3516,
+      310
+     ],
+     [
+      113.3516,
+      350
+     ],
+     [
+      172.2852,
+      392.0301
+     ]
+    ],
+    "drawn": [
+     [
+      113.352,
+      184
+     ],
+     [
+      113.352,
+      245
+     ],
+     [
+      113.352,
+      270
+     ],
+     [
+      113.352,
+      310
+     ],
+     [
+      113.352,
+      350
+     ],
+     [
+      167.4,
+      388.546
+     ]
+    ]
+   },
+   {
+    "start": "Rectangle",
+    "end": "Thing",
+    "from": "none",
+    "to": "dependency",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      309.6563,
+      220
+     ],
+     [
+      309.6563,
+      245
+     ],
+     [
+      309.6563,
+      270
+     ],
+     [
+      309.6563,
+      310
+     ],
+     [
+      309.6563,
+      350
+     ],
+     [
+      250.7227,
+      392.0301
+     ]
+    ],
+    "drawn": [
+     [
+      309.656,
+      220
+     ],
+     [
+      309.656,
+      245
+     ],
+     [
+      309.656,
+      270
+     ],
+     [
+      309.656,
+      310
+     ],
+     [
+      309.656,
+      350
+     ],
+     [
+      255.608,
+      388.546
+     ]
+    ]
+   },
+   {
+    "start": "Thing",
+    "end": "Outside",
+    "from": "none",
+    "to": "dependency",
+    "pattern": "solid",
+    "near": "",
+    "far": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      211.5039,
+      465
+     ],
+     [
+      211.5039,
+      490
+     ],
+     [
+      211.5039,
+      515
+     ],
+     [
+      211.5039,
+      540
+     ]
+    ],
+    "drawn": [
+     [
+      211.504,
+      465
+     ],
+     [
+      211.504,
+      490
+     ],
+     [
+      211.504,
+      515
+     ],
+     [
+      211.504,
+      534
+     ]
+    ]
+   }
+  ]
+ },
+ "er": {
+  "text": "erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    ORDER ||--|{ LINE-ITEM : contains\n    CUSTOMER }|..|{ DELIVERY-ADDRESS : uses\n    CUSTOMER {\n        string name PK\n        string custNumber UK \"a comment\"\n        string sector\n    }\n    ORDER {\n        int orderNumber PK, FK\n        string deliveryAddress\n    }\n    LINE-ITEM {\n        string productCode\n        int quantity\n        float pricePerUnit\n    }",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "entity-CUSTOMER-0",
+    "shape": "erBox",
+    "label": "CUSTOMER",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [
+     {
+      "type": "string",
+      "name": "name",
+      "keys": [
+       "PK"
+      ],
+      "comment": ""
+     },
+     {
+      "type": "string",
+      "name": "custNumber",
+      "keys": [
+       "UK"
+      ],
+      "comment": "a comment"
+     },
+     {
+      "type": "string",
+      "name": "sector",
+      "keys": [],
+      "comment": ""
+     }
+    ],
+    "box": [
+     381,
+     105.5,
+     383.4531,
+     195
+    ]
+   },
+   {
+    "id": "entity-ORDER-1",
+    "shape": "erBox",
+    "label": "ORDER",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [
+     {
+      "type": "int",
+      "name": "orderNumber",
+      "keys": [
+       "PK",
+       "FK"
+      ],
+      "comment": ""
+     },
+     {
+      "type": "string",
+      "name": "deliveryAddress",
+      "keys": [],
+      "comment": ""
+     }
+    ],
+    "box": [
+     170,
+     377.125,
+     324,
+     146.25
+    ]
+   },
+   {
+    "id": "entity-LINE-ITEM-2",
+    "shape": "erBox",
+    "label": "LINE-ITEM",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [
+     {
+      "type": "string",
+      "name": "productCode",
+      "keys": [],
+      "comment": ""
+     },
+     {
+      "type": "int",
+      "name": "quantity",
+      "keys": [],
+      "comment": ""
+     },
+     {
+      "type": "float",
+      "name": "pricePerUnit",
+      "keys": [],
+      "comment": ""
+     }
+    ],
+    "box": [
+     170,
+     648.75,
+     213.4375,
+     195
+    ]
+   },
+   {
+    "id": "entity-DELIVERY-ADDRESS-3",
+    "shape": "erBox",
+    "label": "DELIVERY-ADDRESS",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     592,
+     377.125,
+     240,
+     120
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "entity-CUSTOMER-0",
+    "end": "entity-ORDER-1",
+    "from": "only_one",
+    "to": "zero_or_more",
+    "pattern": "solid",
+    "label": "places",
+    "size": [
+     40.4688,
+     21
+    ],
+    "points": [
+     [
+      241.9966,
+      203
+     ],
+     [
+      170,
+      253.5
+     ],
+     [
+      170,
+      304
+     ]
+    ],
+    "drawn": [
+     [
+      241.997,
+      203
+     ],
+     [
+      229.997,
+      211.417
+     ],
+     [
+      170,
+      304
+     ]
+    ]
+   },
+   {
+    "start": "entity-ORDER-1",
+    "end": "entity-LINE-ITEM-2",
+    "from": "only_one",
+    "to": "one_or_more",
+    "pattern": "solid",
+    "label": "contains",
+    "size": [
+     52.1563,
+     21
+    ],
+    "points": [
+     [
+      170,
+      450.25
+     ],
+     [
+      170,
+      500.75
+     ],
+     [
+      170,
+      551.25
+     ]
+    ],
+    "drawn": [
+     [
+      170,
+      450.25
+     ],
+     [
+      170,
+      458.667
+     ],
+     [
+      170,
+      551.25
+     ]
+    ]
+   },
+   {
+    "start": "entity-CUSTOMER-0",
+    "end": "entity-DELIVERY-ADDRESS-3",
+    "from": "one_or_more",
+    "to": "one_or_more",
+    "pattern": "dashed",
+    "label": "uses",
+    "size": [
+     29.5781,
+     21
+    ],
+    "points": [
+     [
+      520.0034,
+      203
+     ],
+     [
+      592,
+      253.5
+     ],
+     [
+      592,
+      317.125
+     ]
+    ],
+    "drawn": [
+     [
+      520.003,
+      203
+     ],
+     [
+      532.003,
+      211.417
+     ],
+     [
+      592,
+      317.125
+     ]
+    ]
+   }
+  ]
+ },
+ "er_words": {
+  "text": "erDiagram\n    direction LR\n    p[Person] {\n        string firstName\n        string lastName\n    }\n    a[\"Customer Account\"] {\n        type~T~ email\n    }\n    p ||--o| a : has\n    CAR 1 to zero or more NAMED-DRIVER : allows\n    CAR many(0) optionally to 0+ \"Big Shop\" : \"sold by\"\n    PERSON }o..o{ CAR : is\n    PERSON one or more to one CAR : \"drives the\"\n    PERSON only one to only one ID : \"\"\n    ALONE\n    HOT:::hot\n    classDef hot fill:#f96\n    style ALONE fill:#ddf",
+  "direction": "LR",
+  "nodes": [
+   {
+    "id": "entity-p-0",
+    "shape": "erBox",
+    "label": "p",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [
+     {
+      "type": "string",
+      "name": "firstName",
+      "keys": [],
+      "comment": ""
+     },
+     {
+      "type": "string",
+      "name": "lastName",
+      "keys": [],
+      "comment": ""
+     }
+    ],
+    "box": [
+     100.2422,
+     81.125,
+     184.4844,
+     146.25
+    ]
+   },
+   {
+    "id": "entity-a-1",
+    "shape": "erBox",
+    "label": "a",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [
+     {
+      "type": "type~T~",
+      "name": "email",
+      "keys": [],
+      "comment": ""
+     }
+    ],
+    "box": [
+     439.8984,
+     81.125,
+     213.4219,
+     97.5
+    ]
+   },
+   {
+    "id": "entity-CAR-2",
+    "shape": "erBox",
+    "label": "CAR",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     439.8984,
+     327.0625,
+     100,
+     90
+    ]
+   },
+   {
+    "id": "entity-NAMED-DRIVER-3",
+    "shape": "erBox",
+    "label": "NAMED-DRIVER",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     768.1953,
+     212.0625,
+     194.4531,
+     90
+    ]
+   },
+   {
+    "id": "entity-Big Shop-4",
+    "shape": "erBox",
+    "label": "Big Shop",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     768.1953,
+     442.0625,
+     121.1719,
+     90
+    ]
+   },
+   {
+    "id": "entity-PERSON-5",
+    "shape": "erBox",
+    "label": "PERSON",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     100.2422,
+     339.25,
+     124.4688,
+     90
+    ]
+   },
+   {
+    "id": "entity-ID-6",
+    "shape": "erBox",
+    "label": "ID",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     439.8984,
+     557.0625,
+     100,
+     90
+    ]
+   },
+   {
+    "id": "entity-ALONE-7",
+    "shape": "erBox",
+    "label": "ALONE",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     100.2422,
+     569.25,
+     107.8125,
+     90
+    ]
+   },
+   {
+    "id": "entity-HOT-8",
+    "shape": "erBox",
+    "label": "HOT",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "attributes": [],
+    "box": [
+     100.2422,
+     799.25,
+     100,
+     90
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "entity-p-0",
+    "end": "entity-a-1",
+    "from": "only_one",
+    "to": "zero_or_one",
+    "pattern": "solid",
+    "label": "has",
+    "size": [
+     22.5781,
+     21
+    ],
+    "points": [
+     [
+      192.4844,
+      81.125
+     ],
+     [
+      262.8359,
+      81.125
+     ],
+     [
+      333.1875,
+      81.125
+     ]
+    ],
+    "drawn": [
+     [
+      192.484,
+      81.125
+     ],
+     [
+      204.21,
+      81.125
+     ],
+     [
+      333.188,
+      81.125
+     ]
+    ]
+   },
+   {
+    "start": "entity-CAR-2",
+    "end": "entity-NAMED-DRIVER-3",
+    "from": "only_one",
+    "to": "zero_or_more",
+    "pattern": "solid",
+    "label": "allows",
+    "size": [
+     38.9063,
+     21
+    ],
+    "points": [
+     [
+      489.8984,
+      293.0168
+     ],
+     [
+      608.7891,
+      212.0625
+     ],
+     [
+      670.9688,
+      212.0625
+     ]
+    ],
+    "drawn": [
+     [
+      489.898,
+      293.017
+     ],
+     [
+      509.714,
+      279.524
+     ],
+     [
+      670.969,
+      212.063
+     ]
+    ]
+   },
+   {
+    "start": "entity-CAR-2",
+    "end": "entity-Big Shop-4",
+    "from": "zero_or_more",
+    "to": "zero_or_more",
+    "pattern": "dashed",
+    "label": "sold by",
+    "size": [
+     44.3594,
+     21
+    ],
+    "points": [
+     [
+      489.8984,
+      361.1082
+     ],
+     [
+      608.7891,
+      442.0625
+     ],
+     [
+      707.6094,
+      442.0625
+     ]
+    ],
+    "drawn": [
+     [
+      489.898,
+      361.108
+     ],
+     [
+      509.714,
+      374.601
+     ],
+     [
+      707.609,
+      442.063
+     ]
+    ]
+   },
+   {
+    "start": "entity-PERSON-5",
+    "end": "entity-CAR-2",
+    "from": "zero_or_more",
+    "to": "zero_or_more",
+    "pattern": "dashed",
+    "label": "is",
+    "size": [
+     10.125,
+     21
+    ],
+    "points": [
+     [
+      160.8361,
+      294.25
+     ],
+     [
+      262.8359,
+      218.5
+     ],
+     [
+      389.8984,
+      296.406
+     ]
+    ],
+    "drawn": [
+     [
+      160.836,
+      294.25
+     ],
+     [
+      177.836,
+      281.625
+     ],
+     [
+      389.898,
+      296.406
+     ]
+    ]
+   },
+   {
+    "start": "entity-PERSON-5",
+    "end": "entity-CAR-2",
+    "from": "one_or_more",
+    "to": "only_one",
+    "pattern": "solid",
+    "label": "drives the",
+    "size": [
+     60.7031,
+     21
+    ],
+    "points": [
+     [
+      162.4766,
+      342.4317
+     ],
+     [
+      262.8359,
+      347.5625
+     ],
+     [
+      389.8984,
+      332.8514
+     ]
+    ],
+    "drawn": [
+     [
+      162.477,
+      342.432
+     ],
+     [
+      179.203,
+      343.287
+     ],
+     [
+      389.898,
+      332.851
+     ]
+    ]
+   },
+   {
+    "start": "entity-PERSON-5",
+    "end": "entity-ID-6",
+    "from": "only_one",
+    "to": "only_one",
+    "pattern": "solid",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      133.834,
+      384.25
+     ],
+     [
+      262.8359,
+      557.0625
+     ],
+     [
+      389.8984,
+      557.0625
+     ]
+    ],
+    "drawn": [
+     [
+      133.834,
+      384.25
+     ],
+     [
+      155.334,
+      413.052
+     ],
+     [
+      389.898,
+      557.063
+     ]
+    ]
+   }
+  ]
+ },
+ "er_groups": {
+  "text": "erDiagram\n    subgraph sales[\"Sales\"]\n      CUSTOMER ||--o{ ORDER : places\n      subgraph inner\n        LINE\n      end\n    end\n    ORDER ||--|{ LINE : has\n    LINE }o--|| PRODUCT : of\n    subgraph stock [Stock]\n      PRODUCT\n    end",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "stock",
+    "shape": "rect",
+    "label": "Stock",
+    "group": true,
+    "parent": null,
+    "dir": null,
+    "box": [
+     165.0469,
+     826,
+     298.8906,
+     170
+    ],
+    "size": [
+     50.0313,
+     30
+    ]
+   },
+   {
+    "id": "sales",
+    "shape": "rect",
+    "label": "Sales",
+    "group": true,
+    "parent": null,
+    "dir": null,
+    "box": [
+     165.0469,
+     324,
+     314.0938,
+     632
+    ],
+    "size": [
+     50.0313,
+     30
+    ]
+   },
+   {
+    "id": "inner",
+    "shape": "rect",
+    "label": "inner",
+    "group": true,
+    "parent": "sales",
+    "dir": null,
+    "box": [
+     165.0469,
+     515,
+     260,
+     170
+    ],
+    "size": [
+     44.4844,
+     30
+    ]
+   },
+   {
+    "id": "entity-CUSTOMER-0",
+    "shape": "erBox",
+    "label": "CUSTOMER",
+    "group": false,
+    "parent": "sales",
+    "dir": null,
+    "attributes": [],
+    "box": [
+     165.0469,
+     93,
+     154.0938,
+     90
+    ]
+   },
+   {
+    "id": "entity-ORDER-1",
+    "shape": "erBox",
+    "label": "ORDER",
+    "group": false,
+    "parent": "sales",
+    "dir": null,
+    "attributes": [],
+    "box": [
+     165.0469,
+     284,
+     112.2344,
+     90
+    ]
+   },
+   {
+    "id": "entity-LINE-2",
+    "shape": "erBox",
+    "label": "LINE",
+    "group": false,
+    "parent": "inner",
+    "dir": null,
+    "attributes": [],
+    "box": [
+     165.0469,
+     515,
+     100,
+     90
+    ]
+   },
+   {
+    "id": "entity-PRODUCT-3",
+    "shape": "erBox",
+    "label": "PRODUCT",
+    "group": false,
+    "parent": "stock",
+    "dir": null,
+    "attributes": [],
+    "box": [
+     165.0469,
+     826,
+     138.8906,
+     90
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "entity-CUSTOMER-0",
+    "end": "entity-ORDER-1",
+    "from": "only_one",
+    "to": "zero_or_more",
+    "pattern": "solid",
+    "label": "places",
+    "size": [
+     40.4688,
+     21
+    ],
+    "points": [
+     [
+      165.0469,
+      138
+     ],
+     [
+      165.0469,
+      188.5
+     ],
+     [
+      165.0469,
+      239
+     ]
+    ],
+    "drawn": [
+     [
+      165.047,
+      138
+     ],
+     [
+      165.047,
+      146.417
+     ],
+     [
+      165.047,
+      239
+     ]
+    ]
+   },
+   {
+    "start": "entity-ORDER-1",
+    "end": "entity-LINE-2",
+    "from": "only_one",
+    "to": "one_or_more",
+    "pattern": "solid",
+    "label": "has",
+    "size": [
+     22.5781,
+     21
+    ],
+    "points": [
+     [
+      165.0469,
+      329
+     ],
+     [
+      165.0469,
+      379.5
+     ],
+     [
+      165.0469,
+      430
+     ],
+     [
+      165.0469,
+      470
+     ]
+    ],
+    "drawn": [
+     [
+      165.047,
+      329
+     ],
+     [
+      165.047,
+      337.417
+     ],
+     [
+      165.047,
+      470
+     ]
+    ]
+   },
+   {
+    "start": "entity-LINE-2",
+    "end": "entity-PRODUCT-3",
+    "from": "zero_or_more",
+    "to": "only_one",
+    "pattern": "solid",
+    "label": "of",
+    "size": [
+     11.6875,
+     21
+    ],
+    "points": [
+     [
+      165.0469,
+      560
+     ],
+     [
+      165.0469,
+      600
+     ],
+     [
+      165.0469,
+      640
+     ],
+     [
+      165.0469,
+      690.5
+     ],
+     [
+      165.0469,
+      741
+     ],
+     [
+      165.0469,
+      781
+     ]
+    ],
+    "drawn": [
+     [
+      165.047,
+      560
+     ],
+     [
+      165.047,
+      566.667
+     ],
+     [
+      165.047,
+      781
+     ]
+    ]
+   }
+  ]
+ },
+ "state": {
+  "text": "stateDiagram-v2\n    [*] --> Still\n    Still --> [*]\n    Still --> Moving\n    Moving --> Still : slows\n    Moving --> Crash : too fast\n    Crash --> [*]",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "root_start",
+    "shape": "stateStart",
+    "label": "root_start",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     32.1172,
+     15,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "Still",
+    "shape": "rect",
+    "label": "Still",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     32.1172,
+     95,
+     48.2344,
+     46
+    ]
+   },
+   {
+    "id": "root_end",
+    "shape": "stateEnd",
+    "label": "root_end",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     22.1238,
+     427,
+     14.0133,
+     14
+    ]
+   },
+   {
+    "id": "Moving",
+    "shape": "rect",
+    "label": "Moving",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     59.7383,
+     221,
+     80.4844,
+     46
+    ]
+   },
+   {
+    "id": "Crash",
+    "shape": "rect",
+    "label": "Crash",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     59.7383,
+     347,
+     69.3594,
+     46
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "root_start",
+    "end": "Still",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      32.1172,
+      22
+     ],
+     [
+      32.1172,
+      47
+     ],
+     [
+      32.1172,
+      72
+     ]
+    ],
+    "drawn": [
+     [
+      32.117,
+      22
+     ],
+     [
+      32.117,
+      47
+     ],
+     [
+      32.117,
+      72
+     ]
+    ]
+   },
+   {
+    "start": "Still",
+    "end": "root_end",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      14.7317,
+      118
+     ],
+     [
+      -15.5039,
+      158
+     ],
+     [
+      -15.5039,
+      221
+     ],
+     [
+      -15.5039,
+      284
+     ],
+     [
+      -15.5039,
+      347
+     ],
+     [
+      -15.5039,
+      395
+     ],
+     [
+      16.7801,
+      422.4603
+     ]
+    ],
+    "drawn": [
+     [
+      14.732,
+      118
+     ],
+     [
+      -15.504,
+      158
+     ],
+     [
+      -15.504,
+      221
+     ],
+     [
+      -15.504,
+      284
+     ],
+     [
+      -15.504,
+      347
+     ],
+     [
+      -15.504,
+      395
+     ],
+     [
+      16.78,
+      422.46
+     ]
+    ]
+   },
+   {
+    "start": "Still",
+    "end": "Moving",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      32.1172,
+      118
+     ],
+     [
+      32.1172,
+      158
+     ],
+     [
+      49.6544,
+      198
+     ]
+    ],
+    "drawn": [
+     [
+      32.117,
+      118
+     ],
+     [
+      32.117,
+      158
+     ],
+     [
+      49.654,
+      198
+     ]
+    ]
+   },
+   {
+    "start": "Moving",
+    "end": "Still",
+    "to": "arrow_barb",
+    "label": "slows",
+    "size": [
+     50.0156,
+     30
+    ],
+    "points": [
+     [
+      67.954,
+      198
+     ],
+     [
+      82.2422,
+      158
+     ],
+     [
+      50.4168,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      67.954,
+      198
+     ],
+     [
+      82.242,
+      158
+     ],
+     [
+      50.417,
+      118
+     ]
+    ]
+   },
+   {
+    "start": "Moving",
+    "end": "Crash",
+    "to": "arrow_barb",
+    "label": "too fast",
+    "size": [
+     65.6094,
+     30
+    ],
+    "points": [
+     [
+      59.7383,
+      244
+     ],
+     [
+      59.7383,
+      284
+     ],
+     [
+      59.7383,
+      324
+     ]
+    ],
+    "drawn": [
+     [
+      59.738,
+      244
+     ],
+     [
+      59.738,
+      284
+     ],
+     [
+      59.738,
+      324
+     ]
+    ]
+   },
+   {
+    "start": "Crash",
+    "end": "root_end",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      59.7383,
+      370
+     ],
+     [
+      59.7383,
+      395
+     ],
+     [
+      27.4543,
+      422.4603
+     ]
+    ],
+    "drawn": [
+     [
+      59.738,
+      370
+     ],
+     [
+      59.738,
+      395
+     ],
+     [
+      27.454,
+      422.46
+     ]
+    ]
+   }
+  ]
+ },
+ "state_words": {
+  "text": "stateDiagram\n    direction LR\n    s1 : This is a state\n    s2 : First\n    s2 : and more of it\n    state \"A long name\" as s3\n    s1 --> s2: A transition\n    s2 --> s3\n    s3:::hot --> s4\n    s4 --> s4 : again\n    classDef hot fill:#f96\n    class s4 hot",
+  "direction": "LR",
+  "nodes": [
+   {
+    "id": "s1",
+    "shape": "rect",
+    "label": "This is a state",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "description": [],
+    "box": [
+     77.6953,
+     46.5,
+     139.3906,
+     46
+    ]
+   },
+   {
+    "id": "s2",
+    "shape": "rectWithTitle",
+    "label": "First",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "description": [
+     "and more of it"
+    ],
+    "box": [
+     361.4922,
+     46.5,
+     130.2969,
+     77
+    ]
+   },
+   {
+    "id": "s3",
+    "shape": "rect",
+    "label": "A long name",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "description": [],
+    "box": [
+     540.2422,
+     46.5,
+     127.2031,
+     46
+    ]
+   },
+   {
+    "id": "s4",
+    "shape": "rect",
+    "label": "s4",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     672.4063,
+     46.5,
+     37.125,
+     46
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "s1",
+    "end": "s2",
+    "to": "arrow_barb",
+    "label": "A transition",
+    "size": [
+     98.9531,
+     30
+    ],
+    "points": [
+     [
+      147.3906,
+      46.5
+     ],
+     [
+      221.8672,
+      46.5
+     ],
+     [
+      296.3438,
+      46.5
+     ]
+    ],
+    "drawn": [
+     [
+      147.391,
+      46.5
+     ],
+     [
+      221.867,
+      46.5
+     ],
+     [
+      296.344,
+      46.5
+     ]
+    ]
+   },
+   {
+    "start": "s2",
+    "end": "s3",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      426.6406,
+      46.5
+     ],
+     [
+      451.6406,
+      46.5
+     ],
+     [
+      476.6406,
+      46.5
+     ]
+    ],
+    "drawn": [
+     [
+      426.641,
+      46.5
+     ],
+     [
+      451.641,
+      46.5
+     ],
+     [
+      476.641,
+      46.5
+     ]
+    ]
+   },
+   {
+    "start": "s3",
+    "end": "s4",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      603.8438,
+      46.5
+     ],
+     [
+      628.8438,
+      46.5
+     ],
+     [
+      653.8438,
+      46.5
+     ]
+    ],
+    "drawn": [
+     [
+      603.844,
+      46.5
+     ],
+     [
+      628.844,
+      46.5
+     ],
+     [
+      653.844,
+      46.5
+     ]
+    ]
+   },
+   {
+    "start": "s4",
+    "end": "s4",
+    "to": "arrow_barb",
+    "label": "again",
+    "size": [
+     48.9375,
+     30
+    ],
+    "points": [
+     [
+      690.9688,
+      38.6498
+     ],
+     [
+      714.9688,
+      28.5
+     ],
+     [
+      714.9688,
+      64.5
+     ],
+     [
+      690.9688,
+      54.3502
+     ]
+    ],
+    "drawn": [
+     [
+      690.969,
+      38.65
+     ],
+     [
+      714.969,
+      28.5
+     ],
+     [
+      714.969,
+      64.5
+     ],
+     [
+      690.969,
+      54.35
+     ]
+    ]
+   }
+  ]
+ },
+ "state_inside": {
+  "text": "stateDiagram-v2\n    [*] --> First\n    state First {\n        [*] --> second\n        second --> [*]\n        state \"Third one\" as Third {\n            direction LR\n            a --> b\n        }\n        second --> Third\n    }\n    First --> Second\n    state Second {\n        x --> y\n    }\n    y --> z",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "root_start",
+    "shape": "stateStart",
+    "label": "root_start",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     210.4425,
+     15,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "First",
+    "shape": "roundedWithTitle",
+    "label": "First",
+    "group": true,
+    "parent": null,
+    "dir": "TB",
+    "box": [
+     210.4425,
+     272.5,
+     404.885,
+     401
+    ],
+    "size": [
+     38.8906,
+     30
+    ]
+   },
+   {
+    "id": "First_start",
+    "shape": "stateStart",
+    "label": "First_start",
+    "group": false,
+    "parent": "First",
+    "dir": null,
+    "box": [
+     158.6942,
+     116.5,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "second",
+    "shape": "rect",
+    "label": "second",
+    "group": false,
+    "parent": "First",
+    "dir": null,
+    "box": [
+     158.6942,
+     221.5,
+     80.5,
+     46
+    ]
+   },
+   {
+    "id": "First_end",
+    "shape": "stateEnd",
+    "label": "First_end",
+    "group": false,
+    "parent": "First",
+    "dir": null,
+    "box": [
+     66.635,
+     377.5,
+     14.0133,
+     14
+    ]
+   },
+   {
+    "id": "Third",
+    "shape": "roundedWithTitle",
+    "label": "Third one",
+    "group": true,
+    "parent": "First",
+    "dir": "LR",
+    "description": [],
+    "box": [
+     250.76,
+     377.5,
+     254.25,
+     116
+    ],
+    "size": [
+     84.5,
+     30
+    ]
+   },
+   {
+    "id": "a",
+    "shape": "rect",
+    "label": "a",
+    "group": false,
+    "parent": "Third",
+    "dir": null,
+    "box": [
+     187.1975,
+     377.5,
+     27.125,
+     46
+    ]
+   },
+   {
+    "id": "b",
+    "shape": "rect",
+    "label": "b",
+    "group": false,
+    "parent": "Third",
+    "dir": null,
+    "box": [
+     314.3225,
+     377.5,
+     27.125,
+     46
+    ]
+   },
+   {
+    "id": "Second",
+    "shape": "roundedWithTitle",
+    "label": "Second",
+    "group": true,
+    "parent": null,
+    "dir": "TB",
+    "box": [
+     210.4425,
+     619,
+     96,
+     192
+    ],
+    "size": [
+     67.8438,
+     30
+    ]
+   },
+   {
+    "id": "x",
+    "shape": "rect",
+    "label": "x",
+    "group": false,
+    "parent": "Second",
+    "dir": null,
+    "box": [
+     210.4425,
+     571,
+     26,
+     46
+    ]
+   },
+   {
+    "id": "y",
+    "shape": "rect",
+    "label": "y",
+    "group": false,
+    "parent": "Second",
+    "dir": null,
+    "box": [
+     210.4425,
+     667,
+     26,
+     46
+    ]
+   },
+   {
+    "id": "z",
+    "shape": "rect",
+    "label": "z",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     210.4425,
+     788,
+     26,
+     46
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "root_start",
+    "end": "First",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      210.4425,
+      22
+     ],
+     [
+      210.4425,
+      47
+     ],
+     [
+      210.4425,
+      72
+     ]
+    ],
+    "drawn": [
+     [
+      210.442,
+      22
+     ],
+     [
+      210.442,
+      47
+     ],
+     [
+      210.442,
+      72
+     ]
+    ]
+   },
+   {
+    "start": "First_start",
+    "end": "second",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      158.6941,
+      123.5
+     ],
+     [
+      158.6941,
+      161
+     ],
+     [
+      158.6941,
+      198.5
+     ]
+    ],
+    "drawn": [
+     [
+      158.694,
+      123.5
+     ],
+     [
+      158.694,
+      161
+     ],
+     [
+      158.694,
+      198.5
+     ]
+    ]
+   },
+   {
+    "start": "second",
+    "end": "First_end",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      123.6939,
+      244.5
+     ],
+     [
+      66.6283,
+      282
+     ],
+     [
+      66.6283,
+      370.4934
+     ]
+    ],
+    "drawn": [
+     [
+      123.694,
+      244.5
+     ],
+     [
+      66.628,
+      282
+     ],
+     [
+      66.628,
+      370.493
+     ]
+    ]
+   },
+   {
+    "start": "a",
+    "end": "b",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      200.76,
+      377.5
+     ],
+     [
+      250.76,
+      377.5
+     ],
+     [
+      300.76,
+      377.5
+     ]
+    ],
+    "drawn": [
+     [
+      200.76,
+      377.5
+     ],
+     [
+      250.76,
+      377.5
+     ],
+     [
+      300.76,
+      377.5
+     ]
+    ]
+   },
+   {
+    "start": "second",
+    "end": "Third",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      193.6944,
+      244.5
+     ],
+     [
+      250.76,
+      282
+     ],
+     [
+      250.76,
+      319.5
+     ]
+    ],
+    "drawn": [
+     [
+      193.694,
+      244.5
+     ],
+     [
+      250.76,
+      282
+     ],
+     [
+      250.76,
+      319.5
+     ]
+    ]
+   },
+   {
+    "start": "First",
+    "end": "Second",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      210.4425,
+      473
+     ],
+     [
+      210.4425,
+      498
+     ],
+     [
+      210.4425,
+      523
+     ],
+     [
+      210.4425,
+      548
+     ]
+    ],
+    "drawn": [
+     [
+      210.442,
+      473
+     ],
+     [
+      210.442,
+      498
+     ],
+     [
+      210.442,
+      523
+     ]
+    ]
+   },
+   {
+    "start": "x",
+    "end": "y",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      210.4425,
+      594
+     ],
+     [
+      210.4425,
+      619
+     ],
+     [
+      210.4425,
+      644
+     ]
+    ],
+    "drawn": [
+     [
+      210.442,
+      594
+     ],
+     [
+      210.442,
+      619
+     ],
+     [
+      210.442,
+      644
+     ]
+    ]
+   },
+   {
+    "start": "y",
+    "end": "z",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      210.4425,
+      690
+     ],
+     [
+      210.4425,
+      715
+     ],
+     [
+      210.4425,
+      740
+     ],
+     [
+      210.4425,
+      765
+     ]
+    ],
+    "drawn": [
+     [
+      210.442,
+      690
+     ],
+     [
+      210.442,
+      715
+     ],
+     [
+      210.442,
+      740
+     ],
+     [
+      210.442,
+      765
+     ]
+    ]
+   }
+  ]
+ },
+ "state_forks": {
+  "text": "stateDiagram-v2\n    state fork_state <<fork>>\n      [*] --> fork_state\n      fork_state --> State2\n      fork_state --> State3\n      state join_state <<join>>\n      State2 --> join_state\n      State3 --> join_state\n      join_state --> State4\n      state if_state <<choice>>\n      State4 --> if_state\n      if_state --> False: if n < 0\n      if_state --> True : if n >= 0\n      True --> [*]",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "fork_state",
+    "shape": "fork",
+    "label": "fork_state",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     106.8281,
+     77,
+     70,
+     10
+    ]
+   },
+   {
+    "id": "root_start",
+    "shape": "stateStart",
+    "label": "root_start",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     106.8281,
+     15,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "State2",
+    "shape": "rect",
+    "label": "State2",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     44.9141,
+     155,
+     73.8281,
+     46
+    ]
+   },
+   {
+    "id": "State3",
+    "shape": "rect",
+    "label": "State3",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     168.7422,
+     155,
+     73.8281,
+     46
+    ]
+   },
+   {
+    "id": "join_state",
+    "shape": "join",
+    "label": "join_state",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     106.8281,
+     233,
+     70,
+     10
+    ]
+   },
+   {
+    "id": "State4",
+    "shape": "rect",
+    "label": "State4",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     106.8281,
+     311,
+     73.8281,
+     46
+    ]
+   },
+   {
+    "id": "if_state",
+    "shape": "choice",
+    "label": "if_state",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     106.8281,
+     398,
+     28,
+     28
+    ]
+   },
+   {
+    "id": "False",
+    "shape": "rect",
+    "label": "False",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     51.5039,
+     515,
+     64.9063,
+     46
+    ]
+   },
+   {
+    "id": "True",
+    "shape": "rect",
+    "label": "True",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     162.1523,
+     515,
+     56.3906,
+     46
+    ]
+   },
+   {
+    "id": "root_end",
+    "shape": "stateEnd",
+    "label": "root_end",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     162.159,
+     595,
+     14.0133,
+     14
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "root_start",
+    "end": "fork_state",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      106.8281,
+      22
+     ],
+     [
+      106.8281,
+      47
+     ],
+     [
+      106.8281,
+      72
+     ]
+    ],
+    "drawn": [
+     [
+      106.828,
+      22
+     ],
+     [
+      106.828,
+      47
+     ],
+     [
+      106.828,
+      72
+     ]
+    ]
+   },
+   {
+    "start": "fork_state",
+    "end": "State2",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      96.5091,
+      82
+     ],
+     [
+      44.9141,
+      107
+     ],
+     [
+      44.9141,
+      132
+     ]
+    ],
+    "drawn": [
+     [
+      96.509,
+      82
+     ],
+     [
+      44.914,
+      107
+     ],
+     [
+      44.914,
+      132
+     ]
+    ]
+   },
+   {
+    "start": "fork_state",
+    "end": "State3",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      117.1471,
+      82
+     ],
+     [
+      168.7422,
+      107
+     ],
+     [
+      168.7422,
+      132
+     ]
+    ],
+    "drawn": [
+     [
+      117.147,
+      82
+     ],
+     [
+      168.742,
+      107
+     ],
+     [
+      168.742,
+      132
+     ]
+    ]
+   },
+   {
+    "start": "State2",
+    "end": "join_state",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      44.9141,
+      178
+     ],
+     [
+      44.9141,
+      203
+     ],
+     [
+      96.5091,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      44.914,
+      178
+     ],
+     [
+      44.914,
+      203
+     ],
+     [
+      96.509,
+      228
+     ]
+    ]
+   },
+   {
+    "start": "State3",
+    "end": "join_state",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      168.7422,
+      178
+     ],
+     [
+      168.7422,
+      203
+     ],
+     [
+      117.1471,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      168.742,
+      178
+     ],
+     [
+      168.742,
+      203
+     ],
+     [
+      117.147,
+      228
+     ]
+    ]
+   },
+   {
+    "start": "join_state",
+    "end": "State4",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      106.8281,
+      238
+     ],
+     [
+      106.8281,
+      263
+     ],
+     [
+      106.8281,
+      288
+     ]
+    ],
+    "drawn": [
+     [
+      106.828,
+      238
+     ],
+     [
+      106.828,
+      263
+     ],
+     [
+      106.828,
+      288
+     ]
+    ]
+   },
+   {
+    "start": "State4",
+    "end": "if_state",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      106.8281,
+      334
+     ],
+     [
+      106.8281,
+      359
+     ],
+     [
+      107.3281,
+      384.5
+     ]
+    ],
+    "drawn": [
+     [
+      106.828,
+      334
+     ],
+     [
+      106.828,
+      359
+     ],
+     [
+      107.328,
+      384.5
+     ]
+    ]
+   },
+   {
+    "start": "if_state",
+    "end": "False",
+    "to": "arrow_barb",
+    "label": "if n &lt; 0",
+    "size": [
+     60.6094,
+     30
+    ],
+    "points": [
+     [
+      100.2433,
+      405.4152
+     ],
+     [
+      51.5039,
+      452
+     ],
+     [
+      51.5039,
+      492
+     ]
+    ],
+    "drawn": [
+     [
+      100.243,
+      405.415
+     ],
+     [
+      51.504,
+      452
+     ],
+     [
+      51.504,
+      492
+     ]
+    ]
+   },
+   {
+    "start": "if_state",
+    "end": "True",
+    "to": "arrow_barb",
+    "label": "if n >= 0",
+    "size": [
+     72.2813,
+     30
+    ],
+    "points": [
+     [
+      114.4129,
+      405.4152
+     ],
+     [
+      162.1523,
+      452
+     ],
+     [
+      162.1523,
+      492
+     ]
+    ],
+    "drawn": [
+     [
+      114.413,
+      405.415
+     ],
+     [
+      162.152,
+      452
+     ],
+     [
+      162.152,
+      492
+     ]
+    ]
+   },
+   {
+    "start": "True",
+    "end": "root_end",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      162.1523,
+      538
+     ],
+     [
+      162.1523,
+      563
+     ],
+     [
+      162.1523,
+      587.9934
+     ]
+    ],
+    "drawn": [
+     [
+      162.152,
+      538
+     ],
+     [
+      162.152,
+      563
+     ],
+     [
+      162.152,
+      587.993
+     ]
+    ]
+   }
+  ]
+ },
+ "state_notes": {
+  "text": "stateDiagram-v2\n    State1: The state with a note\n    note right of State1\n        Important information! You can write\n        notes.\n    end note\n    State1 --> State2\n    note left of State2 : This is the note to the left.",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "State1",
+    "shape": "rect",
+    "label": "The state with a note",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "description": [],
+    "box": [
+     243,
+     78,
+     201.6719,
+     46
+    ]
+   },
+   {
+    "id": "State1----parent",
+    "shape": "noteGroup",
+    "label": "Important information! You can write\n        notes.",
+    "group": true,
+    "parent": null,
+    "dir": null,
+    "box": [
+     158,
+     298,
+     300,
+     200
+    ],
+    "size": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "State1----note-0",
+    "shape": "note",
+    "label": "Important information! You can write\n        notes.",
+    "group": false,
+    "parent": "State1----parent",
+    "dir": null,
+    "box": [
+     158,
+     298,
+     230,
+     150
+    ]
+   },
+   {
+    "id": "State2",
+    "shape": "rect",
+    "label": "State2",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     496.875,
+     298,
+     73.8281,
+     46
+    ]
+   },
+   {
+    "id": "State2----parent",
+    "shape": "noteGroup",
+    "label": "This is the note to the left.",
+    "group": true,
+    "parent": null,
+    "dir": null,
+    "box": [
+     581.875,
+     78,
+     300,
+     140
+    ],
+    "size": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "State2----note-2",
+    "shape": "note",
+    "label": "This is the note to the left.",
+    "group": false,
+    "parent": "State2----parent",
+    "dir": null,
+    "box": [
+     581.875,
+     78,
+     230,
+     90
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "State1",
+    "end": "State1----note-0",
+    "to": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      215.0714,
+      101
+     ],
+     [
+      158,
+      148
+     ],
+     [
+      158,
+      173
+     ],
+     [
+      158,
+      198
+     ],
+     [
+      158,
+      223
+     ]
+    ],
+    "drawn": [
+     [
+      215.071,
+      101
+     ],
+     [
+      158,
+      148
+     ],
+     [
+      158,
+      173
+     ],
+     [
+      158,
+      198
+     ],
+     [
+      158,
+      223
+     ]
+    ]
+   },
+   {
+    "start": "State1",
+    "end": "State2",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      279.4573,
+      101
+     ],
+     [
+      353.957,
+      148
+     ],
+     [
+      353.957,
+      173
+     ],
+     [
+      353.957,
+      198
+     ],
+     [
+      464.0039,
+      275
+     ]
+    ],
+    "drawn": [
+     [
+      279.457,
+      101
+     ],
+     [
+      353.957,
+      148
+     ],
+     [
+      353.957,
+      173
+     ],
+     [
+      353.957,
+      198
+     ],
+     [
+      464.004,
+      275
+     ]
+    ]
+   },
+   {
+    "start": "State2----note-2",
+    "end": "State2",
+    "to": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      581.875,
+      123
+     ],
+     [
+      581.875,
+      148
+     ],
+     [
+      581.875,
+      173
+     ],
+     [
+      581.875,
+      198
+     ],
+     [
+      516.425,
+      275
+     ]
+    ],
+    "drawn": [
+     [
+      581.875,
+      123
+     ],
+     [
+      581.875,
+      148
+     ],
+     [
+      581.875,
+      173
+     ],
+     [
+      581.875,
+      198
+     ],
+     [
+      516.425,
+      275
+     ]
+    ]
+   }
+  ]
+ },
+ "state_parts": {
+  "text": "stateDiagram-v2\n    [*] --> Active\n    state Active {\n        [*] --> NumLockOff\n        NumLockOff --> NumLockOn : EvNumLockPressed\n        --\n        [*] --> CapsLockOff\n        CapsLockOff --> CapsLockOn\n        --\n        [*] --> ScrollLockOff\n    }",
+  "direction": "TB",
+  "nodes": [
+   {
+    "id": "root_start",
+    "shape": "stateStart",
+    "label": "root_start",
+    "group": false,
+    "parent": null,
+    "dir": null,
+    "box": [
+     406.6953,
+     15,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "Active",
+    "shape": "roundedWithTitle",
+    "label": "Active",
+    "group": true,
+    "parent": null,
+    "dir": "TB",
+    "box": [
+     406.6953,
+     327.5,
+     797.3906,
+     511
+    ],
+    "size": [
+     54.4688,
+     30
+    ]
+   },
+   {
+    "id": "divider-id-1",
+    "shape": "divider",
+    "label": "",
+    "group": true,
+    "parent": "Active",
+    "dir": "TB",
+    "box": [
+     153.5938,
+     327.5,
+     221.1875,
+     436
+    ],
+    "size": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "divider-id-1_start",
+    "shape": "stateStart",
+    "label": "divider-id-1_start",
+    "group": false,
+    "parent": "divider-id-1",
+    "dir": null,
+    "box": [
+     153.5938,
+     166.5,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "NumLockOff",
+    "shape": "rect",
+    "label": "NumLockOff",
+    "group": false,
+    "parent": "divider-id-1",
+    "dir": null,
+    "box": [
+     153.5938,
+     296.5,
+     126.7813,
+     46
+    ]
+   },
+   {
+    "id": "NumLockOn",
+    "shape": "rect",
+    "label": "NumLockOn",
+    "group": false,
+    "parent": "divider-id-1",
+    "dir": null,
+    "box": [
+     153.5938,
+     472.5,
+     127.1563,
+     46
+    ]
+   },
+   {
+    "id": "divider-id-2",
+    "shape": "divider",
+    "label": "",
+    "group": true,
+    "parent": "Active",
+    "dir": "TB",
+    "box": [
+     415,
+     327.5,
+     201.625,
+     406
+    ],
+    "size": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "divider-id-2_start",
+    "shape": "stateStart",
+    "label": "divider-id-2_start",
+    "group": false,
+    "parent": "divider-id-2",
+    "dir": null,
+    "box": [
+     415,
+     181.5,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "CapsLockOff",
+    "shape": "rect",
+    "label": "CapsLockOff",
+    "group": false,
+    "parent": "divider-id-2",
+    "dir": null,
+    "box": [
+     415,
+     311.5,
+     131.25,
+     46
+    ]
+   },
+   {
+    "id": "CapsLockOn",
+    "shape": "rect",
+    "label": "CapsLockOn",
+    "group": false,
+    "parent": "divider-id-2",
+    "dir": null,
+    "box": [
+     415,
+     457.5,
+     131.625,
+     46
+    ]
+   },
+   {
+    "id": "id-787y47gc8bh-1",
+    "shape": "divider",
+    "label": "",
+    "group": true,
+    "parent": "Active",
+    "dir": "TB",
+    "box": [
+     668.1016,
+     327.5,
+     204.5781,
+     260
+    ],
+    "size": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "id-787y47gc8bh-1_start",
+    "shape": "stateStart",
+    "label": "id-787y47gc8bh-1_start",
+    "group": false,
+    "parent": "id-787y47gc8bh-1",
+    "dir": null,
+    "box": [
+     668.1016,
+     254.5,
+     14,
+     14
+    ]
+   },
+   {
+    "id": "ScrollLockOff",
+    "shape": "rect",
+    "label": "ScrollLockOff",
+    "group": false,
+    "parent": "id-787y47gc8bh-1",
+    "dir": null,
+    "box": [
+     668.1016,
+     384.5,
+     134.5781,
+     46
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "start": "root_start",
+    "end": "Active",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      406.6953,
+      22
+     ],
+     [
+      406.6953,
+      47
+     ],
+     [
+      406.6953,
+      72
+     ]
+    ],
+    "drawn": [
+     [
+      406.695,
+      22
+     ],
+     [
+      406.695,
+      47
+     ],
+     [
+      406.695,
+      72
+     ]
+    ]
+   },
+   {
+    "start": "divider-id-1_start",
+    "end": "NumLockOff",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      153.5938,
+      173.5
+     ],
+     [
+      153.5938,
+      223.5
+     ],
+     [
+      153.5938,
+      273.5
+     ]
+    ],
+    "drawn": [
+     [
+      153.594,
+      173.5
+     ],
+     [
+      153.594,
+      223.5
+     ],
+     [
+      153.594,
+      273.5
+     ]
+    ]
+   },
+   {
+    "start": "NumLockOff",
+    "end": "NumLockOn",
+    "to": "arrow_barb",
+    "label": "EvNumLockPressed",
+    "size": [
+     181.1875,
+     30
+    ],
+    "points": [
+     [
+      153.5938,
+      319.5
+     ],
+     [
+      153.5938,
+      384.5
+     ],
+     [
+      153.5938,
+      449.5
+     ]
+    ],
+    "drawn": [
+     [
+      153.594,
+      319.5
+     ],
+     [
+      153.594,
+      384.5
+     ],
+     [
+      153.594,
+      449.5
+     ]
+    ]
+   },
+   {
+    "start": "divider-id-2_start",
+    "end": "CapsLockOff",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      415,
+      188.5
+     ],
+     [
+      415,
+      238.5
+     ],
+     [
+      415,
+      288.5
+     ]
+    ],
+    "drawn": [
+     [
+      415.0005,
+      188.5
+     ],
+     [
+      415.0005,
+      238.5
+     ],
+     [
+      415.0005,
+      288.5
+     ]
+    ]
+   },
+   {
+    "start": "CapsLockOff",
+    "end": "CapsLockOn",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      415,
+      334.5
+     ],
+     [
+      415,
+      384.5
+     ],
+     [
+      415,
+      434.5
+     ]
+    ],
+    "drawn": [
+     [
+      415.0005,
+      334.5
+     ],
+     [
+      415.0005,
+      384.5
+     ],
+     [
+      415.0005,
+      434.5
+     ]
+    ]
+   },
+   {
+    "start": "id-787y47gc8bh-1_start",
+    "end": "ScrollLockOff",
+    "to": "arrow_barb",
+    "label": "",
+    "size": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      668.1016,
+      261.5
+     ],
+     [
+      668.1016,
+      311.5
+     ],
+     [
+      668.1016,
+      361.5
+     ]
+    ],
+    "drawn": [
+     [
+      668.1015,
+      261.5
+     ],
+     [
+      668.1015,
+      311.5
+     ],
+     [
+      668.1015,
+      361.5
+     ]
+    ]
+   }
+  ]
+ }
+}

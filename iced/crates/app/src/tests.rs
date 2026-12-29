@@ -286,6 +286,9 @@ fn files_tabs_autosave_recovery_and_quit() {
     app.tab_mut().doc.editor.style.stroke_color = "#d8dee9".into();
     send(&mut app, Message::SelectTheme("dracula".into()));
     assert_eq!(app.tab().doc.editor.style.stroke_color, "#f8f8f2");
+    // What arrowheads are filled with changes too, an old arrow's included.
+    let shown = |app: &App| app.tab().doc.layers.canvas_css.clone();
+    assert_eq!(shown(&app), "#282a36");
     let settings: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("settings.json")).unwrap()).unwrap();
     assert_eq!(settings["theme"], "dracula");
 
@@ -563,7 +566,7 @@ fn a_pasted_flowchart_is_drawn() {
     send(&mut app, Message::Paste(Some("graph TD\n A --> [".into())));
     assert_eq!(app.tab().doc.editor.scene.visible().count(), 2, "a text a line");
     assert!(app.status.as_deref().is_some_and(|s| s.contains("line 2")), "{:?}", app.status);
-    send(&mut app, Message::Paste(Some("sequenceDiagram".into())));
+    send(&mut app, Message::Paste(Some("mindmap".into())));
     send(&mut app, Message::PastePlain(Some(text.into())));
     assert_eq!(app.tab().doc.editor.scene.visible().count(), 4);
 }

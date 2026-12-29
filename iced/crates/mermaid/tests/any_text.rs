@@ -1,7 +1,8 @@
 //! Whatever is pasted: charts at random, and the samples with letters lost,
 //! doubled and swapped. Read or refused, never a panic or an arrow missing.
 
-use mermaid::{parse, Error, Outline, Sizes};
+use mermaid::sequence::{self, Place};
+use mermaid::{parse, read, Body, Chart, Diagram, Error, Outline, Sizes};
 
 struct Random(u64);
 
@@ -13,7 +14,17 @@ impl Random {
 }
 
 fn check(text: &str) -> bool {
-    let Ok(c) = parse(text) else { return false };
+    parse(text).is_ok_and(|c| lay_out(&c, text))
+}
+
+fn check_other(text: &str) -> bool {
+    match read(text, &|_| false) {
+        Ok(Diagram::Chart(c)) => lay_out(&c, text),
+        _ => false,
+    }
+}
+
+fn lay_out(c: &Chart, text: &str) -> bool {
     let sizes = Sizes {
         nodes: vec![[100.0, 60.0]; c.nodes.len()],
         outlines: vec![Outline::Box; c.nodes.len()],
@@ -55,9 +66,31 @@ fn charts_at_random() {
     }
 }
 
+fn check_sequence(text: &str) -> bool {
+    let Ok(s) = sequence::parse(text, &|c| c == "Purple") else { return false };
+    let plan = s.layout(&|t, max| [(t.len() as f64 * 8.0).min(max), if t.is_empty() { 0.0 } else { 20.0 }], 0.7);
+    assert_eq!((plan.actors.len(), plan.events.len(), plan.groups.len()), (s.actors.len(), s.events.len(), s.groups.len()), "{text}");
+    assert!(plan.actors.iter().all(|a| [a.x, a.w, a.h, a.top, a.bottom].iter().all(|x| x.is_finite())), "{text}");
+    for p in &plan.events {
+        let ok = match p {
+            Place::None => true,
+            Place::Message { from, to, y, .. } => [from, to, y].iter().all(|x| x.is_finite()),
+            Place::Note(b) | Place::Bar(b) | Place::Frame { bounds: b, .. } => b.iter().all(|x| x.is_finite()) && b[0] <= b[2] && b[1] <= b[3],
+        };
+        assert!(ok, "{p:?} {text}");
+    }
+    true
+}
+
 #[test]
 fn samples_spoilt() {
-    let samples: serde_json::Value = serde_json::from_str(include_str!("samples.json")).unwrap();
+    spoil(include_str!("samples.json"), check);
+    spoil(include_str!("sequences.json"), check_sequence);
+    spoil(include_str!("others.json"), check_other);
+}
+
+fn spoil(samples: &str, check: fn(&str) -> bool) {
+    let samples: serde_json::Value = serde_json::from_str(samples).unwrap();
     let samples: Vec<Vec<char>> = samples.as_object().unwrap().values().map(|v| v.as_str().unwrap().chars().collect()).collect();
     let mut r = Random(11);
     let mut read = 0;
@@ -87,4 +120,26 @@ fn what_is_not_a_flowchart() {
     assert_eq!(parse("```mermaid\ngraph TD\n A --> B\n```\n").unwrap().edges.len(), 1);
     let two = "graph TD\nsubgraph a\n subgraph b\n a --> x\n end\nend\nsubgraph b\n a\nend";
     assert!(check(two), "each in the other");
+}
+
+#[test]
+fn what_is_not_as_in_mermaid() {
+    let chart = |text: &str| match read(text, &|_| false) {
+        Ok(Diagram::Chart(c)) => c,
+        other => panic!("{other:?}"),
+    };
+    // There, `Map<string, List<int~>`, and a state named `;`.
+    let c = chart("classDiagram\nclass A {\n Map~string, List~int~~ all\n ~close()\n}");
+    let Body::Class { members, methods, .. } = &c.nodes[0].body else { panic!() };
+    assert_eq!((members[0].as_str(), methods[0].as_str()), ("Map<string, List<int>> all", "~close()"));
+    assert_eq!(chart("stateDiagram-v2\na --> b: x; b --> c").nodes.len(), 3);
+    // Said of a class not named yet.
+    assert_eq!(chart("classDiagram\n<<interface>> A").nodes.len(), 1);
+    assert_eq!(read("erDiagram\nA ||--o{ B : has\nA ||-- B", &|_| false), Err(Error::Line(3)));
+    // Words these start with, and nothing more.
+    for text in ["classDiagrams", "erDiagrams are fun", "state diagram", "stateDiagram of a door"] {
+        assert_eq!(read(text, &|_| false), Err(Error::NotAChart), "{text}");
+    }
+    let two = "stateDiagram-v2\nstate a {\n state b {\n  state a {\n   x\n  }\n }\n}";
+    assert!(check_other(two), "each in the other");
 }

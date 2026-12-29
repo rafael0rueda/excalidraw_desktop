@@ -38,7 +38,7 @@ pub struct Layers {
     pub chunks: Vec<Chunk>,
     chunk_of: HashMap<String, usize>,
     /// The canvas colour, which fills "outline" arrowheads.
-    canvas_css: String,
+    pub canvas_css: String,
     /// What the eraser is over: drawn at a fifth of its opacity
     /// (`ELEMENT_READY_TO_ERASE_OPACITY`).
     pub dimmed: std::collections::HashSet<String>,
@@ -172,6 +172,18 @@ impl Layers {
         }
     }
 
+    /// The canvas has another colour: what is filled with it is, too.
+    pub fn set_canvas(&mut self, scene: &Scene, css: &str) {
+        if self.canvas_css == css {
+            return;
+        }
+        css.clone_into(&mut self.canvas_css);
+        let hollow = |head: &Option<String>| head.as_ref().is_some_and(|h| h.ends_with("_outline") || h.starts_with("cardinality_zero"));
+        let ids = scene.visible().filter(|e| e.linear.as_ref().is_some_and(|l| hollow(&l.start_arrowhead) || hollow(&l.end_arrowhead)));
+        let ids = ids.map(|e| e.id.clone()).collect();
+        self.apply(scene, Changes { ids, order: false });
+    }
+
     /// The zoom bucket changed: every chunk is tessellated again.
     pub fn clear_caches(&self) {
         for c in &self.chunks {
@@ -196,9 +208,28 @@ impl Layers {
         chunk: &Chunk,
         zoom: f32,
     ) {
-        for id in &chunk.ids {
-            if let Some(p) = self.prepared.get(id) {
-                paint::element(frame, id, p, &self.images, zoom);
+        let shown = || chunk.ids.iter().filter_map(|id| Some((id, self.prepared.get(id)?)));
+        let clipped = |p: &Prepared| p.clip.is_some() || p.cut.is_some();
+        let all: Vec<(&String, &Prepared)> = shown().collect();
+        // iced puts what is drawn clipped under all that is not, whichever
+        // is drawn first. Where there is some of it, the rest is drawn
+        // clipped too, to more than its bounds, so that the order holds.
+        let around = chunk.bounds.filter(|_| all.iter().any(|(_, p)| clipped(p))).map(|[x0, y0, x1, y1]| {
+            let more = 100.0;
+            iced::Rectangle::new(
+                iced::Point::new(x0 as f32 * zoom - more, y0 as f32 * zoom - more),
+                iced::Size::new((x1 - x0) as f32 * zoom + 2.0 * more, (y1 - y0) as f32 * zoom + 2.0 * more),
+            )
+        });
+        for run in all.chunk_by(|a, b| clipped(a.1) == clipped(b.1)) {
+            let draw = |f: &mut iced::widget::canvas::Frame<paint::Renderer>| {
+                for (id, p) in run {
+                    paint::element(f, id, p, &self.images, zoom);
+                }
+            };
+            match around {
+                Some(region) if !clipped(run[0].1) => frame.with_clip(region, draw),
+                _ => draw(frame),
             }
         }
     }

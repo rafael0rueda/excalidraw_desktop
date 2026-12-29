@@ -1,15 +1,41 @@
-//! Mermaid flowcharts: read from their text (`parse`), and laid out where
-//! Mermaid puts them (`Chart::layout`), given how large the texts are. No
-//! drawing: the editor makes shapes of it.
+//! Mermaid diagrams: read from their text (`read`), and laid out where
+//! Mermaid puts things (`Chart::layout`, `Sequence::layout`), given how large
+//! the texts are. No drawing: the editor makes shapes of it.
 
 #![forbid(unsafe_code)]
 
+mod build;
+pub mod class;
 mod clusters;
 mod dagre;
+pub mod er;
 mod graph;
 mod parse;
+mod read;
+pub mod sequence;
+pub mod state;
 
-pub use parse::{parse, Error};
+pub use parse::parse;
+pub use read::Error;
+
+/// What a text is.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Diagram {
+    Chart(Chart),
+    Sequence(sequence::Sequence),
+}
+
+/// Reads a diagram of any kind. `is_color` tells a colour's name from a
+/// title that starts with a word.
+pub fn read(text: &str, is_color: &dyn Fn(&str) -> bool) -> Result<Diagram, Error> {
+    for read in [parse, class::parse, er::parse, state::parse] {
+        match read(text) {
+            Err(Error::NotAChart) => {}
+            chart => return chart.map(Diagram::Chart),
+        }
+    }
+    sequence::parse(text, is_color).map(Diagram::Sequence)
+}
 
 pub type Point = [f64; 2];
 
@@ -60,12 +86,37 @@ pub struct Style {
     pub color: Option<String>,
 }
 
+/// What there is to a node besides its text and shape. All but the first
+/// are of other diagrams than flowcharts.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Body {
+    #[default]
+    Plain,
+    Class { annotations: Vec<String>, members: Vec<String>, methods: Vec<String> },
+    /// By attribute: its type, name, keys and comment.
+    Entity(Vec<[String; 4]>),
+    /// A state's description, under its name.
+    Described(String),
+    Note,
+    Start,
+    End,
+    /// Where states fork or join.
+    Bar,
+    /// A text with nothing around it.
+    Bare,
+    /// A group that does not show: a note's own.
+    Hidden,
+    /// One of the parts of a state that go on at the same time.
+    Part,
+}
+
 /// A shape, or a subgraph.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Node {
     pub id: String,
     pub text: String,
     pub shape: Shape,
+    pub body: Body,
     pub style: Style,
     pub link: Option<String>,
     /// The subgraph it is in, by its place among the nodes.
@@ -91,6 +142,14 @@ pub enum Head {
     Arrow,
     Circle,
     Cross,
+    Triangle,
+    TriangleOutline,
+    Diamond,
+    DiamondOutline,
+    One,
+    OneOrMany,
+    ZeroOrOne,
+    ZeroOrMany,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -102,16 +161,30 @@ pub struct Edge {
     pub line: Line,
     pub start: Head,
     pub end: Head,
+    /// What is written near its ends.
+    pub ends: [String; 2],
     /// How many ranks it goes over, at least.
     pub length: usize,
 }
 
-/// A flowchart. Its subgraphs are among its nodes, after the others.
+/// A flowchart, or another diagram laid out as one.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Chart {
+    pub kind: Kind,
     pub direction: Direction,
+    /// A flowchart's subgraphs are after its other nodes. Another's nodes
+    /// are in the order they are laid out in.
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Kind {
+    #[default]
+    Flowchart,
+    Class,
+    Entities,
+    States,
 }
 
 /// How large things are, texts included.

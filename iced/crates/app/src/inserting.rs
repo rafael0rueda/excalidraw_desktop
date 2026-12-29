@@ -1,6 +1,6 @@
 //! Putting things on the canvas from outside it: the image tool (a file
 //! from the desktop's picker, in the middle of the view), and Ctrl+V of
-//! Excalidraw shapes, cells (`charts.rs`), a Mermaid flowchart, plain text or
+//! Excalidraw shapes, cells (`charts.rs`), a Mermaid diagram, plain text or
 //! an image.
 
 use crate::exporting::off_thread;
@@ -90,23 +90,23 @@ impl App {
         }
     }
 
-    /// A large flowchart takes seconds to lay out: on a thread of its own.
+    /// A large diagram takes seconds to lay out: on a thread of its own.
     fn lay_out(&mut self, diagram: editor::Diagram, text: String) -> Task<Message> {
         let (tab, at) = (self.tab().id.clone(), self.pointer);
         // The canvas is the theme's, so Excalidraw's black may not show.
         let stroke = self.active_theme().colors.stroke.clone();
-        self.status = Some("Drawing the flowchart…".into());
+        self.status = Some("Drawing the diagram…".into());
         Task::perform(off_thread(move || diagram.draw(&stroke)), move |made| {
             Message::DiagramReady(tab.clone(), made.filter(|m| !m.is_empty()).ok_or_else(|| text.clone()), at)
         })
     }
 
-    /// The flowchart is ready: on the canvas of the tab it was pasted in,
+    /// The diagram is ready: on the canvas of the tab it was pasted in,
     /// centred on where the pointer was.
     pub fn diagram_ready(&mut self, tab: &str, result: Result<Vec<serde_json::Value>, String>, at: [f64; 2]) {
         self.status = None;
         let Some(i) = self.position(tab) else {
-            self.status = Some("The flowchart was not added: its drawing was closed".into());
+            self.status = Some("The diagram was not added: its drawing was closed".into());
             return;
         };
         match result {
@@ -118,7 +118,7 @@ impl App {
                 if i == self.active {
                     self.paste_as_text(&text, false);
                 }
-                self.status = Some("The flowchart could not be drawn".into());
+                self.status = Some("The diagram could not be drawn".into());
             }
         }
     }
@@ -139,7 +139,7 @@ impl App {
     }
 
     /// Ctrl+V: Excalidraw shapes, else cells as a chart, else a
-    /// flowchart, else text, else an image on the clipboard.
+    /// Mermaid diagram, else text, else an image on the clipboard.
     pub fn paste(&mut self, text: Option<String>) -> Task<Message> {
         let at = self.pointer;
         let text = text.unwrap_or_default();
@@ -156,8 +156,8 @@ impl App {
             Err(e) => {
                 self.paste_as_text(&text, false);
                 self.status = Some(match e {
-                    editor::DiagramError::Line(n) => format!("Pasted as text: line {n} of the flowchart could not be read"),
-                    _ => "Pasted as text: the flowchart is too large".into(),
+                    editor::DiagramError::Line(n) => format!("Pasted as text: line {n} of the diagram could not be read"),
+                    _ => "Pasted as text: the diagram is too large".into(),
                 });
                 return Task::none();
             }

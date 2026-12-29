@@ -178,6 +178,7 @@ pub fn view<'a>(app: &'a App, s: &'a Search) -> Element<'a, Message> {
     for (i, m) in s.matches.iter().enumerate() {
         let [before, found, after] = &m.preview;
         let line = rich_text![span(before.as_str()), span(found.as_str()).color(look.accent).underline(true), span(after.as_str())].on_link_click(iced::never).size(13);
+        let line = crate::glyphs::label(m.preview.concat(), 13.0, line);
         list = list.push(button(line).on_press(message(Msg::Go(i))).width(Length::Fill).padding([8, 10]).style(chrome::chip(look, s.at == Some(i))));
     }
     let header = row![

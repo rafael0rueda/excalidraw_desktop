@@ -238,7 +238,7 @@ pub enum Message {
     ImagePicked(String, Option<PathBuf>),
     /// An image ready to go in: its tab, where, and whether it was pasted.
     ImageReady(String, Result<editor::ImageFile, String>, [f64; 2], bool),
-    /// A flowchart pasted at a place in the tab with this id, drawn on
+    /// A diagram pasted at a place in the tab with this id, drawn on
     /// another thread; or, if that failed, its text.
     DiagramReady(String, Result<Vec<serde_json::Value>, String>, [f64; 2]),
     Chart(charts::Msg),
@@ -705,6 +705,9 @@ impl App {
             tab.doc.layers.dimmed = tab.doc.editor.erasing.clone();
         }
         tab.doc.layers.apply(&tab.doc.editor.scene, changes);
+        if !self.file_background {
+            tab.doc.layers.set_canvas(&tab.doc.editor.scene, &t.colors.canvas);
+        }
         tab.doc.editor.zoom = f64::from(tab.view.zoom);
         tab.doc.editor.snapping = self.snapping;
         let [x, y] = tab.view.to_scene(Point::ORIGIN);
@@ -1584,7 +1587,8 @@ impl App {
             // The drawing, and the text box if typing: no chrome.
             return layers.into();
         }
-        let status = text(self.status.clone().unwrap_or_default()).size(12).color(look.muted);
+        let status = self.status.clone().unwrap_or_default();
+        let status = glyphs::label(status.clone(), 12.0, text(status).size(12).color(look.muted));
         // Centred in what the theme editor leaves of the drawing.
         let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
         let tools = if self.view_mode { container(iced::widget::Space::new().height(8)).into() } else { toolbar::toolbar(look, &d.editor, self.zen) };

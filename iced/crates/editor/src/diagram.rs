@@ -1,11 +1,15 @@
-//! Mermaid flowcharts as shapes, as `@excalidraw/mermaid-to-excalidraw` makes
-//! them: subgraphs as groups in a rectangle with a title, the odder shapes as
-//! rectangles, arrows bound to what they join.
+//! Mermaid diagrams as shapes, as `@excalidraw/mermaid-to-excalidraw` makes
+//! them. Here, flowcharts, and what is laid out like them: classes, entities
+//! and states. Subgraphs are groups in a rectangle with a title, the odder
+//! shapes rectangles, and arrows are bound to what they join. `inside.rs` has
+//! what is in a class or an entity, `sequence.rs` sequence diagrams.
 
 use crate::binding::focus_and_gap;
+use crate::inside::Inside;
+use crate::sequence::{Sequence, NOTE};
 use crate::text::{self, Font};
 use crate::{normalize_link, Editor};
-use mermaid::{Head, Line, Outline, Shape, Sizes};
+use mermaid::{Body, Direction, Head, Line, Outline, Shape, Sizes};
 use rough::Point;
 use scene::edit::{new_element, new_text_element, num, random_id, update_points, Style};
 use scene::{Kind, Scene};
@@ -14,6 +18,8 @@ use serde_json::{json, Map, Value};
 /// `DEFAULT_FONT_FAMILY` (Excalifont) and `DEFAULT_FONT_SIZE`.
 const FAMILY: f64 = 5.0;
 const SIZE: f64 = 20.0;
+/// For diagrams with more to read in them.
+const SMALL: f64 = 16.0;
 /// Mermaid's `wrappingWidth`; half as much again would make a diamond huge.
 const WRAP: f64 = 200.0;
 const DIAMOND_WRAP: f64 = 140.0;
@@ -22,71 +28,144 @@ const PAD: Point = [60.0, 30.0];
 /// Between the two circles of a double one.
 const RING: f64 = 5.0;
 const THICK: f64 = 4.0;
-const CROSS_GAP: f64 = 6.0;
+pub const CROSS_GAP: f64 = 6.0;
 /// Between shapes when there are subgraphs, whose titles are half as far from
 /// the shapes in them. Mermaid's 50 has titles on top of those.
 const APART: Point = [50.0, 70.0];
+/// Mermaid's for entities: more, for what is at the ends of arrows.
+const ENTITIES_APART: Point = [140.0, 80.0];
+/// Where states start and end, where they part, and the bars they fork at.
+const START: f64 = 16.0;
+const END: f64 = 22.0;
+const CHOICE: f64 = 36.0;
+const BAR: Point = [70.0, 10.0];
+/// From the end of an arrow to what is said of it there, along and across.
+const NEAR_END: Point = [22.0, 8.0];
+/// Room for the circle at the end of an arrow to a name, half on each side.
+const CIRCLE: f64 = 24.0;
 
 /// A text as it will be shown.
 #[derive(Clone, Debug, Default)]
-struct Label {
-    typed: String,
-    shown: String,
-    size: [f64; 2],
+pub struct Label {
+    pub typed: String,
+    pub shown: String,
+    pub size: [f64; 2],
+    font: f64,
 }
 
-/// A flowchart measured, ready to be laid out and drawn on any thread.
+/// Measures and wraps texts of one size.
+pub fn labels(measure: &dyn text::Measure, size: f64) -> impl Fn(&str, f64) -> Label + '_ {
+    let font = Font { family: FAMILY, size, line_height: scene::default_line_height(FAMILY) };
+    move |s: &str, max: f64| {
+        let typed = text::normalize(s);
+        let shown = text::wrap(&typed, font, max, measure);
+        let (w, h) = text::measure(&shown, font, measure);
+        // An empty text would still be a line.
+        let extent = if typed.is_empty() { [0.0; 2] } else { [w, h] };
+        Label { typed, shown, size: extent, font: size }
+    }
+}
+
+/// A diagram measured, ready to be laid out and drawn on any thread.
 #[derive(Clone, Debug)]
-pub struct Diagram {
+pub enum Diagram {
+    Chart(Flowchart),
+    Sequence(Sequence),
+}
+
+impl Diagram {
+    /// Lays it out and draws it, in `stroke` where it names no colour.
+    pub fn draw(&self, stroke: &str) -> Vec<Value> {
+        match self {
+            Diagram::Chart(c) => c.draw(stroke),
+            Diagram::Sequence(s) => s.draw(stroke),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Flowchart {
     chart: mermaid::Chart,
     sizes: Sizes,
     nodes: Vec<Label>,
+    /// By node, what there is in it under its name.
+    inside: Vec<Inside>,
     edges: Vec<Label>,
+    ends: Vec<[Label; 2]>,
 }
 
 pub use mermaid::Error as DiagramError;
 
 impl Editor {
-    /// Reads a Mermaid flowchart and measures its texts.
+    /// Reads a Mermaid diagram and measures its texts.
     pub fn diagram(&self, text: &str) -> Result<Diagram, DiagramError> {
-        let chart = mermaid::parse(text)?;
-        let font = Font { family: FAMILY, size: SIZE, line_height: scene::default_line_height(FAMILY) };
-        let label = |s: &str, max: f64| {
-            let typed = text::normalize(s);
-            let shown = text::wrap(&typed, font, max, self.measure.as_ref());
-            let (w, h) = text::measure(&shown, font, self.measure.as_ref());
-            // An empty text would still be a line.
-            let size = if typed.is_empty() { [0.0; 2] } else { [w, h] };
-            Label { typed, shown, size }
-        };
+        Ok(match mermaid::read(text, &render::color::is_color)? {
+            mermaid::Diagram::Chart(c) => Diagram::Chart(self.flowchart_of(c)),
+            mermaid::Diagram::Sequence(s) => Diagram::Sequence(Sequence::new(s, self.measure.as_ref())),
+        })
+    }
+
+    fn flowchart_of(&self, chart: mermaid::Chart) -> Flowchart {
+        let label = labels(self.measure.as_ref(), if chart.kind == mermaid::Kind::Flowchart { SIZE } else { SMALL });
         let mut sizes = Sizes::default();
-        if chart.nodes.iter().any(|n| n.subgraph) {
-            sizes.apart = APART;
+        if chart.kind == mermaid::Kind::Entities {
+            sizes.apart = ENTITIES_APART;
+        }
+        if chart.nodes.iter().any(|n| n.subgraph && n.body != Body::Hidden) {
+            sizes.apart = [0, 1].map(|k| sizes.apart[k].max(APART[k]));
         }
         let mut nodes = Vec::new();
+        let mut insides = Vec::new();
         for n in &chart.nodes {
-            let (label, size, outline) = if n.subgraph {
-                // The title is on one line: that is all the room there is.
-                let l = label(&n.text.replace('\n', " "), f64::INFINITY);
-                let size = [l.size[0] + text::BOUND_TEXT_PADDING * 2.0, l.size[1]];
-                (l, size, Outline::Box)
-            } else {
-                let mut l = label(&n.text, if n.shape == Shape::Diamond { DIAMOND_WRAP } else { WRAP });
-                let ([w, h], outline) = extent(n.shape, l.size);
-                // As it would be wrapped again when the shape is touched.
-                let max = inner_width(n.shape, w);
-                if max > l.size[0] {
-                    l = label(&n.text, max);
+            let mut inside = Inside::default();
+            let (label, size, outline) = match &n.body {
+                Body::Hidden | Body::Part => (Label::default(), [0.0; 2], Outline::Box),
+                _ if n.subgraph => {
+                    // The title is on one line: that is all the room there is.
+                    let l = label(&n.text.replace('\n', " "), f64::INFINITY);
+                    let size = [l.size[0] + text::BOUND_TEXT_PADDING * 2.0, l.size[1]];
+                    (l, size, Outline::Box)
                 }
-                (l, [w, h], outline)
+                Body::Start => (Label::default(), [START; 2], Outline::Ellipse),
+                Body::End => (Label::default(), [END; 2], Outline::Ellipse),
+                Body::Bar => {
+                    // Across the way things go.
+                    let way = n.parent.map_or(chart.direction, |p| chart.nodes[p].direction.unwrap_or(chart.direction));
+                    let across = matches!(way, Direction::Right | Direction::Left);
+                    (Label::default(), if across { [BAR[1], BAR[0]] } else { BAR }, Outline::Box)
+                }
+                Body::Bare => {
+                    let l = label(&n.text, WRAP);
+                    let size = l.size.map(|d| d + CIRCLE);
+                    (l, size, Outline::Box)
+                }
+                _ if n.shape == Shape::Diamond && n.text.is_empty() => (Label::default(), [CHOICE; 2], Outline::Diamond),
+                body => match Inside::of(body, &n.text, &label) {
+                    Some((l, size, parts)) => {
+                        inside = parts;
+                        (l, size, Outline::Box)
+                    }
+                    None => {
+                        let mut l = label(&n.text, if n.shape == Shape::Diamond { DIAMOND_WRAP } else { WRAP });
+                        let ([w, h], outline) = extent(n.shape, l.size);
+                        // As it would be wrapped again when the shape is touched.
+                        let max = inner_width(n.shape, w);
+                        if max > l.size[0] {
+                            l = label(&n.text, max);
+                        }
+                        (l, [w, h], outline)
+                    }
+                },
             };
             nodes.push(label);
+            insides.push(inside);
             sizes.nodes.push(size);
             sizes.outlines.push(outline);
         }
         let edges: Vec<Label> = chart.edges.iter().map(|e| label(&e.text, WRAP)).collect();
+        let ends = chart.edges.iter().map(|e| e.ends.each_ref().map(|t| label(t, WRAP))).collect();
         sizes.edges = edges.iter().map(|l| l.size).collect();
-        Ok(Diagram { chart, sizes, nodes, edges })
+        Flowchart { chart, sizes, nodes, inside: insides, edges, ends }
     }
 }
 
@@ -127,7 +206,7 @@ fn color(css: Option<&String>) -> Option<String> {
 }
 
 /// The text colour that shows on `fill`: `usual`, or near black or white.
-fn readable(fill: &str, usual: &str) -> String {
+pub fn readable(fill: &str, usual: &str) -> String {
     let light = |css: &str| {
         let c = render::color::parse(css);
         (0.299 * c.r + 0.587 * c.g + 0.114 * c.b, c.a)
@@ -140,9 +219,9 @@ fn readable(fill: &str, usual: &str) -> String {
 }
 
 /// Elements being made, with the label each one has.
-struct Maker<'a> {
-    stroke: &'a str,
-    made: Vec<Map<String, Value>>,
+pub struct Maker<'a> {
+    pub stroke: &'a str,
+    pub made: Vec<Map<String, Value>>,
 }
 
 fn bind(raw: &mut Map<String, Value>, kind: &str, id: &str) {
@@ -156,12 +235,12 @@ fn bind(raw: &mut Map<String, Value>, kind: &str, id: &str) {
 }
 
 impl Maker<'_> {
-    fn style(&self) -> Style {
+    pub fn style(&self) -> Style {
         Style { stroke_color: self.stroke.to_owned(), ..Style::default() }
     }
 
     /// Puts it in, with its label. Its id.
-    fn put(&mut self, mut raw: Map<String, Value>, label: &Label, color: &str, [align, valign]: [&str; 2], groups: &[String]) -> String {
+    pub fn put(&mut self, mut raw: Map<String, Value>, label: &Label, color: &str, [align, valign]: [&str; 2], groups: &[String]) -> String {
         let id = random_id();
         raw.insert("id".into(), json!(id));
         raw.insert("groupIds".into(), json!(groups));
@@ -181,7 +260,7 @@ impl Maker<'_> {
         });
         let (x, y) = at.unwrap_or_default();
         let style = Style { stroke_color: color.to_owned(), ..self.style() };
-        let mut t = new_text_element(x, y, &style, FAMILY, SIZE, align, valign, Some(&id));
+        let mut t = new_text_element(x, y, &style, FAMILY, label.font, align, valign, Some(&id));
         t.insert("id".into(), json!(text_id));
         t.insert("groupIds".into(), json!(groups));
         t.insert("text".into(), json!(label.shown));
@@ -193,7 +272,44 @@ impl Maker<'_> {
         id
     }
 
-    fn shape(kind: &str, [x, y, w, h]: [f64; 4], style: &Style) -> Map<String, Value> {
+    /// A text of its own, `x` being its left side, middle or right side.
+    pub fn text(&mut self, label: &Label, x: f64, y: f64, align: &str, color: &str, groups: &[String]) -> String {
+        if label.typed.is_empty() {
+            return String::new();
+        }
+        let [w, h] = label.size;
+        let x = match align {
+            "center" => x - w / 2.0,
+            "right" => x - w,
+            _ => x,
+        };
+        let style = Style { stroke_color: color.to_owned(), ..self.style() };
+        let mut t = new_text_element(x, y, &style, FAMILY, label.font, align, "top", None);
+        let id = random_id();
+        t.insert("id".into(), json!(id));
+        t.insert("groupIds".into(), json!(groups));
+        t.insert("text".into(), json!(label.shown));
+        t.insert("originalText".into(), json!(label.shown));
+        t.insert("width".into(), num(w));
+        t.insert("height".into(), num(h));
+        self.made.push(t);
+        id
+    }
+
+    /// A line or an arrow through these points, not yet put in.
+    pub fn line(kind: &str, points: &[Point], style: &Style) -> Map<String, Value> {
+        let from = points[0];
+        let mut raw = new_element(kind, from[0], from[1], style);
+        let local: Vec<Point> = points.iter().map(|p| [p[0] - from[0], p[1] - from[1]]).collect();
+        raw.insert("points".into(), update_points(&local).1);
+        for (k, name) in ["width", "height"].into_iter().enumerate() {
+            let of = local.iter().map(|p| p[k]);
+            raw.insert(name.into(), num(of.clone().fold(f64::MIN, f64::max) - of.fold(f64::MAX, f64::min)));
+        }
+        raw
+    }
+
+    pub fn shape(kind: &str, [x, y, w, h]: [f64; 4], style: &Style) -> Map<String, Value> {
         let mut raw = new_element(kind, x - w / 2.0, y - h / 2.0, style);
         raw.insert("width".into(), num(w));
         raw.insert("height".into(), num(h));
@@ -201,9 +317,8 @@ impl Maker<'_> {
     }
 }
 
-impl Diagram {
-    /// Lays it out and draws it, in `stroke` where the chart names no colour.
-    pub fn draw(&self, stroke: &str) -> Vec<Value> {
+impl Flowchart {
+    fn draw(&self, stroke: &str) -> Vec<Value> {
         let plan = self.chart.layout(&self.sizes);
         let nodes = &self.chart.nodes;
         let mut maker = Maker { stroke, made: Vec::new() };
@@ -218,7 +333,7 @@ impl Diagram {
             }
             out
         };
-        let named = |of: &[usize]| of.iter().map(|g| groups[*g].clone()).collect::<Vec<_>>();
+        let named = |of: &[usize]| of.iter().filter(|g| nodes[**g].body != Body::Hidden).map(|g| groups[*g].clone()).collect::<Vec<_>>();
         // The colour of the nearest of these that has one: what is drawn in
         // them has to show on it.
         let ground = |of: &[usize]| of.iter().find_map(|g| color(nodes[*g].style.fill.as_ref())).unwrap_or_else(|| "transparent".into());
@@ -228,6 +343,9 @@ impl Diagram {
         let mut ids = vec![String::new(); nodes.len()];
         for i in order {
             let n = &nodes[i];
+            if n.body == Body::Hidden {
+                continue;
+            }
             let place = plan.nodes[i];
             let mut own = around(i);
             let on = ground(&own);
@@ -235,6 +353,16 @@ impl Diagram {
             let mut style = maker.style();
             style.stroke_color.clone_from(&stroke);
             style.round = matches!(n.shape, Shape::Round | Shape::Stadium);
+            match n.body {
+                Body::Note => {
+                    style.background_color = NOTE.into();
+                    style.stroke_color = readable(NOTE, &stroke);
+                    style.stroke_width = 1.0;
+                }
+                Body::Start | Body::Bar => style.background_color.clone_from(&stroke),
+                Body::Part => style.stroke_style = "dashed".into(),
+                _ => {}
+            }
             if let Some(c) = color(n.style.stroke.as_ref()) {
                 style.stroke_color = c;
             }
@@ -253,6 +381,7 @@ impl Diagram {
             }
             let mut own = named(&own);
             let kind = match n.shape {
+                _ if matches!(n.body, Body::Start | Body::End) => "ellipse",
                 Shape::Diamond => "diamond",
                 Shape::Circle | Shape::DoubleCircle | Shape::Ellipse => "ellipse",
                 _ => "rectangle",
@@ -264,15 +393,38 @@ impl Diagram {
                     raw.insert("link".into(), json!(link));
                 }
             }
-            // A title goes to the left if an arrow comes in through it.
+            // A title goes to a side if an arrow comes in through it.
             let [w, h] = self.nodes[i].size;
-            let title = [place[0] - w / 2.0, place[1] - place[3] / 2.0, place[0] + w / 2.0, place[1] - place[3] / 2.0 + h + text::BOUND_TEXT_PADDING];
-            let crossed = || plan.edges.iter().zip(&self.chart.edges).any(|(r, e)| e.line != Line::Invisible && crosses(&r.points, title));
+            let crossed = |align: &str| {
+                let room = (place[2] - w) / 2.0 - text::BOUND_TEXT_PADDING;
+                let (x, y) = (place[0] + if align == "left" { -room } else if align == "right" { room } else { 0.0 }, place[1] - place[3] / 2.0);
+                let title = [x - w / 2.0, y, x + w / 2.0, y + h + text::BOUND_TEXT_PADDING];
+                plan.edges.iter().zip(&self.chart.edges).any(|(r, e)| e.line != Line::Invisible && crosses(&r.points, title))
+            };
             let align = match n.subgraph {
-                true if crossed() => ["left", "top"],
-                true => ["center", "top"],
+                true if !crossed("center") => ["center", "top"],
+                true if crossed("left") && !crossed("right") => ["right", "top"],
+                true => ["left", "top"],
+                false if !self.inside[i].is_empty() => ["center", "top"],
                 false => ["center", "middle"],
             };
+            if n.body == Body::Bare {
+                ids[i] = maker.text(&self.nodes[i], place[0], place[1] - h / 2.0, "center", &text, &own);
+                continue;
+            }
+            if !self.inside[i].is_empty() {
+                own.insert(0, random_id());
+                ids[i] = maker.put(raw, &self.nodes[i], &text, align, &own);
+                self.inside[i].draw(&mut maker, place, &style, &text, &own);
+                continue;
+            }
+            if n.body == Body::End {
+                own.insert(0, random_id());
+                ids[i] = maker.put(raw, &Label::default(), &text, align, &own);
+                let filled = Style { background_color: style.stroke_color.clone(), ..style.clone() };
+                maker.put(Maker::shape(kind, [place[0], place[1], END / 2.0, END / 2.0], &filled), &Label::default(), &text, align, &own);
+                continue;
+            }
             if n.shape == Shape::DoubleCircle {
                 own.insert(0, random_id());
                 ids[i] = maker.put(raw, &Label::default(), &text, align, &own);
@@ -299,8 +451,17 @@ impl Diagram {
             }
             let head = |h: Head| match h {
                 Head::Arrow => Some("arrow".to_owned()),
+                Head::Circle if self.chart.kind == mermaid::Kind::Class => Some("circle_outline".to_owned()),
                 Head::Circle => Some("circle".to_owned()),
                 Head::Cross => Some("bar".to_owned()),
+                Head::Triangle => Some("triangle".to_owned()),
+                Head::TriangleOutline => Some("triangle_outline".to_owned()),
+                Head::Diamond => Some("diamond".to_owned()),
+                Head::DiamondOutline => Some("diamond_outline".to_owned()),
+                Head::One => Some("cardinality_exactly_one".to_owned()),
+                Head::OneOrMany => Some("cardinality_one_or_many".to_owned()),
+                Head::ZeroOrOne => Some("cardinality_zero_or_one".to_owned()),
+                Head::ZeroOrMany => Some("cardinality_zero_or_many".to_owned()),
                 Head::None => None,
             };
             // It goes along with the subgraphs that hold both its ends.
@@ -315,16 +476,7 @@ impl Diagram {
                 Line::Dotted => style.stroke_style = "dashed".into(),
                 _ => {}
             }
-            let from = points[0];
-            let mut raw = new_element("arrow", from[0], from[1], &style);
-            let local: Vec<Point> = points.iter().map(|p| [p[0] - from[0], p[1] - from[1]]).collect();
-            raw.insert("points".into(), update_points(&local).1);
-            let span = |k: usize| {
-                let of = local.iter().map(|p| p[k]);
-                of.clone().fold(f64::MIN, f64::max) - of.fold(f64::MAX, f64::min)
-            };
-            raw.insert("width".into(), num(span(0)));
-            raw.insert("height".into(), num(span(1)));
+            let mut raw = Maker::line("arrow", &points, &style);
             for (key, start, v) in [("startBinding", true, e.from), ("endBinding", false, e.to)] {
                 let Some(target) = maker.made.iter().find(|m| m["id"] == json!(ids[v])) else { continue };
                 let both = Scene::parse(&json!({ "type": "excalidraw", "elements": [raw.clone(), target.clone()] }).to_string());
@@ -332,6 +484,19 @@ impl Diagram {
                 raw.insert(key.into(), json!({ "elementId": ids[v], "focus": num(focus), "gap": num(gap) }));
             }
             let id = maker.put(raw, &self.edges[i], &stroke, ["center", "middle"], &named(&shared));
+            for (l, at, next) in [(&self.ends[i][0], points[0], points[1]), (&self.ends[i][1], points[last], points[last - 1])] {
+                // At the right of it, or under.
+                let d = [next[0] - at[0], next[1] - at[1]];
+                let long = d[0].hypot(d[1]).max(1.0);
+                let along = [d[0] / long, d[1] / long];
+                let mut side = [-along[1], along[0]];
+                if side[0] + side[1] < 0.0 {
+                    side = [-side[0], -side[1]];
+                }
+                let away = NEAR_END[1] + (side[0] * l.size[0] / 2.0).abs() + (side[1] * l.size[1] / 2.0).abs();
+                let middle = [0, 1].map(|k| at[k] + along[k] * NEAR_END[0] + side[k] * away);
+                maker.text(l, middle[0], middle[1] - l.size[1] / 2.0, "center", &stroke, &named(&shared));
+            }
             let mut ends = vec![e.from, e.to];
             ends.dedup();
             for v in ends {
@@ -494,7 +659,7 @@ mod tests {
     fn a_label_is_where_there_is_room_for_it() {
         let ed = editor();
         for text in ["graph TD\n A -->|one| B\n A -->|two| B\n A -->|three| C\n B --> C", "graph LR\n A -->|one| B\n B -->|back| A\n B -->|again| B"] {
-            let d = ed.diagram(text).unwrap();
+            let Diagram::Chart(d) = ed.diagram(text).unwrap() else { panic!() };
             let plan = d.chart.layout(&d.sizes);
             let made = d.draw("#000");
             for (e, r) in d.chart.edges.iter().zip(&plan.edges).filter(|(e, _)| !e.text.is_empty()) {

@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.9.1. If you built a different version, use the one
+The commands name version 0.9.2. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.9.1-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.9.2-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.1_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.2_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -178,14 +178,26 @@ are a column of numbers, or a column of names and one of numbers, with or withou
 a heading; the same in rows, or separated by commas, works too. **Paste as text**
 in the dialog, or `Ctrl+Shift+V`, pastes them as they are.
 
-## Mermaid flowcharts
+## Mermaid diagrams
 
-Copy a [Mermaid](https://mermaid.js.org) flowchart (text that starts with `graph`
-or `flowchart`, with or without its code block's marks) and paste it here
-(`Ctrl+V`): it is drawn at the pointer with ordinary shapes, and arrows joined to
-them. Subgraphs are groups. Shapes there is no equivalent for, such as cylinders
-and hexagons, are rectangles. A chart that cannot be read is pasted as text, and
-the status line says which line is wrong; `Ctrl+Shift+V` always pastes the text.
+Copy a [Mermaid](https://mermaid.js.org) diagram, with or without its code
+block's marks, and paste it here (`Ctrl+V`): it is drawn at the pointer with
+ordinary shapes. These kinds are drawn:
+
+| Kind | Starts with |
+|---|---|
+| Flowchart | `graph` or `flowchart` |
+| Sequence | `sequenceDiagram` |
+| Class | `classDiagram` |
+| Entity relationship | `erDiagram` |
+| State | `stateDiagram` or `stateDiagram-v2` |
+
+Arrows are joined to their shapes, except in sequence diagrams. Subgraphs,
+namespaces and states with others inside are groups, and so is each class or
+entity with what is in it. Shapes there is no equivalent for, such as cylinders
+and hexagons, are rectangles. A diagram that cannot be read is pasted as text,
+and the status line says which line is wrong. So are the other kinds, such as
+Gantt and pie charts. `Ctrl+Shift+V` always pastes the text.
 
 ## Keyboard shortcuts
 
@@ -445,13 +457,16 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **Of Mermaid's diagrams, only flowcharts are drawn.** The others (sequence,
-  class and so on) are pasted as text. The lists in
-  [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
+- **Of Mermaid's diagrams, five kinds are drawn:** flowcharts, sequence, class,
+  entity relationship and state diagrams. The others are pasted as text. The
+  lists in [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
+- **Three arrowheads for entity relationships** (exactly one, zero or one, zero
+  or many) are newer than Excalidraw 0.18.1. That version shows them as plain
+  arrows.
 - **Characters the drawing fonts lack** (emoji, some symbols and scripts) come
   from the fonts installed on your system, on the canvas and in PNGs. An exported
-  SVG does not carry those: whatever shows it picks its own. Emoji are not shown
-  in the app's own menus and tab names.
+  SVG does not carry those: whatever shows it picks its own. Emoji may be empty
+  boxes in the window's title bar, and in boxes you type in (a link, a name).
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open
   as a new tab, but the compositor may refuse to bring the window forward.
@@ -466,7 +481,7 @@ iced/crates/            The app, one Rust workspace
   render/               Turns elements into shapes to draw
   rough/                rough.js in Rust, for the hand-drawn lines
   export/               PNG and SVG
-  mermaid/              Reads Mermaid flowcharts and lays them out
+  mermaid/              Reads Mermaid diagrams and lays them out
   fontmerge/            Merges Excalidraw's split fonts into one per family, at build time
   core/                 What is kept on disk: session, settings, library, recent files,
                         atomic writes, and the import from the Tauri app
