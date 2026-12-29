@@ -59,7 +59,7 @@ impl App {
 
     /// The image is ready: on the canvas of `tab`, the one it was asked for
     /// in, whichever is in view by now, centred on `at`. A paste that found
-    /// nothing says so in the status line rather than a dialog.
+    /// nothing says so in a message over the drawing rather than a dialog.
     pub fn image_ready(&mut self, tab: &str, result: Result<ImageFile, String>, at: [f64; 2], pasted: bool) {
         self.status = None;
         match result {

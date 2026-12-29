@@ -308,6 +308,13 @@ pub fn export_menu(app: &App) -> Element<'_, Message> {
     dropdown(look, 52.0, items)
 }
 
+/// A message over the drawing, at the bottom as Excalidraw's are: clear of
+/// the panels at its sides. What is under it still takes the pointer.
+pub fn toast<'a>(look: Look, message: &str) -> Element<'a, Message> {
+    let card = container(crate::glyphs::label(message, 14.0, text(message.to_owned()).size(14))).padding([10, 16]).max_width(560).style(island(look));
+    container(card).width(Length::Fill).height(Length::Fill).align_x(Alignment::Center).align_y(Alignment::End).padding(iced::Padding { bottom: 56.0, ..iced::Padding::new(16.0) }).into()
+}
+
 // ------------------------------------------------------------ questions
 
 /// A question that must be answered before anything else.

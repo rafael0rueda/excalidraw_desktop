@@ -159,6 +159,8 @@ fn write_now(pending: Pending, allowed: &Allowed) -> Result<(), String> {
     session::save(allowed, inputs, pending.active)
 }
 
+pub const AUTOSAVE_FAILED: &str = "Autosave failed";
+
 /// A write finished. Saved tabs are marked snapshotted at the change count
 /// they were taken at, so a change made meanwhile is still to be written.
 /// A failed one is tried again once drawing pauses, rather than never.
@@ -172,7 +174,7 @@ pub fn written(app: &mut App, taken: &[(String, u64)], result: Result<(), String
             }
         }
         Err(e) => {
-            app.status = Some(format!("Autosave failed: {e}"));
+            app.status = Some(format!("{AUTOSAVE_FAILED}: {e}"));
             app.last_change.get_or_insert_with(Instant::now);
         }
     }

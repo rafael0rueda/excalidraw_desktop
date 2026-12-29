@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.9.3. If you built a different version, use the one
+The commands name version 0.9.4. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.9.3-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.9.4-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.3_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.4_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -194,7 +194,7 @@ block if there is one. **These five kinds are supported:**
 | State | `stateDiagram` or `stateDiagram-v2` |
 
 **No other kind is:** mindmaps, Gantt and pie charts, timelines, user journeys,
-Git graphs and the rest are pasted as text, and the status line says so. A
+Git graphs and the rest are pasted as text, and a message says so. A
 mindmap can be written as a flowchart, with a line such as `root --- idea` for
 each branch.
 
@@ -202,7 +202,7 @@ Arrows are joined to their shapes, except in sequence diagrams. Subgraphs,
 namespaces and states with others inside are groups, and so is each class or
 entity with what is in it. Shapes there is no equivalent for, such as cylinders
 and hexagons, are rectangles. A diagram that cannot be read is pasted as text,
-and the status line says which line is wrong. `Ctrl+Shift+V` always pastes the
+and a message says which line is wrong. `Ctrl+Shift+V` always pastes the
 text.
 
 ## Keyboard shortcuts
