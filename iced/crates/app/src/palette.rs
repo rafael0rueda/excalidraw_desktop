@@ -219,8 +219,21 @@ impl App {
         Task::none()
     }
 
-    /// Everything that can be done now, in Excalidraw's order of groups.
+    /// Everything that can be done now. Of two found as well, the one listed
+    /// first is offered first, so the eyedroppers come after changing a colour.
     fn commands(&self) -> Vec<Command> {
+        let mut all = self.listed();
+        if !self.view_mode {
+            // As their keys: with nothing selected, for what is drawn next.
+            for (label, keys, which) in [("Eyedropper: pick the stroke colour", "Shift+S", Popup::Stroke), ("Eyedropper: pick the background colour", "I", Popup::Background)] {
+                all.push(Command { group: ELEMENTS, label: label.into(), keys, words: "color fill window", on: false, does: Does::Pick(which) });
+            }
+        }
+        all
+    }
+
+    /// All but the eyedroppers, in Excalidraw's order of groups.
+    fn listed(&self) -> Vec<Command> {
         let editor = &self.tab().doc.editor;
         let editing = !self.view_mode;
         let selected = !editor.selection.is_empty();
@@ -316,8 +329,6 @@ impl App {
         add(stroke && !self.zen, ELEMENTS, "Change the stroke colour", "S", "color outline", false, Does::Popup(Popup::Stroke));
         add(background && !self.zen, ELEMENTS, "Change the background colour", "G", "color fill", false, Does::Popup(Popup::Background));
         add(font && !self.zen, ELEMENTS, "Change the font", "Shift+F", "text family", false, Does::Popup(Popup::Fonts));
-        add(stroke, ELEMENTS, "Pick the stroke colour from the window", "Shift+S", "color eyedropper", false, Does::Pick(Popup::Stroke));
-        add(background, ELEMENTS, "Pick the background colour from the window", "I", "color fill eyedropper", false, Does::Pick(Popup::Background));
         add(font, ELEMENTS, "Larger text", "Ctrl+Shift+>", "font size increase", false, Does::FontSize(true));
         add(font, ELEMENTS, "Smaller text", "Ctrl+Shift+<", "font size decrease", false, Does::FontSize(false));
         all

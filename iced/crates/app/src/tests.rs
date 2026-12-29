@@ -1229,6 +1229,18 @@ fn the_command_palette_finds_and_runs_what_can_be_done() {
     assert!(app.prompt.is_none());
     assert_eq!(app.tab().doc.editor.tool, Tool::Diamond);
 
+    // The eyedropper, by its name and with nothing selected.
+    send(&mut app, Message::Tool(Tool::Selection));
+    palette(&mut app, palette::Msg::Toggle);
+    palette(&mut app, palette::Msg::Query("eyed".into()));
+    assert_eq!(palette_of(&app).1, "Eyedropper: pick the stroke colour");
+    palette(&mut app, palette::Msg::Enter);
+    assert!(app.eyedropper.is_some());
+    send(&mut app, Message::Eyedropper(eyedropper::Msg::Cancel));
+    palette(&mut app, palette::Msg::Toggle);
+    palette(&mut app, palette::Msg::Query("diamond".into()));
+    palette(&mut app, palette::Msg::Enter);
+
     // The last one used comes first, once.
     palette(&mut app, palette::Msg::Toggle);
     let (all, at) = palette_of(&app);
