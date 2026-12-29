@@ -302,8 +302,8 @@ Kept or added:
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 | 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); released as 0.7.0 |
 | 16 | The command palette and the laser pointer | **Done** 2026-12-29 (results at the end of this file); released as 0.8.0 |
-| 17 | Stats | **Done** 2026-12-29 (results at the end of this file); not released |
-| 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); not released, 0.9.0 is to carry 17 and 18 |
+| 17 | Stats | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
+| 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1439,5 +1439,6 @@ read as two comma-separated columns. Nothing in the text says which it is.
 
 Checked with new tests (Excalidraw's own among them), and driven in the headless
 mutter in a light and a dark theme: the dialog, both charts, undo, Escape.
+Rafa tried it on the desktop (the package 0.9.0~rc2): all of it works.
 
 Still missing: importing Mermaid, the canvas background colour (the theme's here).
