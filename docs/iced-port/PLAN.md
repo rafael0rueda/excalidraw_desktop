@@ -1497,4 +1497,7 @@ Noto Color Emoji, whose current format (COLR 1) it cannot draw. Now
 - Nunito is registered under the usual weight. Its file says Medium, and
   substitutes were only looked for among Medium fonts.
 
+Rafa tried it on the desktop (the package 0.9.1~rc1): all of it works. Released as
+0.9.1.
+
 Not done: emoji in the app's own menus and tab names.
