@@ -1858,6 +1858,49 @@ fn alt_arrow_goes_from_shape_to_shape() {
 }
 
 #[test]
+fn alt_arrow_goes_between_groups_along_straight_arrows() {
+    const ALT: Modifiers = Modifiers { shift: false, alt: true, ctrl: false };
+    let mut ed = empty();
+    // As library items are: a shape with others inside it, in one group.
+    let mut item = |x: f64| {
+        let ids = vec![rect(&mut ed, x, 0.0, 140.0, 80.0), rect(&mut ed, x + 10.0, 10.0, 120.0, 60.0)];
+        ed.select(ids.clone());
+        ed.group();
+        ids
+    };
+    let (a, b, c) = (item(0.0), item(300.0), item(600.0));
+    let mut arrow = |from: Point, to: Point| {
+        ed.tool = Tool::Arrow;
+        drag(&mut ed, from, to, NONE);
+        let id = ed.selection[0].clone();
+        assert!(!get(&ed, &id).linear.as_ref().unwrap().elbowed);
+        assert!(binding(&ed, &id, "startBinding").is_some() && binding(&ed, &id, "endBinding").is_some());
+    };
+    arrow([143.0, 40.0], [297.0, 45.0]);
+    arrow([443.0, 40.0], [597.0, 35.0]);
+    ed.tool = Tool::Selection;
+    ed.select(vec![a[0].clone()]);
+    let mut go = |key: Key, want: &[String]| {
+        assert!(ed.key(key, ALT));
+        assert_eq!(ed.selection, want);
+        ed.alt_released();
+    };
+    go(Key::Right, &b);
+    go(Key::Right, &c);
+    go(Key::Left, &b);
+    go(Key::Left, &a);
+    // In one go, Alt held.
+    ed.key(Key::Right, ALT);
+    ed.key(Key::Right, ALT);
+    assert_eq!(ed.selection, c);
+    ed.alt_released();
+    // More than one group: a nudge, as before.
+    ed.select(vec![a[0].clone(), b[0].clone()]);
+    ed.key(Key::Right, ALT);
+    assert_eq!(get(&ed, &a[0]).x, 1.0);
+}
+
+#[test]
 fn a_previewed_colour_leaves_nothing_behind() {
     let mut ed = empty();
     let id = rect(&mut ed, 0.0, 0.0, 100.0, 60.0);

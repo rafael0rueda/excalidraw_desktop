@@ -1322,12 +1322,16 @@ Different from Excalidraw, on purpose:
   panel does.
 - Shift+click in the library selects a range upwards too, where Excalidraw's
   selects nothing.
+- Alt+arrow goes along any arrow, and takes a group as one shape. Excalidraw's
+  needs elbow arrows and single shapes, so it did nothing between library items,
+  which are groups (found by Rafa with 0.7.0~rc1).
 
 Checked with new tests of the editor and the app, and by driving a debug build
 in the headless mutter: both modes, the eyedropper from a popup, the reset
 question, the library's boxes, range and drag, Alt+arrow, and wrapping a
 selection in a frame. Selecting what is in a frame and emptying one are covered
-by tests only. Not tried on the desktop yet.
+by tests only. Rafa tried 0.7.0~rc1 on the desktop: all of it worked except
+Alt+arrow between groups, fixed since.
 
 Still missing: the laser pointer, the command palette, stats, importing Mermaid
 and spreadsheet cells, the canvas background colour (the theme's here).
