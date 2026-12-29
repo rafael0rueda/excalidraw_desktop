@@ -50,6 +50,7 @@ mod script;
 mod search;
 mod session;
 mod shortcuts;
+mod stats;
 mod tabs;
 #[cfg(test)]
 mod tests;
@@ -178,6 +179,7 @@ pub enum Message {
     Shortcuts,
     /// Ctrl+/: the command palette.
     Palette(palette::Msg),
+    Stats(stats::Msg),
     Resized(Size),
     Tick(Instant),
     Shot(window::Screenshot),
@@ -333,6 +335,8 @@ pub struct App {
     export_prefs: excalidraw_desktop_core::settings::ExportPreferences,
     library: library::Library,
     search: Option<search::Search>,
+    /// The stats panel, when open, for every tab.
+    stats: Option<stats::Stats>,
     /// The properties panel's open popup (a palette, the arrowheads, the
     /// fonts), and its hex field as typed.
     popup: Option<properties::Popup>,
@@ -421,6 +425,7 @@ impl App {
             last_command: None,
             export_prefs: Default::default(),
             library: library::Library::load(false).0,
+            stats: None,
             search: None,
             popup: None,
             hex: String::new(),
@@ -697,6 +702,7 @@ impl App {
         if changed || self.search_is_elsewhere() {
             self.find_again();
         }
+        self.refresh_stats(changed);
         let tab = &mut self.tabs[self.active];
         let editing = tab.doc.editor.editing_text().map(|(e, typed)| (e.id.clone(), typed));
         match editing {
@@ -1048,6 +1054,7 @@ impl App {
         // the release (which the dialog swallows) would never end the drag.
         if self.prompt.is_some() {
             self.library.drag = None;
+            self.stats_leave();
         }
         if self.prompt.is_none() && !self.queued_errors.is_empty() {
             self.prompt = Some(Prompt::Error(std::mem::take(&mut self.queued_errors).join("\n\n")));
@@ -1060,6 +1067,7 @@ impl App {
 
     fn handle(&mut self, message: Message) -> Task<Message> {
         self.eyedropper_before(&message);
+        self.stats_before(&message);
         // The palette is no question: another window's drawings close it.
         if matches!((&self.prompt, &message), (Some(Prompt::Palette(_)), Message::HandedOver(_))) {
             self.prompt = None;
@@ -1175,6 +1183,7 @@ impl App {
                 self.prompt = Some(Prompt::Shortcuts);
             }
             Message::Palette(m) => return self.palette_message(m),
+            Message::Stats(m) => return self.stats_message(m),
             Message::ClearCanvas => {
                 self.popup = None;
                 self.prompt = Some(Prompt::ClearCanvas { tab: self.tab().id.clone() });
@@ -1372,6 +1381,9 @@ impl App {
                     }
                     return Task::none();
                 }
+                if let Some(task) = self.stats_key(&key, shift, ctrl) {
+                    return task;
+                }
                 if key == Key::Named(Named::Escape) {
                     if self.menu.take().is_some() || self.popup.take().is_some() || self.context.take().is_some() {
                         return Task::none();
@@ -1441,6 +1453,8 @@ impl App {
                     (_, "s") if modifiers.alt() && !shift => self.toggle_snapping(),
                     (_, "r") if modifiers.alt() && !ctrl && !shift => self.toggle_view_mode(),
                     (_, "z") if modifiers.alt() && !ctrl && !shift => self.toggle_zen(),
+                    // The key it is on a US keyboard, or the one that types it.
+                    _ if modifiers.alt() && !ctrl && (typed == "/" || physical_key == keyboard::key::Code::Slash) => return self.stats_message(stats::Msg::Toggle),
                     (Key::Named(Named::Alt), _) if !ctrl => return self.pick_while_alt(),
                     // Colours from the window, and the colour and font popups.
                     (_, "s") if shift && plain => return self.pick_colour(Popup::Stroke),
@@ -1563,6 +1577,9 @@ impl App {
             // Beside the panel on the right, if one is open.
             layers = layers.push(container(exit).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
         }
+        if let Some(panel) = stats::view(self) {
+            layers = layers.push(container(panel).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
+        }
         if let Some(menu) = context_menu::view(self) {
             layers = layers.push(menu);
         }
@@ -1678,6 +1695,12 @@ impl App {
         }
         if matches!(self.prompt, Some(Prompt::Palette(_))) {
             subs.push(palette::keys());
+        }
+        if let Some(s) = &self.stats {
+            subs.push(stats::keys());
+            if s.dragging() {
+                subs.push(stats::pointer());
+            }
         }
         subs.extend(self.blinking());
         if !self.dev {

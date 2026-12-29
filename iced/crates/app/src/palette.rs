@@ -286,6 +286,7 @@ impl App {
         add(true, EDITOR, "Zen mode", "Alt+Z", "", self.zen, act(Action::ToggleZen));
         add(true, EDITOR, "View mode", "Alt+R", "read only presentation", self.view_mode, act(Action::ToggleView));
         add(true, EDITOR, "Grid", "Ctrl+'", "show hide snap", editor.grid_size().is_some(), act(Action::ToggleGrid));
+        add(editing && !self.zen, EDITOR, "Drawing and shape properties", "Alt+/", "stats size width height position angle", self.stats.is_some(), act(Action::ToggleStats));
         add(editing, EDITOR, "Snap to objects", "Alt+S", "", self.snapping, act(Action::ToggleSnapping));
         add(editing, EDITOR, "Paste", "Ctrl+V", "clipboard", false, act(Action::Paste));
         add(editing, EDITOR, "Select all", "Ctrl+A", "", false, act(Action::SelectAll));
