@@ -305,7 +305,7 @@ Kept or added:
 | 17 | Stats | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 | 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 | 19 | Mermaid flowcharts pasted as shapes, read and laid out natively | **Done** 2026-12-29 (results at the end of this file); released as 0.9.0 |
-| 20 | Mermaid sequence, class, entity and state diagrams as shapes; emoji in the app's labels | **Done** 2026-12-29 (results at the end of this file) |
+| 20 | Mermaid sequence, class, entity and state diagrams as shapes; emoji in the app's labels | **Done** 2026-12-29 (results at the end of this file); released as 0.9.2 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1538,3 +1538,6 @@ Found on the way and fixed, both older than this:
 Still missing: emoji in the window's title bar, which the system or the window
 library draws, and in the boxes one types in; the canvas background colour (the
 theme's here).
+
+Rafa tried it on the desktop (the package 0.10.0~rc1): all of it works. Released as
+0.9.2.
