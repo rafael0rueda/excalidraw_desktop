@@ -105,7 +105,7 @@ what flowcharts do not have. Also: every CSS colour name is read, arrows with a
 label are no longer drawn under filled shapes, and outline arrowheads are filled
 with the theme's canvas.
 Mermaid's other diagrams (mindmap, Gantt, pie and so on) are pasted as text, and the
-status line says so (branch `iced-mermaid-kinds`, after 0.9.2); Rafa does not need
+status line says so (branch `iced-mermaid-kinds`, released as **0.9.3**); Rafa does not need
 them. Excalidraw has no shapes for them either: it inserts them as a picture.
 
 ## Decisions already made (do not re-litigate)
