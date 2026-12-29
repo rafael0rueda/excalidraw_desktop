@@ -2,7 +2,7 @@
 //! doubled and swapped. Read or refused, never a panic or an arrow missing.
 
 use mermaid::sequence::{self, Place};
-use mermaid::{parse, Error, Outline, Sizes};
+use mermaid::{parse, read, Body, Chart, Diagram, Error, Outline, Sizes};
 
 struct Random(u64);
 
@@ -14,7 +14,17 @@ impl Random {
 }
 
 fn check(text: &str) -> bool {
-    let Ok(c) = parse(text) else { return false };
+    parse(text).is_ok_and(|c| lay_out(&c, text))
+}
+
+fn check_other(text: &str) -> bool {
+    match read(text, &|_| false) {
+        Ok(Diagram::Chart(c)) => lay_out(&c, text),
+        _ => false,
+    }
+}
+
+fn lay_out(c: &Chart, text: &str) -> bool {
     let sizes = Sizes {
         nodes: vec![[100.0, 60.0]; c.nodes.len()],
         outlines: vec![Outline::Box; c.nodes.len()],
@@ -76,6 +86,7 @@ fn check_sequence(text: &str) -> bool {
 fn samples_spoilt() {
     spoil(include_str!("samples.json"), check);
     spoil(include_str!("sequences.json"), check_sequence);
+    spoil(include_str!("others.json"), check_other);
 }
 
 fn spoil(samples: &str, check: fn(&str) -> bool) {
@@ -109,4 +120,26 @@ fn what_is_not_a_flowchart() {
     assert_eq!(parse("```mermaid\ngraph TD\n A --> B\n```\n").unwrap().edges.len(), 1);
     let two = "graph TD\nsubgraph a\n subgraph b\n a --> x\n end\nend\nsubgraph b\n a\nend";
     assert!(check(two), "each in the other");
+}
+
+#[test]
+fn what_is_not_as_in_mermaid() {
+    let chart = |text: &str| match read(text, &|_| false) {
+        Ok(Diagram::Chart(c)) => c,
+        other => panic!("{other:?}"),
+    };
+    // There, `Map<string, List<int~>`, and a state named `;`.
+    let c = chart("classDiagram\nclass A {\n Map~string, List~int~~ all\n ~close()\n}");
+    let Body::Class { members, methods, .. } = &c.nodes[0].body else { panic!() };
+    assert_eq!((members[0].as_str(), methods[0].as_str()), ("Map<string, List<int>> all", "~close()"));
+    assert_eq!(chart("stateDiagram-v2\na --> b: x; b --> c").nodes.len(), 3);
+    // Said of a class not named yet.
+    assert_eq!(chart("classDiagram\n<<interface>> A").nodes.len(), 1);
+    assert_eq!(read("erDiagram\nA ||--o{ B : has\nA ||-- B", &|_| false), Err(Error::Line(3)));
+    // Words these start with, and nothing more.
+    for text in ["classDiagrams", "erDiagrams are fun", "state diagram", "stateDiagram of a door"] {
+        assert_eq!(read(text, &|_| false), Err(Error::NotAChart), "{text}");
+    }
+    let two = "stateDiagram-v2\nstate a {\n state b {\n  state a {\n   x\n  }\n }\n}";
+    assert!(check_other(two), "each in the other");
 }

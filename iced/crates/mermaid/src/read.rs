@@ -134,6 +134,20 @@ impl<'a> Reader<'a> {
         self.take(char::is_whitespace);
     }
 
+    /// The end of a statement.
+    pub fn ends(&self) -> bool {
+        matches!(self.peek(), None | Some('\n' | ';'))
+    }
+
+    pub fn end(&mut self) -> Read<()> {
+        self.spaces();
+        if self.ends() {
+            Ok(())
+        } else {
+            Err(Stop::Here)
+        }
+    }
+
     /// The line reading stopped in.
     pub fn line(&self) -> usize {
         self.s[..self.at].matches('\n').count() + 1

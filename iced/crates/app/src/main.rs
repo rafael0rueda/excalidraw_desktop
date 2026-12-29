@@ -705,6 +705,9 @@ impl App {
             tab.doc.layers.dimmed = tab.doc.editor.erasing.clone();
         }
         tab.doc.layers.apply(&tab.doc.editor.scene, changes);
+        if !self.file_background {
+            tab.doc.layers.set_canvas(&tab.doc.editor.scene, &t.colors.canvas);
+        }
         tab.doc.editor.zoom = f64::from(tab.view.zoom);
         tab.doc.editor.snapping = self.snapping;
         let [x, y] = tab.view.to_scene(Point::ORIGIN);

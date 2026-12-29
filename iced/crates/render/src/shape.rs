@@ -392,6 +392,49 @@ fn arrowhead_shapes(
             vec![Drawable::polygon(&poly, &o)]
         }
         "crowfoot_one" => crowfoot_one(Some(pts), options),
+        // Those of Excalidraw after 0.18.1.
+        "cardinality_one" => crowfoot_one(arrowhead_points(e, main, start, "crowfoot_one"), options),
+        "cardinality_many" => arrowhead_shapes(e, main, start, "crowfoot_many", options, canvas_background),
+        "cardinality_one_or_many" => {
+            arrowhead_shapes(e, main, start, "crowfoot_one_or_many", options, canvas_background)
+        }
+        "cardinality_exactly_one" | "cardinality_zero_or_one" | "cardinality_zero_or_many" => {
+            // The bar of `crowfoot_one`, and behind it another or a circle.
+            let Some(p) = arrowhead_points(e, main, start, "crowfoot_one") else {
+                return Vec::new();
+            };
+            options.stroke_line_dash = None;
+            options.roughness = jsmath::min(1.0, or_zero(options.roughness));
+            let bar = [(p[2] + p[4]) / 2.0, (p[3] + p[5]) / 2.0];
+            // From the tip to the bar: 18 in full size.
+            let back = [bar[0] - p[0], bar[1] - p[1]];
+            let moved = |by: f64| [back[0] * by, back[1] * by];
+            if arrowhead == "cardinality_exactly_one" {
+                let [x, y] = moved(-0.45);
+                return vec![
+                    Drawable::line(p[2], p[3], p[4], p[5], options),
+                    Drawable::line(p[2] + x, p[3] + y, p[4] + x, p[5] + y, options),
+                ];
+            }
+            let many = arrowhead == "cardinality_zero_or_many";
+            let mut shapes = if many {
+                arrowhead_shapes(e, main, start, "crowfoot_many", options, canvas_background)
+            } else {
+                let [x, y] = moved(-0.4);
+                vec![Drawable::line(p[2] + x, p[3] + y, p[4] + x, p[5] + y, options)]
+            };
+            let o = Options {
+                fill: Some(canvas_background.into()),
+                fill_style: FillStyle::Solid,
+                stroke: e.stroke_color.clone(),
+                roughness: jsmath::min(0.5, or_zero(options.roughness)),
+                ..options.clone()
+            };
+            let diameter = jsmath::hypot(&back) * 0.6;
+            let [x, y] = moved(if many { 1.45 } else { 1.0 });
+            shapes.push(Drawable::circle(p[0] + x, p[1] + y, diameter, &o));
+            shapes
+        }
         // "bar", "arrow", "crowfoot_many", "crowfoot_one_or_many" and anything unknown.
         _ => {
             let [x2, y2, x3, y3, x4, y4] = [pts[0], pts[1], pts[2], pts[3], pts[4], pts[5]];
@@ -635,5 +678,31 @@ pub fn element_shapes(e: &Element, canvas_background: &str) -> Vec<Drawable> {
             }
         }
         _ => Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What Excalidraw after 0.18.1 has at the end of an arrow: how many
+    /// lines and circles.
+    #[test]
+    fn newer_arrowheads() {
+        for (head, parts) in [
+            ("cardinality_one", 1),
+            ("cardinality_many", 2),
+            ("cardinality_one_or_many", 3),
+            ("cardinality_exactly_one", 2),
+            ("cardinality_zero_or_one", 2),
+            ("cardinality_zero_or_many", 3),
+        ] {
+            let json = format!(
+                r##"{{"type":"excalidraw","elements":[{{"id":"a","type":"arrow","x":0,"y":0,"width":200,"height":0,"roughness":0,"strokeWidth":2,"strokeColor":"#000","points":[[0,0],[200,0]],"endArrowhead":"{head}"}}]}}"##
+            );
+            let scene = scene::Scene::parse(&json).unwrap();
+            let shapes = element_shapes(&scene.elements[0], "#fff");
+            assert_eq!(shapes.len(), 1 + parts, "{head}");
+        }
     }
 }

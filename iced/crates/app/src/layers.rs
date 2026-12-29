@@ -38,7 +38,7 @@ pub struct Layers {
     pub chunks: Vec<Chunk>,
     chunk_of: HashMap<String, usize>,
     /// The canvas colour, which fills "outline" arrowheads.
-    canvas_css: String,
+    pub canvas_css: String,
     /// What the eraser is over: drawn at a fifth of its opacity
     /// (`ELEMENT_READY_TO_ERASE_OPACITY`).
     pub dimmed: std::collections::HashSet<String>,
@@ -170,6 +170,18 @@ impl Layers {
                     .fold(None, |b, p| union(b, p.bounds));
             }
         }
+    }
+
+    /// The canvas has another colour: what is filled with it is, too.
+    pub fn set_canvas(&mut self, scene: &Scene, css: &str) {
+        if self.canvas_css == css {
+            return;
+        }
+        css.clone_into(&mut self.canvas_css);
+        let hollow = |head: &Option<String>| head.as_ref().is_some_and(|h| h.ends_with("_outline") || h.starts_with("cardinality_zero"));
+        let ids = scene.visible().filter(|e| e.linear.as_ref().is_some_and(|l| hollow(&l.start_arrowhead) || hollow(&l.end_arrowhead)));
+        let ids = ids.map(|e| e.id.clone()).collect();
+        self.apply(scene, Changes { ids, order: false });
     }
 
     /// The zoom bucket changed: every chunk is tessellated again.

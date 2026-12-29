@@ -30,6 +30,7 @@ mod props;
 mod search;
 mod segments;
 mod sequence;
+mod inside;
 mod snap;
 mod stats;
 pub mod text;

@@ -1,14 +1,15 @@
 //! Reading a flowchart's text, as Mermaid 11's grammar (`flow.jison`) and
 //! what it calls (`flowDb.ts`) do.
 
+use crate::build::{styled, Given};
 use crate::read::{plain, strip, style, unmark, Error, Read, Reader, Stop, LONGEST};
 use crate::{Chart, Direction, Edge, Head, Line, Node, Shape, Style};
 use std::collections::HashMap;
 
 /// `maxEdges`.
-const MOST_EDGES: usize = 500;
+pub const MOST_EDGES: usize = 500;
 /// Subgraphs in subgraphs: each level makes the layout several times larger.
-const DEEPEST: usize = 10;
+pub const DEEPEST: usize = 10;
 
 pub fn parse(text: &str) -> Result<Chart, Error> {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -49,11 +50,6 @@ struct Parser<'a> {
     open: Vec<(Vec<String>, Option<Direction>)>,
 }
 
-enum Given {
-    Class(String),
-    Style(Style),
-}
-
 /// A link: its line, its heads and its length, and its text if it was in it.
 struct Link {
     line: Line,
@@ -63,7 +59,7 @@ struct Link {
     text: String,
 }
 
-const DIRECTIONS: [(&str, Direction); 6] = [("TB", Direction::Down), ("TD", Direction::Down), ("BT", Direction::Up), ("LR", Direction::Right), ("RL", Direction::Left), ("BR", Direction::Down)];
+pub const DIRECTIONS: [(&str, Direction); 6] = [("TB", Direction::Down), ("TD", Direction::Down), ("BT", Direction::Up), ("LR", Direction::Right), ("RL", Direction::Left), ("BR", Direction::Down)];
 
 /// How a shape opens and closes, those that start alike the longest first.
 const SHAPES: [(&str, &str, Shape); 16] = [
@@ -104,21 +100,7 @@ impl<'a> Parser<'a> {
             }
         };
         self.r.spaces();
-        self.ends()
-    }
-
-    /// The end of a statement.
-    fn ends(&self) -> bool {
-        matches!(self.r.peek(), None | Some('\n' | ';'))
-    }
-
-    fn end(&mut self) -> Read<()> {
-        self.r.spaces();
-        if self.ends() {
-            Ok(())
-        } else {
-            Err(Stop::Here)
-        }
+        self.r.ends()
     }
 
     /// Up to the end of the text, or of the subgraph.
@@ -130,7 +112,7 @@ impl<'a> Parser<'a> {
             }
             let start = self.r.at;
             if depth > 0 && self.r.eat_word("end") {
-                return self.end();
+                return self.r.end();
             }
             // Any of these may be how a node's id starts: then it is one.
             let known = self.known(depth)?;
@@ -138,7 +120,7 @@ impl<'a> Parser<'a> {
                 self.r.at = start;
                 self.nodes()?;
             }
-            self.end()?;
+            self.r.end()?;
         }
     }
 
@@ -265,7 +247,7 @@ impl<'a> Parser<'a> {
         self.r.spaces();
         let titled = self.r.eat("[");
         let title = if titled { self.text("]")? } else { title };
-        self.end()?;
+        self.r.end()?;
         self.open.push((Vec::new(), None));
         self.statements(depth + 1)?;
         let (holds, direction) = self.open.pop().unwrap_or_default();
@@ -313,7 +295,7 @@ impl<'a> Parser<'a> {
                     if self.chart.edges.len() >= MOST_EDGES {
                         return Err(Stop::TooLarge);
                     }
-                    self.chart.edges.push(Edge { from: *a, to: *b, text: link.text.clone(), line: link.line, start: link.start, end: link.end, length: link.length });
+                    self.chart.edges.push(Edge { from: *a, to: *b, text: link.text.clone(), line: link.line, start: link.start, end: link.end, length: link.length, ..Edge::default() });
                 }
             }
             from = to;
@@ -638,24 +620,7 @@ impl<'a> Parser<'a> {
                 }
             }
         }
-        if let Some(all) = self.classes.get("default") {
-            nodes[..shapes].iter_mut().for_each(|n| n.style.add(all));
-        }
-        // Its own style goes before a class's, whichever is written first.
-        for own in [false, true] {
-            for (id, given) in &self.given {
-                let Some(i) = place(id) else { continue };
-                match given {
-                    Given::Class(c) if !own => {
-                        if let Some(s) = self.classes.get(c) {
-                            nodes[i].style.add(s);
-                        }
-                    }
-                    Given::Style(s) if own => nodes[i].style.add(s),
-                    _ => {}
-                }
-            }
-        }
+        styled(&mut nodes, &self.classes, &self.given, place);
         for e in &mut self.chart.edges {
             (e.from, e.to) = (places[e.from], places[e.to]);
         }

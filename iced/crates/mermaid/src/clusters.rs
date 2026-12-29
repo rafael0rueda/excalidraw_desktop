@@ -5,7 +5,7 @@
 
 use crate::dagre::{self, meet_box, Place, Span};
 use crate::graph::{EdgeId, Graph, Id};
-use crate::{Chart, Direction, Outline, Plan, Point, Route, Sizes};
+use crate::{Chart, Direction, Kind, Outline, Plan, Point, Route, Sizes};
 use std::collections::{HashMap, HashSet};
 
 /// More, between the ranks of one laid out by itself.
@@ -54,8 +54,9 @@ impl Chart {
         let loops: Vec<usize> = (0..self.edges.len()).filter(|i| self.edges[*i].from == self.edges[*i].to).collect();
         let ids: Vec<Id> = self.nodes.iter().enumerate().map(|(i, v)| Id::new(i, &v.id)).collect();
         let mut g: Graph<usize> = Graph::default();
-        // The subgraphs first, the last one written first of all.
-        for i in (0..n).rev().filter(|i| self.nodes[*i].subgraph).chain((0..n).filter(|i| !self.nodes[*i].subgraph)) {
+        // A flowchart's subgraphs first, the last one written first of all.
+        let flow = self.kind == Kind::Flowchart;
+        for i in (0..n).rev().filter(|i| flow && self.nodes[*i].subgraph).chain((0..n).filter(|i| !flow || !self.nodes[*i].subgraph)) {
             g.add(ids[i]);
             if let Some(p) = self.nodes[i].parent {
                 g.set_parent(ids[i], Some(ids[p]));

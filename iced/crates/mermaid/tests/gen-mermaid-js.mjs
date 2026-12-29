@@ -1,6 +1,6 @@
-// Writes mermaid-js.json and sequence-js.json: what Mermaid (the version in
-// node_modules, set up as Excalidraw does) makes of samples.json and
-// sequences.json, for tests/mermaid_js.rs and tests/sequence_js.rs.
+// Writes mermaid-js.json, sequence-js.json and other-js.json: what Mermaid (the version in
+// node_modules, set up as Excalidraw does) makes of samples.json,
+// sequences.json and others.json, for the tests named like them.
 // It needs a browser, to measure text. From the repository's root:
 //
 //   node iced/crates/mermaid/tests/gen-mermaid-js.mjs [chromium]
@@ -60,6 +60,48 @@ for (const [name, text] of Object.entries(samples)) {
     out[name] = { text, error: String(e) };
   }
 }
+// Classes, entities and states.
+mermaid.initialize({ ...MERMAID_CONFIG, fontSize: 16 });
+const others = {};
+// Some ids are counted on, or made at random, each time it is read.
+const same = (id) => id.replace(/^(s-)?(classId-.*)-\\d+$/, "$2").replace(/\\bid-[a-z0-9]{6,}-\\d+/, "last");
+for (const [name, text] of Object.entries(await (await fetch("/${here}/others.json")).json())) {
+  try {
+    const { db } = await mermaid.mermaidAPI.getDiagramFromText(encodeEntities(text));
+    const data = db.getData();
+    const { svg } = await mermaid.render("s", text);
+    const div = document.body.appendChild(document.createElement("div"));
+    div.innerHTML = svg;
+    const root = div.querySelector("svg > g").getScreenCTM().inverse();
+    const at = (el, x, y) => { const p = new DOMPoint(x, y).matrixTransform(root.multiply(el.getScreenCTM())); return [p.x, p.y]; };
+    const box = (el) => { const b = el.getBBox(); return [...at(el, b.x + b.width / 2, b.y + b.height / 2), b.width, b.height]; };
+    const size = (e) => { const b = e?.querySelector("foreignObject")?.getBBox() ?? { width: 0, height: 0 }; return [b.width, b.height]; };
+    const nodes = data.nodes.map((n) => {
+      const ids = [n.domId, n.id].filter(Boolean).flatMap((i) => [i, "s-" + i]);
+      const el = [...div.querySelectorAll(".node, .cluster, .statediagram-cluster, .noteGroup, .note-cluster")].find((e) => ids.map(same).includes(same(e.id)));
+      const o = { id: n.id, shape: n.shape, label: n.shape === "classBox" ? n.text : n.label, group: !!n.isGroup, parent: n.parentId ?? null, dir: n.dir ?? null, description: n.description, annotations: n.annotations, members: n.members?.map((m) => m.getDisplayDetails()), methods: n.methods?.map((m) => m.getDisplayDetails()), attributes: n.attributes };
+      if (el) {
+        o.box = box(n.isGroup ? el.querySelector("rect") : el.querySelector(".label-container, .outer-path, .basic") ?? el);
+        if (n.isGroup) o.size = size(el.querySelector(".cluster-label"));
+      }
+      return o;
+    });
+    const edges = data.edges.map((e) => {
+      const o = { start: e.start, end: e.end, from: e.arrowTypeStart, to: e.arrowTypeEnd, pattern: e.pattern, label: e.label, near: e.startLabelRight, far: e.endLabelLeft };
+      const el = [...div.querySelectorAll("path")].find((p) => p.getAttribute("data-id") === e.id);
+      o.size = size([...div.querySelectorAll(".edgeLabel .label")].find((l) => l.getAttribute("data-id") === e.id));
+      if (el) {
+        o.points = JSON.parse(atob(el.getAttribute("data-points"))).map((p) => at(el, p.x, p.y));
+        o.drawn = [...el.getAttribute("d").matchAll(/[ML]([-\\d.e]+),([-\\d.e]+)/g)].map((m) => at(el, +m[1], +m[2]));
+      }
+      return o;
+    });
+    div.remove();
+    others[name] = { text, direction: data.direction, nodes, edges };
+  } catch (e) {
+    others[name] = { text, error: String(e.stack) };
+  }
+}
 // Here a text's size is what it is said to be, so that the tests can too.
 const real = SVGElement.prototype.getBBox ?? SVGGraphicsElement.prototype.getBBox;
 SVGTextElement.prototype.getBBox = function () {
@@ -102,7 +144,7 @@ for (const [name, text] of Object.entries(await (await fetch("/${here}/sequences
     sequences[name] = { text, error: String(e) };
   }
 }
-await fetch("/done", { method: "POST", body: JSON.stringify({ "mermaid-js": out, "sequence-js": sequences }) });
+await fetch("/done", { method: "POST", body: JSON.stringify({ "mermaid-js": out, "sequence-js": sequences, "other-js": others }) });
 </script>`;
 
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json" };

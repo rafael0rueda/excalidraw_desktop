@@ -78,10 +78,13 @@ pub enum Head {
     CrowfootOne,
     CrowfootMany,
     CrowfootOneOrMany,
+    ExactlyOne,
+    ZeroOrOne,
+    ZeroOrMany,
 }
 
 impl Head {
-    pub const ALL: [Head; 12] = [
+    pub const ALL: [Head; 15] = [
         Head::None,
         Head::Arrow,
         Head::Triangle,
@@ -94,6 +97,9 @@ impl Head {
         Head::CrowfootOne,
         Head::CrowfootMany,
         Head::CrowfootOneOrMany,
+        Head::ExactlyOne,
+        Head::ZeroOrOne,
+        Head::ZeroOrMany,
     ];
 
     /// The name in the file. `dot` is the old name of `circle`.
@@ -111,6 +117,10 @@ impl Head {
             Head::CrowfootOne => "crowfoot_one",
             Head::CrowfootMany => "crowfoot_many",
             Head::CrowfootOneOrMany => "crowfoot_one_or_many",
+            // Named as in Excalidraw after 0.18.1; that one draws them as arrows.
+            Head::ExactlyOne => "cardinality_exactly_one",
+            Head::ZeroOrOne => "cardinality_zero_or_one",
+            Head::ZeroOrMany => "cardinality_zero_or_many",
         })
     }
 
@@ -118,6 +128,9 @@ impl Head {
         match name {
             None => Head::None,
             Some("dot") => Head::Circle,
+            Some("cardinality_one") => Head::CrowfootOne,
+            Some("cardinality_many") => Head::CrowfootMany,
+            Some("cardinality_one_or_many") => Head::CrowfootOneOrMany,
             Some(n) => Head::ALL.into_iter().find(|h| h.name() == Some(n)).unwrap_or(Head::Arrow),
         }
     }
@@ -136,6 +149,9 @@ impl Head {
             Head::CrowfootOne => "Crow's foot: one",
             Head::CrowfootMany => "Crow's foot: many",
             Head::CrowfootOneOrMany => "Crow's foot: one or many",
+            Head::ExactlyOne => "Crow's foot: exactly one",
+            Head::ZeroOrOne => "Crow's foot: zero or one",
+            Head::ZeroOrMany => "Crow's foot: zero or many",
         }
     }
 }
@@ -399,7 +415,9 @@ fn paint(icon: Icon, p: &mut Pen) {
             let pts = |p: &[P]| -> Vec<P> { p.iter().map(|(x, y)| (m(*x), *y)).collect() };
             let tip = 20.0;
             let shaft_end = match head {
-                Head::None | Head::Arrow | Head::Bar | Head::CrowfootOne => tip,
+                Head::None | Head::Arrow | Head::Bar | Head::CrowfootOne | Head::ExactlyOne => tip,
+                Head::ZeroOrOne => 7.0,
+                Head::ZeroOrMany => 6.0,
                 Head::Circle | Head::CircleOutline => 14.0,
                 Head::Diamond | Head::DiamondOutline => 10.0,
                 Head::CrowfootMany | Head::CrowfootOneOrMany => tip,
@@ -420,6 +438,21 @@ fn paint(icon: Icon, p: &mut Pen) {
                     if head == Head::CrowfootOneOrMany {
                         p.line(&pts(&[(11.0, 6.5), (11.0, 17.5)]));
                     }
+                }
+                Head::ExactlyOne => {
+                    p.line(&pts(&[(12.0, 6.5), (12.0, 17.5)]));
+                    p.line(&pts(&[(16.0, 6.5), (16.0, 17.5)]));
+                }
+                Head::ZeroOrOne => {
+                    p.circle((m(10.0), 12.0), 3.0, false);
+                    p.line(&pts(&[(13.0, 12.0), (tip, 12.0)]));
+                    p.line(&pts(&[(16.0, 6.5), (16.0, 17.5)]));
+                }
+                Head::ZeroOrMany => {
+                    p.circle((m(9.0), 12.0), 3.0, false);
+                    p.line(&pts(&[(12.0, 12.0), (tip, 12.0)]));
+                    p.line(&pts(&[(13.0, 12.0), (tip, 6.5)]));
+                    p.line(&pts(&[(13.0, 12.0), (tip, 17.5)]));
                 }
             }
         }
