@@ -82,6 +82,9 @@ checked by hand on 2026-12-28, as were the file dialogs with `rfd` 0.17.2
 0.7.0): view and zen modes, resetting the canvas, the frame actions, the
 eyedropper, selecting several library items, Alt+arrow between joined shapes.
 What differs and what is still missing is at the end of the plan.
+**Phase 16 (the command palette and the laser pointer) is done** (2026-12-29,
+PR #26, released as 0.8.0): Ctrl+/ or Ctrl+Shift+P, and K.
+Still missing: stats, Mermaid and spreadsheet import.
 
 ## Decisions already made (do not re-litigate)
 
@@ -386,6 +389,9 @@ carries the theme's canvas colour — so startup, restore and autosave all ran.
 canvas, frame actions, the eyedropper, several library items at once, and
 Alt+arrow between joined shapes and groups. Tagged `v0.7.0`. Tried by Rafa on
 the desktop as 0.7.0~rc1 and ~rc2.
+
+**0.8.0 (2026-12-29) carries phase 16:** the command palette and the laser
+pointer. Tagged `v0.8.0`. Tried by Rafa on the desktop as 0.8.0~rc1 and ~rc2.
 
 **0.6.0 (2026-12-28) is the first release with the Iced app alone.** It carries
 phase 14: the import from the Tauri app, the package name, and the Tauri code

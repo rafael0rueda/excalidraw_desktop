@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.7.0. If you built a different version, use the one
+The commands name version 0.8.0. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.7.0-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.8.0-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.7.0_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.8.0_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -196,6 +196,7 @@ key's position, and tab numbers always use the number row.
 | Insert image | 9 |
 | Eraser | E or 0 |
 | Frame | F |
+| Laser pointer | K |
 | Keep the tool after drawing | Q |
 
 ### Drawing
@@ -226,6 +227,7 @@ key's position, and tab numbers always use the number row.
 | Snap to objects | Alt+S, or hold Ctrl |
 | View mode | Alt+R |
 | Zen mode | Alt+Z |
+| Command palette | Ctrl+/ or Ctrl+Shift+P |
 
 ### Editing
 
@@ -425,8 +427,8 @@ file** — saving stays something you ask for.
   A drawing's own background is replaced by the theme's when it is opened, and
   the file you save carries the theme's. Saved under a dark theme, it opens
   with that dark canvas on excalidraw.com or for anyone you send it to.
-- **A few of Excalidraw's extras are missing:** the laser pointer, the command
-  palette, stats, and importing Mermaid and spreadsheet cells. The lists in
+- **A few of Excalidraw's extras are missing:** stats, and importing
+  Mermaid and spreadsheet cells. The lists in
   [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open

@@ -301,6 +301,7 @@ Kept or added:
 | 13 | The rest of the tools | **Done** 2026-12-28 (results at the end of this file) |
 | 14 | Replacing the Tauri app | **Done** 2026-12-28 (results at the end of this file); released as 0.6.0 |
 | 15 | The missing extras | **Done** 2026-12-28 (results at the end of this file); released as 0.7.0 |
+| 16 | The command palette and the laser pointer | **Done** 2026-12-29 (results at the end of this file); released as 0.8.0 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1333,5 +1334,49 @@ selection in a frame. Selecting what is in a frame and emptying one are covered
 by tests only. Rafa tried 0.7.0~rc1 on the desktop: all of it worked except
 Alt+arrow between groups, which works in 0.7.0~rc2.
 
-Still missing: the laser pointer, the command palette, stats, importing Mermaid
+Still missing: the laser pointer, the command palette (phase 16), stats, importing Mermaid
 and spreadsheet cells, the canvas background colour (the theme's here).
+
+## Phase 16: the command palette and the laser pointer (2026-12-29)
+
+Ctrl+/ or Ctrl+Shift+P, and the File menu: `app/src/palette.rs`, after
+Excalidraw's `CommandPalette`. It lists what can be done just now, in its groups,
+with the last one used first; typing finds by letters in order, the best first.
+What it has for a selection is the right-click menu's own list
+(`element_actions`), so an entry added there is in both.
+
+Different from Excalidraw, on purpose:
+
+- Also here: tabs, recent drawings, themes, export choices, distributing, and
+  the eyedropper. What is on is ticked.
+- A word found in one piece outranks its letters scattered about; the `fuzzy`
+  package takes the first letters it sees and can miss that.
+
+iced's screenshot is of the last frame drawn, so the eyedropper, started from the
+palette, waits two frames for the palette to be off the window.
+
+Checked with new tests and by driving a debug build in the headless mutter. Rafa
+tried 0.8.0~rc1 on the desktop: the eyedropper could not be found, being listed
+only with something selected and not by its name. Fixed in 0.8.0~rc2, where all
+of it and the laser pointer work.
+
+The laser pointer (K, the tool bar, the palette): `app/src/laser.rs`. The trail is
+the scene widget's own state, over the drawing and never in it; it asks for frames
+only while there is a trail to fade, so the app idles otherwise. Width, fading
+(a second, or fifty points) and smoothing are Excalidraw's `LaserTrails`.
+
+Different from Excalidraw, on purpose:
+
+- A browser reports the pointer once a frame, a mouse here up to a thousand times
+  a second. Points within 16 ms are one, or fifty of them would be too short a
+  trail to see.
+- K works in view mode too, and the laser goes along to the next tab there:
+  showing a drawing is what both are for. With it out, Space or the middle button
+  pans.
+- The pointer is a red dot, not Excalidraw's drawn pointer.
+
+Checked with new tests and driven in the headless mutter: the trail at two zooms,
+its fading, view mode, K to put it away, and no work done afterwards.
+
+Still missing: stats, importing Mermaid and spreadsheet cells, the canvas
+background colour (the theme's here).

@@ -37,12 +37,14 @@ mod icons;
 mod images;
 mod inserting;
 mod instance;
+mod laser;
 mod layers;
 mod library;
 mod links;
 mod measure;
 mod modes;
 mod paint;
+mod palette;
 mod properties;
 mod script;
 mod search;
@@ -174,6 +176,8 @@ pub enum Message {
     ClearCanvas,
     /// "?": the keyboard shortcuts.
     Shortcuts,
+    /// Ctrl+/: the command palette.
+    Palette(palette::Msg),
     Resized(Size),
     Tick(Instant),
     Shot(window::Screenshot),
@@ -252,6 +256,7 @@ pub enum Prompt {
     FrameName { id: String, draft: String },
     /// The keyboard shortcuts.
     Shortcuts,
+    Palette(palette::Palette),
 }
 
 /// A quit in progress: which tabs have been asked about, and which of them
@@ -323,6 +328,8 @@ pub struct App {
     /// The last pointer position, in the scene: where pastes land.
     pointer: [f64; 2],
     status: Option<String>,
+    /// The command palette's last, by its name.
+    last_command: Option<String>,
     export_prefs: excalidraw_desktop_core::settings::ExportPreferences,
     library: library::Library,
     search: Option<search::Search>,
@@ -411,6 +418,7 @@ impl App {
             zen: false,
             pointer: [0.0, 0.0],
             status: None,
+            last_command: None,
             export_prefs: Default::default(),
             library: library::Library::load(false).0,
             search: None,
@@ -730,8 +738,11 @@ impl App {
             // Typing ends with the tab it was in.
             self.tab_mut().doc.editor.finish_text();
             let _ = self.sync();
+            let tool = self.tab().doc.editor.tool;
             self.active = i;
             if self.view_mode {
+                // Showing drawings with the laser goes on in the next one.
+                self.tab_mut().doc.editor.tool = tool;
                 self.view_only();
             }
             self.snapshot();
@@ -1027,7 +1038,7 @@ impl App {
                 }
                 Task::none()
             }
-            Some(Prompt::Error(_) | Prompt::Info(_) | Prompt::Shortcuts) | None => Task::none(),
+            Some(Prompt::Error(_) | Prompt::Info(_) | Prompt::Shortcuts | Prompt::Palette(_)) | None => Task::none(),
         }
     }
 
@@ -1049,15 +1060,19 @@ impl App {
 
     fn handle(&mut self, message: Message) -> Task<Message> {
         self.eyedropper_before(&message);
+        // The palette is no question: another window's drawings close it.
+        if matches!((&self.prompt, &message), (Some(Prompt::Palette(_)), Message::HandedOver(_))) {
+            self.prompt = None;
+        }
         // While a question is up, it is the only thing that can be answered.
-        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
+        if self.prompt.is_some() && !matches!(message, Message::Answer(_) | Message::Palette(_) | Message::LinkDraft(_) | Message::Key(_) | Message::Resized(_) | Message::WindowState(..) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..) | library::Msg::Cancel | library::Msg::Hover(..))) {
             return Task::none();
         }
         // The menu closes on anything done in the window (a click outside it
         // only closes it), not on the clocks or the pointer passing over.
         let action = !matches!(
             message,
-            Message::ToggleMenu(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
+            Message::ToggleMenu(_) | Message::Palette(_) | Message::Key(_) | Message::Autosave(_) | Message::Autosaved(..) | Message::Tick(_) | Message::Shot(_) | Message::Resized(_) | Message::WindowState(..) | Message::Paste(_) | Message::PastePlain(_) | Message::Blink(_) | Message::Opened(_) | Message::HandedOver(_) | Message::SaveAsPicked(..) | Message::ImagePicked(..) | Message::ImageReady(..) | Message::SystemDark(_) | Message::ExportTo(..) | Message::Exported(_) | Message::SvgReady(_) | Message::Library(library::Msg::Pictures(_) | library::Msg::Imported(_) | library::Msg::ExportTo(..)) | Message::Library(library::Msg::DragMove(_) | library::Msg::Cancel | library::Msg::Hover(..)) | Message::Input(Input::Move(..))
         );
         if self.menu.is_some() && action {
             self.menu = None;
@@ -1142,7 +1157,7 @@ impl App {
             Message::Undo => self.tab_mut().doc.editor.undo(),
             Message::Redo => self.tab_mut().doc.editor.redo(),
             Message::Key(event) => {
-                if let (Some(_), keyboard::Event::KeyPressed { key: Key::Named(k @ (Named::ArrowUp | Named::ArrowDown)), .. }) = (&self.search, &event) {
+                if let (Some(_), None, keyboard::Event::KeyPressed { key: Key::Named(k @ (Named::ArrowUp | Named::ArrowDown)), .. }) = (&self.search, &self.prompt, &event) {
                     let back = *k == Named::ArrowUp;
                     return search::arrow(event, back);
                 }
@@ -1159,6 +1174,7 @@ impl App {
                 self.tab_mut().doc.editor.finish_text();
                 self.prompt = Some(Prompt::Shortcuts);
             }
+            Message::Palette(m) => return self.palette_message(m),
             Message::ClearCanvas => {
                 self.popup = None;
                 self.prompt = Some(Prompt::ClearCanvas { tab: self.tab().id.clone() });
@@ -1323,6 +1339,24 @@ impl App {
             keyboard::Event::KeyPressed { key, modified_key, modifiers, physical_key, .. } => {
                 // `key` is without Shift: what the two type together.
                 let typed = if let Key::Character(c) = &modified_key { c.as_str() } else { "" };
+                let ctrl = modifiers.command();
+                let shift = modifiers.shift();
+                // Letters as the layout types them, or by position where it
+                // types no Latin ones; digits by position.
+                let lower = shortcuts::shortcut_key(&key, &physical_key);
+                let palette = ctrl && !modifiers.alt() && (typed == "/" || shift && lower == "p");
+                if matches!(self.prompt, Some(Prompt::Palette(_))) {
+                    let m = match key {
+                        _ if palette => palette::Msg::Toggle,
+                        Key::Named(Named::Escape) => palette::Msg::Close,
+                        Key::Named(Named::ArrowDown) => palette::Msg::Step(true),
+                        Key::Named(Named::ArrowUp) => palette::Msg::Step(false),
+                        // From the field, it is submitted.
+                        Key::Named(Named::Enter) => palette::Msg::Enter,
+                        _ => return Task::none(),
+                    };
+                    return self.palette_message(m);
+                }
                 if self.prompt.is_some() {
                     // Escape is Cancel, never Discard (review 2026-11-04, ST-1).
                     let list = matches!(self.prompt, Some(Prompt::Shortcuts)) && typed == "?";
@@ -1354,11 +1388,9 @@ impl App {
                         return Task::none();
                     }
                 }
-                let ctrl = modifiers.command();
-                let shift = modifiers.shift();
-                // Letters as the layout types them, or by position where it
-                // types no Latin ones; digits by position.
-                let lower = shortcuts::shortcut_key(&key, &physical_key);
+                if palette {
+                    return self.palette_message(palette::Msg::Toggle);
+                }
                 if self.view_mode && !modes::works_viewing(&key, &lower, typed, modifiers) {
                     return Task::none();
                 }
@@ -1485,6 +1517,7 @@ impl App {
         let d = &tab.doc;
         let look = self.look();
         let scene = SceneView {
+            tab: &tab.id,
             layers: &d.layers,
             editor: &d.editor,
             built_at: &tab.built_at,
@@ -1497,7 +1530,7 @@ impl App {
             crop_ghost: self.crop_ghost(),
             found: self.search.as_ref().map_or(&[], |s| &s.matches),
             found_at: self.search.as_ref().and_then(|s| s.at),
-            panning: self.space || self.view_mode || d.editor.tool == Tool::Hand,
+            panning: self.space || d.editor.tool == Tool::Hand || (self.view_mode && d.editor.tool != Tool::Laser),
             view_only: self.view_mode,
             zen: self.zen,
             timings: self.bench.as_ref().map(|_| &self.timings),
@@ -1637,8 +1670,14 @@ impl App {
                 matches!(event, iced::Event::Window(iced::window::Event::Unfocused)).then_some(Message::Eyedropper(eyedropper::Msg::Cancel))
             }));
         }
+        if self.eyedropper.as_ref().is_some_and(eyedropper::Eyedropper::waits_for_frames) {
+            subs.push(window::frames().map(|_| Message::Eyedropper(eyedropper::Msg::Frame)));
+        }
         if self.search.is_some() {
             subs.push(search::keys());
+        }
+        if matches!(self.prompt, Some(Prompt::Palette(_))) {
+            subs.push(palette::keys());
         }
         subs.extend(self.blinking());
         if !self.dev {

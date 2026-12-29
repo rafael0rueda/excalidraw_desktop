@@ -11,7 +11,7 @@ use iced::widget::{button, container, row, stack, text, tooltip, Space};
 use iced::{Alignment, Background, Element, Length};
 
 /// Each tool, its icon, its name, its letter and its number key.
-const TOOLS: [(Tool, Icon, &str, &str, &str); 9] = [
+pub const TOOLS: [(Tool, Icon, &str, &str, &str); 9] = [
     (Tool::Hand, Icon::Hand, "Hand (panning tool)", "H", ""),
     (Tool::Selection, Icon::Select, "Selection", "V", "1"),
     (Tool::Rectangle, Icon::Rectangle, "Rectangle", "R", "2"),
@@ -58,6 +58,8 @@ pub fn toolbar(look: Look, editor: &Editor, zen: bool) -> Element<'_, Message> {
     tools = tools.push(tip(look, frame, "Frame tool — F".into()));
     let eraser = button(keyed(look, Icon::Eraser, "0")).on_press(Message::Tool(Tool::Eraser)).padding(3).style(chip(look, editor.tool == Tool::Eraser));
     tools = tools.push(tip(look, eraser, "Eraser — E or 0".into()));
+    let laser = button(keyed(look, Icon::Laser, "K")).on_press(Message::Tool(Tool::Laser)).padding(3).style(chip(look, editor.tool == Tool::Laser));
+    tools = tools.push(tip(look, laser, "Laser pointer — K".into()));
     let undo = button(container(icon(Icon::Undo, look.text, 18.0)).center(Length::Fill).width(26).height(24)).on_press_maybe(editor.can_undo().then_some(Message::Undo)).padding(3).style(chip(look, false));
     let redo = button(container(icon(Icon::Redo, look.text, 18.0)).center(Length::Fill).width(26).height(24)).on_press_maybe(editor.can_redo().then_some(Message::Redo)).padding(3).style(chip(look, false));
     if !zen {

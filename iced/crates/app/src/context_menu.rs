@@ -166,6 +166,15 @@ impl App {
         v
     }
 
+    /// What the menu has for the selection itself, for the command palette,
+    /// which lists the rest whatever is selected.
+    pub fn element_actions(&self) -> Vec<(&'static str, &'static str, Action)> {
+        use Action::*;
+        let elsewhere = [Paste, CopyPng, CopySvg, SelectAll, UnlockAll, ToggleGrid, ToggleSnapping, ToggleZen, ToggleView];
+        let items = self.entries().into_iter().filter_map(|e| if let Entry::Item(label, keys, action) = e { Some((label, keys, action)) } else { None });
+        items.filter(|(_, _, action)| !elsewhere.contains(action)).collect()
+    }
+
     pub fn context_action(&mut self, action: Action) -> Task<Message> {
         self.context = None;
         let editor = &mut self.tabs[self.active].doc.editor;

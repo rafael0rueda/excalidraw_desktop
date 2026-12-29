@@ -20,6 +20,7 @@ pub enum Icon {
     Draw,
     Text,
     Eraser,
+    Laser,
     Image,
     Frame,
     Lock(bool),
@@ -278,6 +279,15 @@ fn paint(icon: Icon, p: &mut Pen) {
             p.shape(&[(14.0, 4.0), (20.5, 10.5), (12.0, 19.0), (8.5, 19.0), (3.5, 14.0)], false);
             p.line(&[(9.0, 9.0), (15.5, 15.5)]);
             p.line(&[(12.0, 19.0), (20.0, 19.0)]);
+        }
+        Icon::Laser => {
+            // A pointer, and its light at the end; clear of the key's badge.
+            p.shape(&[(14.0, 11.5), (11.5, 9.0), (3.0, 17.5), (5.5, 20.0)], false);
+            p.line(&[(11.0, 14.5), (8.5, 12.0)]);
+            p.circle((18.0, 6.0), 1.5, true);
+            for (from, to) in [((18.0, 1.5), (18.0, 2.5)), ((22.5, 6.0), (21.5, 6.0)), ((21.2, 9.2), (20.5, 8.5)), ((14.8, 2.8), (15.5, 3.5)), ((21.2, 2.8), (20.5, 3.5))] {
+                p.line(&[from, to]);
+            }
         }
         Icon::Image => {
             p.rect((4.0, 5.0), (16.0, 14.0), 2.0, None);

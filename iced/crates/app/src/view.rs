@@ -8,6 +8,7 @@
 //! (so curves stay smooth) or when an edit touches them (plan, W1).
 
 use crate::caret::Marks;
+use crate::laser;
 use crate::layers::Layers;
 use crate::paint::Renderer;
 use editor::{Cursor, Editor, Handle};
@@ -97,6 +98,8 @@ pub struct Timings {
 }
 
 pub struct SceneView<'a, Message> {
+    /// Which tab this is: a laser trail stays in the drawing it is on.
+    pub tab: &'a str,
     pub layers: &'a Layers,
     pub editor: &'a Editor,
     pub built_at: &'a RefCell<Option<f32>>,
@@ -137,6 +140,9 @@ struct State {
     /// Where the pointer last was, in the window.
     last: Option<Point>,
     modifiers: keyboard::Modifiers,
+    /// The laser pointer's trails, and the tab they are on.
+    laser: laser::Trails,
+    laser_tab: String,
 }
 
 /// Whether a quick second press is a double click. With a tool that draws or
@@ -166,6 +172,11 @@ fn outline(points: &[Point]) -> Path {
 }
 
 impl<Message> SceneView<'_, Message> {
+    /// The laser pointer is out, and a drag would not pan.
+    fn lasing(&self) -> bool {
+        self.editor.tool == editor::Tool::Laser && !self.panning
+    }
+
     /// `strokeGrid`: a line every `size`, bold every `gridStep`; the thin
     /// ones dashed, and left out when closer than 10 pixels.
     fn grid(&self, frame: &mut Frame<Renderer>, size: f64, area: Size) {
@@ -464,12 +475,12 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
 
     fn draw(
         &self,
-        _tree: &Tree,
+        tree: &Tree,
         renderer: &mut Renderer,
         _theme: &Theme,
         _style: &renderer::Style,
         layout: Layout<'_>,
-        _cursor: mouse::Cursor,
+        cursor: mouse::Cursor,
         _viewport: &Rectangle,
     ) {
         let started = Instant::now();
@@ -523,6 +534,11 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
             }
             let mut frame = Frame::new(renderer, bounds.size());
             self.overlay(&mut frame);
+            let state = tree.state.downcast_ref::<State>();
+            state.laser.draw(&mut frame, self.view, started);
+            if let Some(p) = cursor.position_in(bounds).filter(|_| self.lasing() && state.pan.is_none()) {
+                laser::dot(&mut frame, p);
+            }
             renderer.with_translation(Vector::new(bounds.x, bounds.y), |renderer| {
                 renderer.draw_geometry(frame.into_geometry())
             });
@@ -550,7 +566,16 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
         let bounds = layout.bounds();
         let m = modifiers(state.modifiers);
         let local = |p: Point| p - Vector::new(bounds.x, bounds.y);
+        if state.laser_tab != self.tab {
+            state.laser.clear();
+            self.tab.clone_into(&mut state.laser_tab);
+        }
         match event {
+            // The trails fade a frame at a time, until they are gone.
+            Event::Window(iced::window::Event::RedrawRequested(now)) if !state.laser.is_empty() => {
+                state.laser.fade(*now);
+                shell.request_redraw();
+            }
             Event::Keyboard(keyboard::Event::ModifiersChanged(mods)) => state.modifiers = *mods,
             Event::Mouse(mouse::Event::ButtonPressed(button)) => {
                 let Some(p) = cursor.position_in(bounds) else {
@@ -572,6 +597,10 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
                     }
                     state.editing = true;
                     state.last = cursor.position();
+                    if self.lasing() {
+                        state.laser.start(self.view.to_scene(p), Instant::now());
+                        shell.request_redraw();
+                    }
                     shell.publish((self.on_input)(Input::Down(self.view.to_scene(p), m)));
                 } else {
                     return;
@@ -605,6 +634,10 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
                     })));
                     shell.capture_event();
                 } else if state.editing || bounds.contains(*position) {
+                    if state.editing && self.lasing() {
+                        state.laser.add(self.view.to_scene(p), Instant::now());
+                        shell.request_redraw();
+                    }
                     shell.publish((self.on_input)(Input::Move(self.view.to_scene(p), m)));
                 }
             }
@@ -648,6 +681,10 @@ impl<Message, Theme> Widget<Message, Theme, Renderer> for SceneView<'_, Message>
         let state = tree.state.downcast_ref::<State>();
         if state.pan.is_some() {
             return mouse::Interaction::Grabbing;
+        }
+        if self.lasing() && cursor.is_over(layout.bounds()) {
+            // Its dot is drawn with the drawing.
+            return mouse::Interaction::Hidden;
         }
         let over = cursor.position_in(layout.bounds()).map(|p| self.view.to_scene(p));
         if self.view_only && over.is_some_and(|p| self.editor.link_at(p).is_some()) {

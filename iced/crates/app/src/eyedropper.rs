@@ -22,6 +22,8 @@ use iced::{mouse, Color, Element, Length, Point, Task};
 pub enum Msg {
     /// From a colour popup's button.
     Toggle(Popup),
+    /// A frame was drawn, while waiting for some.
+    Frame,
     Picture(Screenshot),
     Move(Point),
     Press,
@@ -44,6 +46,14 @@ pub struct Eyedropper {
     swaps: bool,
     /// Started by holding Alt: it stays out until that is let go.
     while_alt: bool,
+    /// Frames still to be drawn before the picture is taken.
+    frames: u8,
+}
+
+impl Eyedropper {
+    pub fn waits_for_frames(&self) -> bool {
+        self.frames > 0
+    }
 }
 
 /// The preview's side and its distance from the pointer.
@@ -111,7 +121,20 @@ impl App {
             return Task::none();
         }
         self.context = None;
-        self.eyedropper = Some(Eyedropper { which, picture: None, at, held: false, alt: false, swaps, while_alt });
+        self.eyedropper = Some(Eyedropper { which, picture: None, at, held: false, alt: false, swaps, while_alt, frames: 0 });
+        Self::take_picture()
+    }
+
+    /// `pick_colour` from the command palette. The picture is of the last
+    /// frame drawn, which still has the palette on it: two later.
+    pub fn pick_colour_after_redraw(&mut self, which: Popup) -> Task<Message> {
+        let task = self.pick_colour(which);
+        let Some(e) = &mut self.eyedropper else { return task };
+        e.frames = 2;
+        Task::none()
+    }
+
+    fn take_picture() -> Task<Message> {
         window::latest().and_then(window::screenshot).map(|p| Message::Eyedropper(Msg::Picture(p)))
     }
 
@@ -158,6 +181,13 @@ impl App {
         }
         let Some(e) = &mut self.eyedropper else { return Task::none() };
         match m {
+            Msg::Frame if e.frames > 0 => {
+                e.frames -= 1;
+                if e.frames == 0 {
+                    return Self::take_picture();
+                }
+            }
+            Msg::Frame => {}
             Msg::Picture(p) => e.picture = Some(p),
             Msg::Move(at) => {
                 e.at = Some(at);

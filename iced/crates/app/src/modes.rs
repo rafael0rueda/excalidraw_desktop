@@ -1,7 +1,7 @@
 //! View mode (Alt+R) and zen mode (Alt+Z), as Excalidraw 0.18.1 has them.
 //!
-//! In view mode the drawing is only looked at: any drag pans, links are
-//! followed, what changes the drawing is hidden or does nothing. Zen mode
+//! In view mode the drawing is only looked at: any drag pans (but with the
+//! laser pointer), links are followed, what changes the drawing is hidden or does nothing. Zen mode
 //! hides everything beside the drawing but the tools, and draws snap lines
 //! as their crosses only. Both are the app's, not a drawing's, and are not
 //! remembered.
@@ -38,7 +38,9 @@ impl App {
             editor.key(editor::Key::Escape, editor::Modifiers::default());
         }
         editor.cancel_gesture();
-        editor.tool = Tool::Selection;
+        if editor.tool != Tool::Laser {
+            editor.tool = Tool::Selection;
+        }
         editor.select(Vec::new());
     }
 
@@ -72,6 +74,9 @@ pub fn works_viewing(key: &Key, shortcut: &str, typed: &str, m: Modifiers) -> bo
     match shortcut {
         _ if typed == "?" && !ctrl => true,
         "PageUp" | "PageDown" => true,
+        // The laser pointer, out and away.
+        "k" => !ctrl && !shift && !alt,
+        _ if *key == Key::Named(Named::Escape) => true,
         _ if *key == Key::Named(Named::Tab) => true,
         "r" | "z" => alt && !ctrl && !shift,
         "1" | "2" | "!" | "@" if !ctrl => shift,

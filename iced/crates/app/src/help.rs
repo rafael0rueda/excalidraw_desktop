@@ -24,6 +24,7 @@ const LEFT: &[Section] = &[
             ("Insert image", "9"),
             ("Eraser", "E or 0"),
             ("Frame", "F"),
+            ("Laser pointer", "K"),
             ("Keep the tool after drawing", "Q"),
         ],
     ),
@@ -54,6 +55,7 @@ const LEFT: &[Section] = &[
             ("Snap to objects", "Alt+S, or hold Ctrl"),
             ("View mode", "Alt+R"),
             ("Zen mode", "Alt+Z"),
+            ("Command palette", "Ctrl+/ or Ctrl+Shift+P"),
         ],
     ),
 ];
