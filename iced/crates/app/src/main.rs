@@ -1587,7 +1587,8 @@ impl App {
             // The drawing, and the text box if typing: no chrome.
             return layers.into();
         }
-        let status = text(self.status.clone().unwrap_or_default()).size(12).color(look.muted);
+        let status = self.status.clone().unwrap_or_default();
+        let status = glyphs::label(status.clone(), 12.0, text(status).size(12).color(look.muted));
         // Centred in what the theme editor leaves of the drawing.
         let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
         let tools = if self.view_mode { container(iced::widget::Space::new().height(8)).into() } else { toolbar::toolbar(look, &d.editor, self.zen) };

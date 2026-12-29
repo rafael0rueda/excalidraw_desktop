@@ -3,10 +3,14 @@
 //! text shaping; what it cannot draw, an emoji in colour, is drawn here as a
 //! picture. The exports are told which font was picked, and use the same.
 
-use crate::paint;
+use crate::{paint, Message};
 use iced::advanced::graphics::text::cosmic_text::{self, fontdb, Fallback, PlatformFallback};
 use iced::advanced::graphics::text::{font_system, to_attributes};
+use iced::advanced::image::Renderer as _;
+use iced::advanced::widget::{Operation, Tree};
+use iced::advanced::{layout, mouse, renderer, Layout, Widget};
 use iced::widget::image::Handle;
+use iced::{Element, Font, Length, Point, Rectangle, Size};
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
@@ -66,22 +70,33 @@ struct Line {
 type Data = Arc<dyn AsRef<[u8]> + Send + Sync>;
 
 /// Shapes a line as the canvas does: its glyphs from left to right.
-fn shape(system: &mut cosmic_text::FontSystem, line: &str, family: f64, size: f32, height: f32) -> Line {
+fn shape(system: &mut cosmic_text::FontSystem, line: &str, font: Font, size: f32, height: f32) -> Line {
+    let none = Line { runs: Vec::new(), width: 0.0, baseline: 0.0 };
+    shape_all(system, line, font, size, height, None).into_iter().next().map_or(none, |l| l.1)
+}
+
+/// The lines a text makes when it is `width` wide, each with the part of the
+/// text (a paragraph) its glyphs are of.
+fn shape_all<'a>(system: &mut cosmic_text::FontSystem, text: &'a str, font: Font, size: f32, height: f32, width: Option<f32>) -> Vec<(&'a str, Line)> {
     let mut buffer = cosmic_text::Buffer::new(system, cosmic_text::Metrics::new(size.max(1.0), height.max(1.0)));
-    buffer.set_size(system, None, None);
-    let font = paint::font(family);
-    let iced::font::Family::Name(own) = font.family else { return Line { runs: Vec::new(), width: 0.0, baseline: 0.0 } };
-    buffer.set_text(system, line, &to_attributes(font), cosmic_text::Shaping::Advanced, None);
+    buffer.set_size(system, width, None);
+    let own = match font.family {
+        iced::font::Family::Name(own) => own.to_owned(),
+        _ => system.db().family_name(&fontdb::Family::SansSerif).to_owned(),
+    };
+    buffer.set_text(system, text, &to_attributes(font), cosmic_text::Shaping::Advanced, None);
     buffer.shape_until_scroll(system, false);
-    let mut out = Line { runs: Vec::new(), width: 0.0, baseline: 0.0 };
-    if let Some(run) = buffer.layout_runs().next() {
-        (out.width, out.baseline) = (run.line_w, run.line_y);
+    let paragraphs: Vec<&str> = text.lines().collect();
+    let mut all = Vec::new();
+    for run in buffer.layout_runs() {
+        let mut out = Line { runs: Vec::new(), width: run.line_w, baseline: run.line_y };
         for g in run.glyphs {
-            let is_own = system.db().face(g.font_id).is_some_and(|f| f.families.iter().any(|(n, _)| n == own));
+            let is_own = system.db().face(g.font_id).is_some_and(|f| f.families.iter().any(|(n, _)| *n == own));
             out.runs.push(Run { range: g.start..g.end, font: g.font_id, x: g.x, other: !is_own });
         }
+        all.push((paragraphs.get(run.line_i).copied().unwrap_or(""), out));
     }
-    out
+    all
 }
 
 /// A font's family and its file.
@@ -114,7 +129,7 @@ pub fn spare(line: &str, family: f64) -> (Vec<export::Piece>, f64) {
     }
     let Ok(mut system) = font_system().write() else { return none };
     let system = system.raw();
-    let shaped = shape(system, line, family, SIZE, SIZE);
+    let shaped = shape(system, line, paint::font(family), SIZE, SIZE);
     if shaped.runs.iter().all(|r| !r.other) {
         return none;
     }
@@ -163,47 +178,106 @@ const LARGEST: u32 = 512;
 
 /// The emoji in a line of this size, seen at `zoom`, and the line's width.
 pub fn pictures(line: &str, family: f64, size: f32, height: f32, zoom: f32) -> (Vec<Picture>, f32) {
+    pictures_in(line, paint::font(family), size, height, zoom, None)
+}
+
+/// The same for a text of any font, and as many lines as it makes when it is
+/// `width` wide; the width of the first.
+fn pictures_in(text: &str, font: Font, size: f32, height: f32, zoom: f32, width: Option<f32>) -> (Vec<Picture>, f32) {
     let none = (Vec::new(), 0.0);
-    if !may_have_emoji(line) {
+    if !may_have_emoji(text) {
         return none;
     }
     let Ok(mut kept) = KEPT.lock() else { return none };
     let kept = kept.get_or_insert_default();
-    let (shaped, painters) = {
+    // The painters first: the fonts are let go of before they paint.
+    let lines = {
         let Ok(mut system) = font_system().write() else { return none };
         let system = system.raw();
-        let shaped = shape(system, line, family, size, height);
-        let painters: Vec<_> = shaped
-            .runs
-            .iter()
-            .filter(|r| r.other)
-            .map(|r| {
-                let make = || source(system, r.font).and_then(|(family, data)| export::Painter::new(export::Spare { family, data })).map(Arc::new);
-                kept.painters.entry(r.font).or_insert_with(make).clone()
-            })
-            .collect();
-        (shaped, painters)
+        let lines = shape_all(system, text, font, size, height, width);
+        for r in lines.iter().flat_map(|l| &l.1.runs).filter(|r| r.other) {
+            let make = || source(system, r.font).and_then(|(family, data)| export::Painter::new(export::Spare { family, data })).map(Arc::new);
+            kept.painters.entry(r.font).or_insert_with(make);
+        }
+        lines
     };
     // As many pixels as it is seen in, on a dense screen too. A power of
     // two, so that zooming does not make one for every step.
     let pixels = ((size * zoom * 1.5) as u32).clamp(16, LARGEST).next_power_of_two();
     let mut out = Vec::new();
-    for (r, painter) in shaped.runs.iter().filter(|r| r.other).zip(painters) {
-        let Some(painter) = painter else { continue };
-        let text = &line[r.range.clone()];
-        if kept.pictures.len() > MOST_KEPT {
-            kept.pictures.clear();
+    for (paragraph, line) in &lines {
+        for r in line.runs.iter().filter(|r| r.other) {
+            let Some(Some(painter)) = kept.painters.get(&r.font) else { continue };
+            let Some(text) = paragraph.get(r.range.clone()) else { continue };
+            if kept.pictures.len() > MOST_KEPT {
+                kept.pictures.clear();
+            }
+            let handle = kept
+                .pictures
+                .entry((r.font, text.to_owned(), pixels))
+                .or_insert_with(|| painter.picture(text, pixels).map(|(w, h, rgba)| Handle::from_rgba(w, h, rgba)))
+                .clone();
+            let Some(handle) = handle else { continue };
+            let [left, up, w, h] = export::Painter::BOX.map(|d| d as f32 * size);
+            out.push(Picture { at: [r.x - left, line.baseline - up], size: [w, h], handle });
         }
-        let handle = kept
-            .pictures
-            .entry((r.font, text.to_owned(), pixels))
-            .or_insert_with(|| painter.picture(text, pixels).map(|(w, h, rgba)| Handle::from_rgba(w, h, rgba)))
-            .clone();
-        let Some(handle) = handle else { continue };
-        let [left, up, w, h] = export::Painter::BOX.map(|d| d as f32 * size);
-        out.push(Picture { at: [r.x - left, shaped.baseline - up], size: [w, h], handle });
     }
-    (out, shaped.width)
+    (out, lines.first().map_or(0.0, |l| l.1.width))
+}
+
+/// A text of the window, `shown` drawing it at `size` from its left side:
+/// with its emoji in colour, if there are any.
+pub fn label<'a>(text: impl Into<String>, size: f32, shown: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+    let text = text.into();
+    let shown = shown.into();
+    if may_have_emoji(&text) { Element::new(Label { text, size, shown }) } else { shown }
+}
+
+struct Label<'a> {
+    text: String,
+    size: f32,
+    shown: Element<'a, Message>,
+}
+
+impl Widget<Message, iced::Theme, iced::Renderer> for Label<'_> {
+    fn size(&self) -> Size<Length> {
+        self.shown.as_widget().size()
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree::new(&self.shown)]
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        tree.diff_children(std::slice::from_ref(&self.shown));
+    }
+
+    fn layout(&mut self, tree: &mut Tree, renderer: &iced::Renderer, limits: &layout::Limits) -> layout::Node {
+        let inner = self.shown.as_widget_mut().layout(&mut tree.children[0], renderer, limits);
+        layout::Node::with_children(inner.size(), vec![inner])
+    }
+
+    fn operate(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &iced::Renderer, operation: &mut dyn Operation) {
+        if let Some(inner) = layout.children().next() {
+            self.shown.as_widget_mut().operate(&mut tree.children[0], inner, renderer, operation);
+        }
+    }
+
+    fn draw(&self, tree: &Tree, renderer: &mut iced::Renderer, theme: &iced::Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
+        let Some(inner) = layout.children().next() else { return };
+        self.shown.as_widget().draw(&tree.children[0], renderer, theme, style, inner, cursor, viewport);
+        let bounds = layout.bounds();
+        // As iced's texts are, when nothing is said of it.
+        let height = self.size * 1.3;
+        // A line that is cut short was not wrapped. Some room is for rounding.
+        let width = (bounds.height > height * 1.5).then_some(bounds.width + 0.5);
+        for p in pictures_in(&self.text, Font::DEFAULT, self.size, height, 1.0, width).0 {
+            let at = Rectangle::new(Point::new(bounds.x + p.at[0], bounds.y + p.at[1]), Size::new(p.size[0], p.size[1]));
+            if let Some(clip) = bounds.intersection(viewport) {
+                renderer.draw_image(iced::advanced::image::Image::new(p.handle), at, clip.expand(2.0));
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -236,6 +310,17 @@ mod tests {
         assert!(pixels.chunks(4).any(|p| p[3] > 200 && p[0] > p[2].saturating_add(80)), "yellow");
         // Several characters, one picture; a plain symbol, none.
         assert_eq!(pictures("👨‍👩‍👧🇪🇸", 5.0, 20.0, 25.0, 1.0).0.len(), 2);
+    }
+
+    #[test]
+    fn a_wrapped_text_has_them_on_its_lines() {
+        if emoji().is_none() {
+            return eprintln!("no colour emoji font; skipped");
+        }
+        let of = |width| pictures_in("one 😀 two three four 🎉\nfive 😀", Font::DEFAULT, 13.0, 17.0, 1.0, width).0.iter().map(|p| (p.at[1] / 17.0).round() as i32).collect::<Vec<_>>();
+        let (free, narrow) = (of(None), of(Some(70.0)));
+        assert_eq!((free[0], free[1], free[2] - free[0]), (free[0], free[0], 1));
+        assert!(narrow.len() == 3 && narrow[1] > narrow[0] && narrow[2] > narrow[1], "{narrow:?}");
     }
 
     #[test]

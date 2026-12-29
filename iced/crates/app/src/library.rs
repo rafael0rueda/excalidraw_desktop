@@ -530,7 +530,10 @@ fn cell<'a>(app: &'a App, item: &'a Map<String, Value>) -> Element<'a, Message> 
     let id = id(item).to_owned();
     let face: Element<'a, Message> = match app.library.pictures.get(&id) {
         Some(handle) => image(handle.clone()).width(CELL - 10.0).height(CELL - 10.0).content_fit(iced::ContentFit::Contain).into(),
-        None => text(name(item).unwrap_or("…").to_owned()).size(10).color(look.muted).into(),
+        None => {
+            let name = name(item).unwrap_or("…");
+            crate::glyphs::label(name, 10.0, text(name.to_owned()).size(10).color(look.muted))
+        }
     };
     // Pressed, then dragged onto the drawing or let go as a click.
     let held = app.library.drag.as_ref().is_some_and(|d| d.id == id);
@@ -561,7 +564,7 @@ fn cell<'a>(app: &'a App, item: &'a Map<String, Value>) -> Element<'a, Message> 
     let both = stack![body, container(remove).align_right(CELL), tick];
     let both = mouse_area(both).on_enter(enter).on_exit(leave);
     match name(item) {
-        Some(n) => tooltip(both, container(text(n).size(13)).padding([4, 8]).style(move |t| chrome::island(look)(t)), tooltip::Position::Bottom).into(),
+        Some(n) => tooltip(both, container(chrome::named(n)).padding([4, 8]).style(move |t| chrome::island(look)(t)), tooltip::Position::Bottom).into(),
         None => both.into(),
     }
 }

@@ -30,6 +30,12 @@ pub fn small(label: impl Into<String>) -> iced::widget::Text<'static> {
     text(label.into()).size(13)
 }
 
+/// The same for a name someone chose, which may have emoji.
+pub fn named<'a>(label: impl Into<String>) -> Element<'a, Message> {
+    let label = label.into();
+    crate::glyphs::label(label.clone(), 13.0, small(label))
+}
+
 /// `a` moved toward `b`.
 pub fn blend(a: Color, b: Color, t: f32) -> Color {
     Color::from_rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
@@ -180,7 +186,7 @@ pub fn tab_bar(app: &App) -> Element<'_, Message> {
         let open = i == app.active;
         let label = if t.dirty() { format!("{} •", t.title()) } else { t.title() };
         tabs = tabs.push(
-            button(row![small(label), button(small("×")).on_press(Message::CloseTab(t.id.clone())).style(chip(look, false)).padding([0, 4])].spacing(6).align_y(Alignment::Center))
+            button(row![named(label), button(small("×")).on_press(Message::CloseTab(t.id.clone())).style(chip(look, false)).padding([0, 4])].spacing(6).align_y(Alignment::Center))
                 .on_press(Message::SelectTab(i))
                 .style(tab(look, open))
                 .padding([5, 10]),
@@ -205,7 +211,7 @@ pub fn tab_bar(app: &App) -> Element<'_, Message> {
 // ------------------------------------------------------------ menus
 
 fn item<'a>(look: Look, label: &str, key: &str, message: Message) -> Element<'a, Message> {
-    button(row![small(label.to_owned()), Space::new().width(Length::Fill), small(key.to_owned()).color(look.muted)].width(Length::Fill))
+    button(row![named(label), Space::new().width(Length::Fill), small(key.to_owned()).color(look.muted)].width(Length::Fill))
         .on_press(message)
         .style(chip(look, false))
         .width(Length::Fill)
@@ -344,7 +350,7 @@ pub fn prompt<'a>(look: Look, prompt: &Prompt) -> Element<'a, Message> {
         };
         row = row.push(b);
     }
-    let card = container(column![text(message).size(14), row].spacing(16).width(440)).padding(20).style(island(look));
+    let card = container(column![crate::glyphs::label(message.clone(), 14.0, text(message).size(14)), row].spacing(16).width(440)).padding(20).style(island(look));
     // The drawing behind is dimmed and takes no input.
     container(card)
         .center(Length::Fill)

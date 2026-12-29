@@ -350,7 +350,7 @@ pub fn view<'a>(look: Look, p: &Palette) -> Element<'a, Message> {
             list = list.push(container(small(*group).size(12).color(look.accent)).height(HEADING).align_y(iced::alignment::Vertical::Bottom).padding([4, 10]));
         }
         let c = &p.all[*c];
-        let line = row![small(c.label.clone()).wrapping(iced::widget::text::Wrapping::None), Space::new().width(Length::Fill), small(if c.on { "✓" } else { "" }), small(c.keys).size(12).color(look.muted)];
+        let line = row![crate::glyphs::label(c.label.clone(), 13.0, small(c.label.clone()).wrapping(iced::widget::text::Wrapping::None)), Space::new().width(Length::Fill), small(if c.on { "✓" } else { "" }), small(c.keys).size(12).color(look.muted)];
         let line = button(container(line.spacing(10).align_y(Alignment::Center)).center_y(Length::Fill))
             .on_press(message(Msg::Run(i)))
             .width(Length::Fill)
