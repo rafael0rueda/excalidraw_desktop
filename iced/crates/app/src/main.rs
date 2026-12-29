@@ -277,6 +277,9 @@ struct Quitting {
     discarded: HashSet<String>,
 }
 
+/// How long a message stays: the longest are two lines.
+const SAID_FOR: Duration = Duration::from_secs(8);
+
 pub struct App {
     tabs: Vec<Tab>,
     active: usize,
@@ -337,7 +340,9 @@ pub struct App {
     zen: bool,
     /// The last pointer position, in the scene: where pastes land.
     pointer: [f64; 2],
+    /// What there is to say, shown over the drawing for a while.
     status: Option<String>,
+    said: Instant,
     /// The command palette's last, by its name.
     last_command: Option<String>,
     /// The kind of chart made last, offered first (`currentChartType`).
@@ -432,6 +437,7 @@ impl App {
             zen: false,
             pointer: [0.0, 0.0],
             status: None,
+            said: Instant::now(),
             last_command: None,
             chart: editor::Chart::default(),
             export_prefs: Default::default(),
@@ -1063,6 +1069,10 @@ impl App {
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
+        if let Message::Autosave(now) = &message {
+            self.unsay(*now);
+        }
+        let said = self.status.clone();
         let task = self.handle(message);
         // A dialog takes the pointer: a held library item is let go of, or
         // the release (which the dialog swallows) would never end the drag.
@@ -1076,7 +1086,19 @@ impl App {
         self.end_crop();
         let synced = self.sync();
         let saving = self.start_snapshot();
+        if self.status != said {
+            self.said = Instant::now();
+        }
         Task::batch([task, synced, saving])
+    }
+
+    /// Takes away what was said long enough ago to have been read, but not
+    /// what is still being done ("Exporting…"), or that work may be lost.
+    fn unsay(&mut self, now: Instant) {
+        let stays = |s: &String| s.ends_with('…') || s.starts_with(session::AUTOSAVE_FAILED);
+        if now.saturating_duration_since(self.said) >= SAID_FOR && !self.status.as_ref().is_some_and(stays) {
+            self.status = None;
+        }
     }
 
     fn handle(&mut self, message: Message) -> Task<Message> {
@@ -1587,13 +1609,10 @@ impl App {
             // The drawing, and the text box if typing: no chrome.
             return layers.into();
         }
-        let status = self.status.clone().unwrap_or_default();
-        let status = glyphs::label(status.clone(), 12.0, text(status).size(12).color(look.muted));
         // Centred in what the theme editor leaves of the drawing.
         let beside = if self.panel.is_some() || self.library.open || self.search.is_some() { theme_editor::WIDTH } else { 0.0 };
         let tools = if self.view_mode { container(iced::widget::Space::new().height(8)).into() } else { toolbar::toolbar(look, &d.editor, self.zen) };
-        let top = column![tools, container(status).padding(iced::Padding { top: 0.0, right: 8.0, bottom: 8.0, left: 8.0 })].width(Length::Fill);
-        layers = layers.push(container(top).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
+        layers = layers.push(container(tools).width(Length::Fill).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
         if let Some(props) = (!self.view_mode && !self.zen).then(|| properties::view(self)).flatten() {
             layers = layers.push(props);
         }
@@ -1606,6 +1625,9 @@ impl App {
         }
         if let Some(panel) = stats::view(self) {
             layers = layers.push(container(panel).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
+        }
+        if let Some(status) = &self.status {
+            layers = layers.push(container(chrome::toast(look, status)).padding(iced::Padding { right: beside, ..iced::Padding::ZERO }));
         }
         if let Some(menu) = context_menu::view(self) {
             layers = layers.push(menu);

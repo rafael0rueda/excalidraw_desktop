@@ -571,6 +571,16 @@ fn a_pasted_flowchart_is_drawn() {
     assert_eq!(app.tab().doc.editor.scene.visible().count(), 4);
     send(&mut app, Message::Paste(Some("mindmap\n  root((a))".into())));
     assert!(app.status.as_deref().is_some_and(|s| s.contains("mindmap diagrams are not supported")), "{:?}", app.status);
+    // It goes when there was time to read it, unless it is of something
+    // still being done.
+    let later = |s| std::time::Instant::now() + std::time::Duration::from_secs(s);
+    send(&mut app, Message::Autosave(later(5)));
+    assert!(app.status.is_some());
+    send(&mut app, Message::Autosave(later(9)));
+    assert!(app.status.is_none());
+    app.status = Some("Exporting…".into());
+    send(&mut app, Message::Autosave(later(99)));
+    assert!(app.status.is_some());
 }
 
 #[test]

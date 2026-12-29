@@ -194,7 +194,7 @@ block if there is one. **These five kinds are supported:**
 | State | `stateDiagram` or `stateDiagram-v2` |
 
 **No other kind is:** mindmaps, Gantt and pie charts, timelines, user journeys,
-Git graphs and the rest are pasted as text, and the status line says so. A
+Git graphs and the rest are pasted as text, and a message says so. A
 mindmap can be written as a flowchart, with a line such as `root --- idea` for
 each branch.
 
@@ -202,7 +202,7 @@ Arrows are joined to their shapes, except in sequence diagrams. Subgraphs,
 namespaces and states with others inside are groups, and so is each class or
 entity with what is in it. Shapes there is no equivalent for, such as cylinders
 and hexagons, are rectangles. A diagram that cannot be read is pasted as text,
-and the status line says which line is wrong. `Ctrl+Shift+V` always pastes the
+and a message says which line is wrong. `Ctrl+Shift+V` always pastes the
 text.
 
 ## Keyboard shortcuts
