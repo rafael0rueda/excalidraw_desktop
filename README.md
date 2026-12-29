@@ -182,9 +182,10 @@ in the dialog, or `Ctrl+Shift+V`, pastes them as they are.
 
 Copy a [Mermaid](https://mermaid.js.org) diagram, with or without its code
 block's marks, and paste it here (`Ctrl+V`): it is drawn at the pointer with
-ordinary shapes. These kinds are drawn:
+ordinary shapes. What it starts with says which kind it is, after the `---`
+block if there is one. **These five kinds are supported:**
 
-| Kind | Starts with |
+| Supported | Starts with |
 |---|---|
 | Flowchart | `graph` or `flowchart` |
 | Sequence | `sequenceDiagram` |
@@ -192,12 +193,17 @@ ordinary shapes. These kinds are drawn:
 | Entity relationship | `erDiagram` |
 | State | `stateDiagram` or `stateDiagram-v2` |
 
+**No other kind is:** mindmaps, Gantt and pie charts, timelines, user journeys,
+Git graphs and the rest are pasted as text, and the status line says so. A
+mindmap can be written as a flowchart, with a line such as `root --- idea` for
+each branch.
+
 Arrows are joined to their shapes, except in sequence diagrams. Subgraphs,
 namespaces and states with others inside are groups, and so is each class or
 entity with what is in it. Shapes there is no equivalent for, such as cylinders
 and hexagons, are rectangles. A diagram that cannot be read is pasted as text,
-and the status line says which line is wrong. So are the other kinds, such as
-Gantt and pie charts. `Ctrl+Shift+V` always pastes the text.
+and the status line says which line is wrong. `Ctrl+Shift+V` always pastes the
+text.
 
 ## Keyboard shortcuts
 

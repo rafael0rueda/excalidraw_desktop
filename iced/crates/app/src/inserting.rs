@@ -164,6 +164,9 @@ impl App {
         }
         if !text.trim().is_empty() {
             self.paste_as_text(&text, false);
+            if let Some(kind) = editor::other_diagram(&text) {
+                self.status = Some(format!("Pasted as text: {kind} diagrams are not supported. Supported: flowchart, sequence, class, entity relationship and state"));
+            }
             return Task::none();
         }
         let tab = self.tab().id.clone();

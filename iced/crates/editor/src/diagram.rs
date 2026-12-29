@@ -94,7 +94,7 @@ pub struct Flowchart {
     ends: Vec<[Label; 2]>,
 }
 
-pub use mermaid::Error as DiagramError;
+pub use mermaid::{other_kind as other_diagram, Error as DiagramError};
 
 impl Editor {
     /// Reads a Mermaid diagram and measures its texts.

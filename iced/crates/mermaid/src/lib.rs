@@ -37,6 +37,23 @@ pub fn read(text: &str, is_color: &dyn Fn(&str) -> bool) -> Result<Diagram, Erro
     sequence::parse(text, is_color).map(Diagram::Sequence)
 }
 
+/// Mermaid's other kinds of diagram, by their first word.
+const OTHERS: [&str; 24] = [
+    "mindmap", "gantt", "pie", "timeline", "journey", "gitGraph", "kanban", "quadrantChart", "xychart", "xychart-beta", "sankey", "sankey-beta", "requirementDiagram", "block", "block-beta", "packet",
+    "packet-beta", "architecture", "architecture-beta", "radar-beta", "treemap-beta", "C4Context", "C4Container", "zenuml",
+];
+
+/// The kind of a diagram that is not read, if the text is one: there is more
+/// than its first line, which has nothing else in it. A pie's may.
+pub fn other_kind(text: &str) -> Option<&'static str> {
+    let (text, _) = read::strip(text);
+    let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+    let first = lines.next()?;
+    lines.next()?;
+    let more = |kind: &str| *kind == *"pie" && ["pie title ", "pie showData"].iter().any(|p| first.starts_with(p));
+    OTHERS.into_iter().find(|kind| first.trim_end_matches([':', ';']) == *kind || more(kind))
+}
+
 pub type Point = [f64; 2];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
