@@ -143,3 +143,14 @@ fn what_is_not_as_in_mermaid() {
     let two = "stateDiagram-v2\nstate a {\n state b {\n  state a {\n   x\n  }\n }\n}";
     assert!(check_other(two), "each in the other");
 }
+
+#[test]
+fn other_kinds_are_told_from_text() {
+    let kind = mermaid::other_kind;
+    assert_eq!(kind("---\nconfig:\n  mindmap:\n    colorBy: depth\n\n---\nmindmap\n  root((mindmap))"), Some("mindmap"));
+    assert_eq!(kind("```mermaid\ngantt\n title A\n```"), Some("gantt"));
+    assert_eq!(kind("pie title Pets\n \"Dogs\": 3"), Some("pie"));
+    for text in ["", "timeline", "timeline of the project\nMay: start", "pie in the sky\nand more", "graph TD\nA-->B", "hello\nmindmap"] {
+        assert_eq!(kind(text), None, "{text:?}");
+    }
+}

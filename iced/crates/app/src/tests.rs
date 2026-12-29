@@ -569,6 +569,8 @@ fn a_pasted_flowchart_is_drawn() {
     send(&mut app, Message::Paste(Some("mindmap".into())));
     send(&mut app, Message::PastePlain(Some(text.into())));
     assert_eq!(app.tab().doc.editor.scene.visible().count(), 4);
+    send(&mut app, Message::Paste(Some("mindmap\n  root((a))".into())));
+    assert!(app.status.as_deref().is_some_and(|s| s.contains("mindmap diagrams are not supported")), "{:?}", app.status);
 }
 
 #[test]

@@ -48,7 +48,7 @@ use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 pub use arrange::{Align, Axis};
 pub use charts::{Chart, Spreadsheet};
-pub use diagram::{Diagram, DiagramError};
+pub use diagram::{Diagram, DiagramError, other_diagram};
 pub use insert::ImageFile;
 pub use links::{link_handle, normalize_link, LINK_SIZE};
 pub use search::Match;

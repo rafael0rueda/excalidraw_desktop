@@ -1504,7 +1504,8 @@ Rafa tried it on the desktop (the package 0.9.1~rc1): all of it works. Released 
 ## Phase 20: Mermaid's other diagrams, and emoji in labels (2026-12-29)
 
 The four kinds that Excalidraw draws as shapes besides flowcharts: sequence,
-class, entity relationship and state. The rest stay text.
+class, entity relationship and state. The rest stay text
+(Excalidraw inserts them as a picture), and since 0.9.3 the status line says which are supported.
 
 - Each has its reader in `mermaid/src`, after Mermaid 11's grammar and database.
   Class, entity and state diagrams become the same `Chart` as a flowchart, so they

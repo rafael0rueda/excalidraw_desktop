@@ -104,8 +104,9 @@ a `Chart`, laid out as flowcharts are. `editor/src/{sequence,inside}.rs` draw
 what flowcharts do not have. Also: every CSS colour name is read, arrows with a
 label are no longer drawn under filled shapes, and outline arrowheads are filled
 with the theme's canvas.
-Mermaid's other diagrams (Gantt, pie and so on) are pasted as text, as Excalidraw
-has no shapes for them either.
+Mermaid's other diagrams (mindmap, Gantt, pie and so on) are pasted as text, and the
+status line says so (branch `iced-mermaid-kinds`, released as **0.9.3**); Rafa does not need
+them. Excalidraw has no shapes for them either: it inserts them as a picture.
 
 ## Decisions already made (do not re-litigate)
 
