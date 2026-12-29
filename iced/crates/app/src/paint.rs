@@ -33,14 +33,8 @@ fn path_of(segs: &[Seg], map: &impl Fn([f64; 2]) -> Point) -> Path {
 /// the bundled fonts name themselves (`build.rs`).
 pub fn font(family: f64) -> Font {
     let dir = font_dir(family);
-    match crate::FAMILY_NAMES.iter().find(|(d, _, _)| *d == dir) {
-        // The file's own weight too: Nunito's Latin file is the Medium
-        // instance of a family named "Nunito ExtraLight", and asking for
-        // Normal fell through to a system font.
-        Some((_, name, weight)) => Font {
-            weight: font_weight(*weight),
-            ..Font::with_name(name)
-        },
+    match crate::FAMILY_NAMES.iter().find(|(d, _)| *d == dir) {
+        Some((_, name)) => Font::with_name(name),
         None => Font::DEFAULT,
     }
 }
@@ -63,24 +57,9 @@ fn font_dir(family: f64) -> &'static str {
 /// The same font for the exporter: its name and its bytes.
 pub fn export_font(family: f64) -> Option<export::Font> {
     let dir = font_dir(family);
-    let (_, name, _) = crate::FAMILY_NAMES.iter().find(|(d, _, _)| *d == dir)?;
+    let (_, name) = crate::FAMILY_NAMES.iter().find(|(d, _)| *d == dir)?;
     let (_, data) = crate::FONTS.iter().find(|(n, _)| n == name)?;
     Some(export::Font { family: name, data })
-}
-
-fn font_weight(w: u16) -> iced::font::Weight {
-    use iced::font::Weight;
-    match w {
-        0..=149 => Weight::Thin,
-        150..=249 => Weight::ExtraLight,
-        250..=349 => Weight::Light,
-        350..=449 => Weight::Normal,
-        450..=549 => Weight::Medium,
-        550..=649 => Weight::Semibold,
-        650..=749 => Weight::Bold,
-        750..=849 => Weight::ExtraBold,
-        _ => Weight::Black,
-    }
 }
 
 /// The images one element shows, by element id.
@@ -223,6 +202,16 @@ fn item_into(
                     align_y: alignment::Vertical::Top,
                     shaping: iced::widget::text::Shaping::Advanced,
                 });
+                let (pictures, width) = crate::glyphs::pictures(line, t.font_family, t.font_size as f32, t.line_height_px as f32, zoom);
+                let left = match t.align {
+                    Align::Left => 0.0,
+                    Align::Center => -width / 2.0,
+                    Align::Right => -width,
+                };
+                for e in pictures {
+                    let at = Point::new(t.x as f32 + left + e.at[0], (i as f64 * t.line_height_px) as f32 + e.at[1]);
+                    f.draw_image(Rectangle::new(at, Size::new(e.size[0], e.size[1])), canvas::Image::new(e.handle).opacity(opacity as f32 * t.color.a));
+                }
             }
         }),
         Item::Image { width, height, .. } => in_element(f, p, zoom, |f| {

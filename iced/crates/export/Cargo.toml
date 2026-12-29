@@ -18,9 +18,9 @@ base64 = "0.22"
 flate2 = "1"
 serde_json = "1"
 ttf-parser = "0.25"
-# SVG to pixels. The drawing's own text uses only the fonts the app
-# bundles, so a PNG looks the same on every machine; system fonts are for
-# text inside SVG images (svg_image.rs), as a browser would draw it.
+# SVG to pixels. The drawing's own text uses the fonts the app bundles, and
+# for characters they lack the ones the canvas took (`Export::spare`); system
+# fonts are for text inside SVG images (svg_image.rs), as a browser would.
 resvg = { version = "0.50", default-features = false, features = ["text", "raster-images", "system-fonts"] }
 
 [dev-dependencies]

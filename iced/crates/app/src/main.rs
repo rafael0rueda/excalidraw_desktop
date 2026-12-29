@@ -35,6 +35,7 @@ mod exporting;
 mod eyedropper;
 mod help;
 mod icons;
+mod glyphs;
 mod images;
 mod inserting;
 mod instance;
@@ -1754,8 +1755,18 @@ fn load_fonts() {
     let mut system = iced::advanced::graphics::text::font_system().write().expect("the font system lock is not poisoned");
     for (_, bytes) in FONTS {
         let source: std::sync::Arc<dyn AsRef<[u8]> + Send + Sync> = std::sync::Arc::new(*bytes);
-        system.raw().db_mut().load_font_source(fontdb::Source::Binary(source));
+        let db = system.raw().db_mut();
+        for id in db.load_font_source(fontdb::Source::Binary(source)) {
+            // Under the usual weight, whatever the file says: Nunito's is the
+            // Medium one, and characters it lacks were only looked for in
+            // Medium fonts.
+            if let Some(face) = db.face(id).filter(|f| f.weight != fontdb::Weight::NORMAL).cloned() {
+                db.remove_face(id);
+                db.push_face_info(fontdb::FaceInfo { weight: fontdb::Weight::NORMAL, ..face });
+            }
+        }
     }
+    glyphs::set_order(system.raw());
 }
 
 fn main() -> iced::Result {

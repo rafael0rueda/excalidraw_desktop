@@ -1480,3 +1480,24 @@ package 0.9.0~rc3): all of it works.
 
 Still missing: Mermaid's other diagrams, the canvas background colour (the theme's
 here).
+
+## Characters the drawing fonts lack (2026-12-29)
+
+Every emoji, and symbols such as ♥, left a gap. iced's text shaping took them from
+Noto Color Emoji, whose current format (COLR 1) it cannot draw. Now
+(`app/src/glyphs.rs`):
+
+- Plain symbols come from fonts that draw them in the text's colour, as in a
+  browser, before the emoji font. Excalifont, which has CJK, comes first of all.
+- An emoji is drawn as a picture over the gap, made by resvg from the same font at
+  a size to match the zoom (`export/src/painter.rs`), and kept.
+- A PNG used to leave out whatever Excalidraw's own fonts lack. It now has each
+  part of a line in the font the canvas uses, at the same place. Parts are
+  separate `<text>` elements: usvg 0.50 can panic on mixed fonts in one.
+- Nunito is registered under the usual weight. Its file says Medium, and
+  substitutes were only looked for among Medium fonts.
+
+Rafa tried it on the desktop (the package 0.9.1~rc1): all of it works. Released as
+0.9.1.
+
+Not done: emoji in the app's own menus and tab names.

@@ -68,7 +68,7 @@ impl App {
                 let side = f64::from(HEIGHT - 20.0) * 2.0;
                 scenes
                     .iter()
-                    .filter_map(|scene| export::Export { scene, only: None, canvas: &canvas, transparent: true, font: &crate::paint::export_font }.thumbnail(side, 2.0).ok())
+                    .filter_map(|scene| export::Export { scene, only: None, canvas: &canvas, transparent: true, font: &crate::paint::export_font, spare: &crate::glyphs::spare }.thumbnail(side, 2.0).ok())
                     .collect()
             }),
             move |drawn| Message::Chart(Msg::Pictures(id, drawn.unwrap_or_default())),

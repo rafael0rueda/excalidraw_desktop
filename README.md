@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.9.0. If you built a different version, use the one
+The commands name version 0.9.1. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.9.0-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.9.1-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.0_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.1_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for
@@ -448,6 +448,10 @@ file** — saving stays something you ask for.
 - **Of Mermaid's diagrams, only flowcharts are drawn.** The others (sequence,
   class and so on) are pasted as text. The lists in
   [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
+- **Characters the drawing fonts lack** (emoji, some symbols and scripts) come
+  from the fonts installed on your system, on the canvas and in PNGs. An exported
+  SVG does not carry those: whatever shows it picks its own. Emoji are not shown
+  in the app's own menus and tab names.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open
   as a new tab, but the compositor may refuse to bring the window forward.

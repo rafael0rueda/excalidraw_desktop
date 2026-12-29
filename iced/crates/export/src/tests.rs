@@ -19,7 +19,7 @@ fn no_fonts(_: f64) -> Option<Font> {
 }
 
 fn export<'a>(scene: &'a Scene, font: &'a dyn Fn(f64) -> Option<Font>) -> Export<'a> {
-    Export { scene, only: None, canvas: "#ffffff", transparent: false, font }
+    Export { scene, only: None, canvas: "#ffffff", transparent: false, font, spare: &|_, _| (Vec::new(), 0.0) }
 }
 
 const RECT: &str = r##"{"type":"excalidraw","elements":[{"type":"rectangle","id":"r","x":100,"y":50,"width":200,"height":100,"strokeColor":"#e03131","backgroundColor":"transparent","strokeWidth":4,"roughness":0,"seed":1}],"appState":{"viewBackgroundColor":"#ffffff"}}"##;
