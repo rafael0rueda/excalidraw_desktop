@@ -135,6 +135,7 @@ $DESCRIPTION
 %install
 cp -a "$STAGE/." %{buildroot}/
 install -Dm644 "$REPO/LICENSE" %{buildroot}/usr/share/licenses/%{name}/LICENSE
+install -Dm644 "$REPO/iced/crates/mermaid/LICENSE-dagre.md" %{buildroot}/usr/share/licenses/%{name}/LICENSE-dagre.md
 
 %post
 $(sed '/^#/d' "$REPO/packaging/post-install.sh")
@@ -149,6 +150,7 @@ $(sed '/^#/d' "$REPO/packaging/post-remove.sh")
 /usr/share/icons/hicolor/*/apps/$NAME.*
 %dir /usr/share/licenses/%{name}
 %license /usr/share/licenses/%{name}/LICENSE
+%license /usr/share/licenses/%{name}/LICENSE-dagre.md
 EOF
 rpmbuild -bb --quiet --define "_topdir $RPMTOP" --define "_rpmdir $OUT" "$SPEC"
 RPM="$OUT/$NAME-$VERSION-1.x86_64.rpm"
@@ -162,6 +164,7 @@ rm -rf "$DEBTOP"
 mkdir -p "$DEBTOP/control"
 cp -a "$STAGE" "$DEBTOP/data"
 install -Dm644 "$REPO/LICENSE" "$DEBTOP/data/usr/share/doc/$NAME/copyright"
+install -Dm644 "$REPO/iced/crates/mermaid/LICENSE-dagre.md" "$DEBTOP/data/usr/share/doc/$NAME/LICENSE-dagre.md"
 install -m755 "$REPO/packaging/post-install.sh" "$DEBTOP/control/postinst"
 install -m755 "$REPO/packaging/post-remove.sh" "$DEBTOP/control/postrm"
 (cd "$DEBTOP/data" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | xargs md5sum) >"$DEBTOP/control/md5sums"

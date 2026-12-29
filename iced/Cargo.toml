@@ -1,4 +1,4 @@
 # Excalidraw Desktop. Ported to Iced in docs/iced-port/PLAN.md.
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/rough", "crates/scene", "crates/render", "crates/app", "crates/editor", "crates/fontmerge", "crates/export"]
+members = ["crates/core", "crates/rough", "crates/scene", "crates/render", "crates/app", "crates/editor", "crates/fontmerge", "crates/export", "crates/mermaid"]

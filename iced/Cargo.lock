@@ -910,6 +910,7 @@ checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
 name = "editor"
 version = "0.0.0"
 dependencies = [
+ "mermaid",
  "render",
  "rough",
  "scene",
@@ -2171,6 +2172,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "mermaid"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 scene = { path = "../scene" }
+mermaid = { path = "../mermaid" }
 rough = { path = "../rough" }
 render = { path = "../render" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }

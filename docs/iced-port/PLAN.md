@@ -304,6 +304,7 @@ Kept or added:
 | 16 | The command palette and the laser pointer | **Done** 2026-12-29 (results at the end of this file); released as 0.8.0 |
 | 17 | Stats | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 | 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
+| 19 | Mermaid flowcharts pasted as shapes, read and laid out natively | **Done** 2026-12-29 (results at the end of this file); released as 0.9.0 |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1442,3 +1443,40 @@ mutter in a light and a dark theme: the dialog, both charts, undo, Escape.
 Rafa tried it on the desktop (the package 0.9.0~rc2): all of it works.
 
 Still missing: importing Mermaid, the canvas background colour (the theme's here).
+
+## Phase 19: Mermaid flowcharts (2026-12-29)
+
+A flowchart pasted as Mermaid text is drawn with shapes, as one undo step, at the
+pointer. No JavaScript is run. The new crate `mermaid` reads the text (after
+`flow.jison` and `flowDb.ts`) and lays it out (a port of dagre-d3-es 7.0.14 and of
+Mermaid 11's handling of subgraphs); `editor/src/diagram.rs` makes the shapes,
+after `mermaid-to-excalidraw`. The layout runs on its own thread: 500 arrows, the
+most Mermaid allows, took up to 3 s; a hundred or two, under 0.1 s.
+
+Its test compares 23 charts with what Mermaid 11 itself makes of them in a
+browser (`tests/mermaid-js.json`): how they are read, and where every shape and
+arrow goes given the same text sizes. Charts at random and samples with letters
+lost or swapped are tried too.
+
+Different from Excalidraw, on purpose:
+
+- Subgraphs work. Its converter fails on them with the Mermaid installed here.
+- Colours that show on the theme's canvas, and on a subgraph's or shape's own fill.
+- Every loop from a shape to itself is drawn; Mermaid keeps the last of each shape.
+- Arrows are bound with the points of their route, their labels where the layout
+  left room for them.
+- Ranks are a little further apart when there are subgraphs, so that titles fit;
+  a title goes to the left when an arrow comes in through it.
+
+Kept as it is there: other shapes than rectangles, ellipses and diamonds are
+rectangles; icons are left out; `linkStyle` does nothing.
+
+Found on the way, not part of this: a character that the drawing fonts lack, such
+as ♥, takes up room but is not drawn, in any text.
+
+Checked with new tests, and driven in the headless mutter in a light and a dark
+theme: fifteen charts, moving an arrow, undo. Rafa tried it on the desktop (the
+package 0.9.0~rc3): all of it works.
+
+Still missing: Mermaid's other diagrams, the canvas background colour (the theme's
+here).

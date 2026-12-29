@@ -1,0 +1,9545 @@
+{
+ "one edge": {
+  "text": "graph TD\n  A --> B",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     38,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     148,
+     73.3438,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      44.6719,
+      68
+     ],
+     [
+      44.6719,
+      93
+     ],
+     [
+      44.6719,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      44.672,
+      68
+     ],
+     [
+      44.672,
+      93
+     ],
+     [
+      44.672,
+      114
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "christmas": {
+  "text": "flowchart TD\n A[Christmas] -->|Get money| B(Go shopping)\n B --> C{Let me think}\n C -->|One| D[Laptop]\n C -->|Two| E[iPhone]\n C -->|Three| F[Car]",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "Christmas",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     240.3125,
+     38,
+     150.0156,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "Go shopping",
+    "type": "round",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     240.3125,
+     178,
+     143.4219,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "Let me think",
+    "type": "diamond",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     240.8125,
+     342.4766,
+     168.9531,
+     168.9531
+    ]
+   },
+   {
+    "id": "D",
+    "text": "Laptop",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     68.5859,
+     536.9531,
+     121.1719,
+     60
+    ]
+   },
+   {
+    "id": "E",
+    "text": "iPhone",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     240.3125,
+     536.9531,
+     122.2813,
+     60
+    ]
+   },
+   {
+    "id": "F",
+    "text": "Car",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     397.5703,
+     536.9531,
+     92.2344,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "Get money",
+    "labelType": "text",
+    "label": [
+     97.8281,
+     30
+    ],
+    "points": [
+     [
+      240.3125,
+      68
+     ],
+     [
+      240.3125,
+      108
+     ],
+     [
+      240.3125,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      240.313,
+      68
+     ],
+     [
+      240.313,
+      108
+     ],
+     [
+      240.313,
+      144
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      240.3125,
+      208
+     ],
+     [
+      240.3125,
+      233
+     ],
+     [
+      240.3125,
+      258
+     ]
+    ],
+    "drawn": [
+     [
+      240.313,
+      208
+     ],
+     [
+      240.313,
+      233
+     ],
+     [
+      240.313,
+      254
+     ]
+    ]
+   },
+   {
+    "id": "L_C_D_0",
+    "start": "C",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "One",
+    "labelType": "text",
+    "label": [
+     37.8125,
+     30
+    ],
+    "points": [
+     [
+      191.3364,
+      377.977
+     ],
+     [
+      68.5859,
+      466.9531
+     ],
+     [
+      68.5859,
+      506.9531
+     ]
+    ],
+    "drawn": [
+     [
+      191.336,
+      377.977
+     ],
+     [
+      68.586,
+      466.953
+     ],
+     [
+      68.586,
+      502.953
+     ]
+    ]
+   },
+   {
+    "id": "L_C_E_0",
+    "start": "C",
+    "end": "E",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "Two",
+    "labelType": "text",
+    "label": [
+     36.6875,
+     30
+    ],
+    "points": [
+     [
+      240.3125,
+      426.9531
+     ],
+     [
+      240.3125,
+      466.9531
+     ],
+     [
+      240.3125,
+      506.9531
+     ]
+    ],
+    "drawn": [
+     [
+      240.313,
+      426.953
+     ],
+     [
+      240.313,
+      466.953
+     ],
+     [
+      240.313,
+      502.953
+     ]
+    ]
+   },
+   {
+    "id": "L_C_F_0",
+    "start": "C",
+    "end": "F",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "Three",
+    "labelType": "text",
+    "label": [
+     52.25,
+     30
+    ],
+    "points": [
+     [
+      287.4654,
+      379.8002
+     ],
+     [
+      397.5703,
+      466.9531
+     ],
+     [
+      397.5703,
+      506.9531
+     ]
+    ],
+    "drawn": [
+     [
+      287.465,
+      379.8
+     ],
+     [
+      397.57,
+      466.953
+     ],
+     [
+      397.57,
+      502.953
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "shapes": {
+  "text": "flowchart LR\n a[square] --> b(round) --> c([stadium]) --> d[[subroutine]]\n d --> e[(database)] --> f((circle)) --> g>odd]\n g --> h{diamond} --> i{{hexagon}} --> j[/lean right/]\n j --> k[\\lean left\\] --> l[/trapezoid\\] --> m[\\inverted/] --> n(((double)))",
+  "direction": "LR",
+  "vertices": [
+   {
+    "id": "a",
+    "text": "square",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     68.5781,
+     76.3594,
+     121.1563,
+     60
+    ]
+   },
+   {
+    "id": "b",
+    "text": "round",
+    "type": "round",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     219.7344,
+     76.3594,
+     81.1563,
+     60
+    ]
+   },
+   {
+    "id": "c",
+    "text": "stadium",
+    "type": "stadium",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     358.4416,
+     76.3594,
+     96.2581,
+     45
+    ]
+   },
+   {
+    "id": "d",
+    "text": "subroutine",
+    "type": "subroutine",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     518.7737,
+     76.3594,
+     124.4063,
+     45
+    ]
+   },
+   {
+    "id": "e",
+    "text": "database",
+    "type": "cylinder",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     679.6253,
+     76.3594,
+     97.2969,
+     77.8267
+    ]
+   },
+   {
+    "id": "f",
+    "text": "circle",
+    "type": "circle",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     809.1097,
+     76.3594,
+     61.6719,
+     61.6719
+    ]
+   },
+   {
+    "id": "g",
+    "text": "odd",
+    "type": "odd",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     919.7581,
+     76.3594,
+     59.625,
+     45
+    ]
+   },
+   {
+    "id": "h",
+    "text": "diamond",
+    "type": "diamond",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1068.4301,
+     76.3594,
+     136.7188,
+     136.7188
+    ]
+   },
+   {
+    "id": "i",
+    "text": "hexagon",
+    "type": "hexagon",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1243.4144,
+     76.3594,
+     114.25,
+     45
+    ]
+   },
+   {
+    "id": "j",
+    "text": "lean right",
+    "type": "lean_right",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1421.6801,
+     76.3594,
+     142.2813,
+     45
+    ]
+   },
+   {
+    "id": "k",
+    "text": "lean left",
+    "type": "lean_left",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1607.8519,
+     76.3594,
+     130.0625,
+     45
+    ]
+   },
+   {
+    "id": "l",
+    "text": "trapezoid",
+    "type": "trapezoid",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1794.0238,
+     76.3594,
+     142.2813,
+     45
+    ]
+   },
+   {
+    "id": "m",
+    "text": "inverted",
+    "type": "inv_trapezoid",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1995.7426,
+     76.3594,
+     161.1563,
+     60
+    ]
+   },
+   {
+    "id": "n",
+    "text": "double",
+    "type": "doublecircle",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     2171.3518,
+     76.3594,
+     90.0625,
+     90.0625
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_a_b_0",
+    "start": "a",
+    "end": "b",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      129.1563,
+      76.3594
+     ],
+     [
+      154.1563,
+      76.3594
+     ],
+     [
+      179.1563,
+      76.3594
+     ]
+    ],
+    "drawn": [
+     [
+      129.156,
+      76.359
+     ],
+     [
+      154.156,
+      76.359
+     ],
+     [
+      175.156,
+      76.359
+     ]
+    ]
+   },
+   {
+    "id": "L_b_c_0",
+    "start": "b",
+    "end": "c",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      260.3125,
+      76.3594
+     ],
+     [
+      285.3125,
+      76.3594
+     ],
+     [
+      310.8125,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      260.313,
+      76.359
+     ],
+     [
+      285.313,
+      76.359
+     ],
+     [
+      306.813,
+      76.781
+     ]
+    ]
+   },
+   {
+    "id": "L_c_d_0",
+    "start": "c",
+    "end": "d",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      407.0706,
+      76.8594
+     ],
+     [
+      431.5706,
+      76.3594
+     ],
+     [
+      457.0706,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      407.071,
+      76.859
+     ],
+     [
+      431.571,
+      76.359
+     ],
+     [
+      453.071,
+      76.781
+     ]
+    ]
+   },
+   {
+    "id": "L_d_e_0",
+    "start": "d",
+    "end": "e",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      581.4769,
+      76.8594
+     ],
+     [
+      605.9769,
+      76.3594
+     ],
+     [
+      630.9769,
+      76.3594
+     ]
+    ],
+    "drawn": [
+     [
+      581.477,
+      76.859
+     ],
+     [
+      605.977,
+      76.359
+     ],
+     [
+      626.977,
+      76.359
+     ]
+    ]
+   },
+   {
+    "id": "L_e_f_0",
+    "start": "e",
+    "end": "f",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      728.2738,
+      76.3594
+     ],
+     [
+      753.2738,
+      76.3594
+     ],
+     [
+      778.2738,
+      76.3594
+     ]
+    ],
+    "drawn": [
+     [
+      728.274,
+      76.359
+     ],
+     [
+      753.274,
+      76.359
+     ],
+     [
+      774.274,
+      76.359
+     ]
+    ]
+   },
+   {
+    "id": "L_f_g_0",
+    "start": "f",
+    "end": "g",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      839.9456,
+      76.3594
+     ],
+     [
+      864.9456,
+      76.3594
+     ],
+     [
+      901.6956,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      839.946,
+      76.359
+     ],
+     [
+      864.946,
+      76.359
+     ],
+     [
+      897.696,
+      76.805
+     ]
+    ]
+   },
+   {
+    "id": "L_g_h_0",
+    "start": "g",
+    "end": "h",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      950.0706,
+      76.8594
+     ],
+     [
+      974.5706,
+      76.3594
+     ],
+     [
+      999.5706,
+      76.3594
+     ]
+    ],
+    "drawn": [
+     [
+      950.071,
+      76.859
+     ],
+     [
+      974.571,
+      76.359
+     ],
+     [
+      995.571,
+      76.359
+     ]
+    ]
+   },
+   {
+    "id": "L_h_i_0",
+    "start": "h",
+    "end": "i",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1136.2894,
+      76.3594
+     ],
+     [
+      1161.2894,
+      76.3594
+     ],
+     [
+      1186.7894,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      1136.289,
+      76.359
+     ],
+     [
+      1161.289,
+      76.359
+     ],
+     [
+      1182.79,
+      76.781
+     ]
+    ]
+   },
+   {
+    "id": "L_i_j_0",
+    "start": "i",
+    "end": "j",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1301.0394,
+      76.8594
+     ],
+     [
+      1325.5394,
+      76.3594
+     ],
+     [
+      1362.2894,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      1301.039,
+      76.859
+     ],
+     [
+      1325.539,
+      76.359
+     ],
+     [
+      1358.29,
+      76.805
+     ]
+    ]
+   },
+   {
+    "id": "L_j_k_0",
+    "start": "j",
+    "end": "k",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1482.0706,
+      76.8594
+     ],
+     [
+      1517.8206,
+      76.3594
+     ],
+     [
+      1554.5706,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      1482.071,
+      76.859
+     ],
+     [
+      1517.821,
+      76.359
+     ],
+     [
+      1550.571,
+      76.805
+     ]
+    ]
+   },
+   {
+    "id": "L_k_l_0",
+    "start": "k",
+    "end": "l",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1662.1331,
+      76.8594
+     ],
+     [
+      1697.8831,
+      76.3594
+     ],
+     [
+      1734.6331,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      1662.133,
+      76.859
+     ],
+     [
+      1697.883,
+      76.359
+     ],
+     [
+      1730.634,
+      76.805
+     ]
+    ]
+   },
+   {
+    "id": "L_l_m_0",
+    "start": "l",
+    "end": "m",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1854.4144,
+      76.8594
+     ],
+     [
+      1890.1644,
+      76.3594
+     ],
+     [
+      1930.6644,
+      76.8594
+     ]
+    ],
+    "drawn": [
+     [
+      1854.414,
+      76.859
+     ],
+     [
+      1890.164,
+      76.359
+     ],
+     [
+      1926.665,
+      76.81
+     ]
+    ]
+   },
+   {
+    "id": "L_m_n_0",
+    "start": "m",
+    "end": "n",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      2061.8206,
+      76.8594
+     ],
+     [
+      2101.3206,
+      76.3594
+     ],
+     [
+      2126.3206,
+      76.3594
+     ]
+    ],
+    "drawn": [
+     [
+      2061.821,
+      76.859
+     ],
+     [
+      2101.321,
+      76.359
+     ],
+     [
+      2122.321,
+      76.359
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "arrows": {
+  "text": "graph LR\n A --- B\n A -->|text| C\n A -- text --> D\n A -.-> E\n A -. dotted text .-> F\n A ==> G\n A == thick ==> H\n A --o I\n A --x J\n B <--> K\n B o--o L\n B x--x M\n A ----> N\n A ~~~ O",
+  "direction": "LR",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     698,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     93,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     203,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "D",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     313,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "E",
+    "text": "E",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     423,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "F",
+    "text": "F",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     533,
+     72.2188,
+     60
+    ]
+   },
+   {
+    "id": "G",
+    "text": "G",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     643,
+     75.5625,
+     60
+    ]
+   },
+   {
+    "id": "H",
+    "text": "H",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     753,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "I",
+    "text": "I",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     863,
+     65.5625,
+     60
+    ]
+   },
+   {
+    "id": "J",
+    "text": "J",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     973,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "K",
+    "text": "K",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     388.6484,
+     38,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "L",
+    "text": "L",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     388.6484,
+     148,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "M",
+    "text": "M",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     388.6484,
+     643,
+     76.6719,
+     60
+    ]
+   },
+   {
+    "id": "N",
+    "text": "N",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     514.2109,
+     1148,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "O",
+    "text": "O",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     262.5313,
+     1083,
+     75.5625,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_open",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      50.0458,
+      668
+     ],
+     [
+      153.0469,
+      93
+     ],
+     [
+      225.8594,
+      93
+     ]
+    ],
+    "drawn": [
+     [
+      50.046,
+      668
+     ],
+     [
+      153.047,
+      93
+     ],
+     [
+      225.859,
+      93
+     ]
+    ]
+   },
+   {
+    "id": "L_A_C_0",
+    "start": "A",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "text",
+    "labelType": "text",
+    "label": [
+     32.25,
+     30
+    ],
+    "points": [
+     [
+      51.2401,
+      668
+     ],
+     [
+      153.0469,
+      203
+     ],
+     [
+      225.3047,
+      203
+     ]
+    ],
+    "drawn": [
+     [
+      51.24,
+      668
+     ],
+     [
+      153.047,
+      203
+     ],
+     [
+      221.305,
+      203
+     ]
+    ]
+   },
+   {
+    "id": "L_A_D_0",
+    "start": "A",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "text",
+    "labelType": "text",
+    "label": [
+     32.25,
+     30
+    ],
+    "points": [
+     [
+      53.1167,
+      668
+     ],
+     [
+      153.0469,
+      313
+     ],
+     [
+      225.3047,
+      313
+     ]
+    ],
+    "drawn": [
+     [
+      53.117,
+      668
+     ],
+     [
+      153.047,
+      313
+     ],
+     [
+      221.305,
+      313
+     ]
+    ]
+   },
+   {
+    "id": "L_A_E_0",
+    "start": "A",
+    "end": "E",
+    "type": "arrow_point",
+    "stroke": "dotted",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      56.4946,
+      668
+     ],
+     [
+      153.0469,
+      423
+     ],
+     [
+      225.8594,
+      423
+     ]
+    ],
+    "drawn": [
+     [
+      56.495,
+      668
+     ],
+     [
+      153.047,
+      423
+     ],
+     [
+      221.859,
+      423
+     ]
+    ]
+   },
+   {
+    "id": "L_A_F_0",
+    "start": "A",
+    "end": "F",
+    "type": "arrow_point",
+    "stroke": "dotted",
+    "length": 1,
+    "text": "dotted text",
+    "labelType": "text",
+    "label": [
+     93.4063,
+     30
+    ],
+    "points": [
+     [
+      64.3764,
+      668
+     ],
+     [
+      153.0469,
+      533
+     ],
+     [
+      226.4219,
+      533
+     ]
+    ],
+    "drawn": [
+     [
+      64.376,
+      668
+     ],
+     [
+      153.047,
+      533
+     ],
+     [
+      222.422,
+      533
+     ]
+    ]
+   },
+   {
+    "id": "L_A_G_0",
+    "start": "A",
+    "end": "G",
+    "type": "arrow_point",
+    "stroke": "thick",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      81.3438,
+      679.3891
+     ],
+     [
+      153.0469,
+      643
+     ],
+     [
+      224.75,
+      643
+     ]
+    ],
+    "drawn": [
+     [
+      81.344,
+      679.389
+     ],
+     [
+      153.047,
+      643
+     ],
+     [
+      220.75,
+      643
+     ]
+    ]
+   },
+   {
+    "id": "L_A_H_0",
+    "start": "A",
+    "end": "H",
+    "type": "arrow_point",
+    "stroke": "thick",
+    "length": 1,
+    "text": "thick",
+    "labelType": "text",
+    "label": [
+     41.125,
+     30
+    ],
+    "points": [
+     [
+      81.3438,
+      716.6109
+     ],
+     [
+      153.0469,
+      753
+     ],
+     [
+      225.3047,
+      753
+     ]
+    ],
+    "drawn": [
+     [
+      81.344,
+      716.611
+     ],
+     [
+      153.047,
+      753
+     ],
+     [
+      221.305,
+      753
+     ]
+    ]
+   },
+   {
+    "id": "L_A_I_0",
+    "start": "A",
+    "end": "I",
+    "type": "arrow_circle",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      64.3764,
+      728
+     ],
+     [
+      153.0469,
+      863
+     ],
+     [
+      229.75,
+      863
+     ]
+    ],
+    "drawn": [
+     [
+      64.376,
+      728
+     ],
+     [
+      153.047,
+      863
+     ],
+     [
+      229.75,
+      863
+     ]
+    ]
+   },
+   {
+    "id": "L_A_J_0",
+    "start": "A",
+    "end": "J",
+    "type": "arrow_cross",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      56.4946,
+      728
+     ],
+     [
+      153.0469,
+      973
+     ],
+     [
+      227.5313,
+      973
+     ]
+    ],
+    "drawn": [
+     [
+      56.495,
+      728
+     ],
+     [
+      153.047,
+      973
+     ],
+     [
+      227.531,
+      973
+     ]
+    ]
+   },
+   {
+    "id": "L_B_K_0",
+    "start": "B",
+    "end": "K",
+    "type": "double_arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      296.7756,
+      63
+     ],
+     [
+      325.3125,
+      38
+     ],
+     [
+      351.9766,
+      38
+     ]
+    ],
+    "drawn": [
+     [
+      299.784,
+      60.364
+     ],
+     [
+      325.313,
+      38
+     ],
+     [
+      347.977,
+      38
+     ]
+    ]
+   },
+   {
+    "id": "L_B_L_0",
+    "start": "B",
+    "end": "L",
+    "type": "double_arrow_circle",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      296.7756,
+      123
+     ],
+     [
+      325.3125,
+      148
+     ],
+     [
+      353.0859,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      296.776,
+      123
+     ],
+     [
+      325.313,
+      148
+     ],
+     [
+      353.086,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_B_M_0",
+    "start": "B",
+    "end": "M",
+    "type": "double_arrow_cross",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      265.9557,
+      123
+     ],
+     [
+      325.3125,
+      643
+     ],
+     [
+      350.3125,
+      643
+     ]
+    ],
+    "drawn": [
+     [
+      265.956,
+      123
+     ],
+     [
+      325.313,
+      643
+     ],
+     [
+      350.313,
+      643
+     ]
+    ]
+   },
+   {
+    "id": "L_A_N_0",
+    "start": "A",
+    "end": "N",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 3,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      51.8969,
+      728
+     ],
+     [
+      153.0469,
+      1148
+     ],
+     [
+      262.5313,
+      1148
+     ],
+     [
+      325.3125,
+      1148
+     ],
+     [
+      388.6484,
+      1148
+     ],
+     [
+      451.9844,
+      1148
+     ],
+     [
+      476.9844,
+      1148
+     ]
+    ],
+    "drawn": [
+     [
+      51.897,
+      728
+     ],
+     [
+      153.047,
+      1148
+     ],
+     [
+      262.531,
+      1148
+     ],
+     [
+      325.313,
+      1148
+     ],
+     [
+      388.648,
+      1148
+     ],
+     [
+      451.984,
+      1148
+     ],
+     [
+      472.984,
+      1148
+     ]
+    ]
+   },
+   {
+    "id": "L_A_O_0",
+    "start": "A",
+    "end": "O",
+    "type": "arrow_open",
+    "stroke": "invisible",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      53.1167,
+      728
+     ],
+     [
+      153.0469,
+      1083
+     ],
+     [
+      224.75,
+      1083
+     ]
+    ],
+    "drawn": [
+     [
+      53.117,
+      728
+     ],
+     [
+      153.047,
+      1083
+     ],
+     [
+      224.75,
+      1083
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "chains and groups": {
+  "text": "graph TB\n A & B --> C & D\n C --> E --> F\n D --> F; F --> A",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     101.3398,
+     38,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     224.6836,
+     38,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     45.2266,
+     148,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "D",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     179.125,
+     148,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "E",
+    "text": "E",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     45.2266,
+     258,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "F",
+    "text": "F",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     126.8984,
+     368,
+     72.2188,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_C_0",
+    "start": "A",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      65.2781,
+      68
+     ],
+     [
+      35.2266,
+      93
+     ],
+     [
+      39.772,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      65.278,
+      68
+     ],
+     [
+      35.227,
+      93
+     ],
+     [
+      39.056,
+      114.065
+     ]
+    ]
+   },
+   {
+    "id": "L_A_D_0",
+    "start": "A",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      110.1289,
+      68
+     ],
+     [
+      117.4531,
+      93
+     ],
+     [
+      145.4858,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      110.129,
+      68
+     ],
+     [
+      117.453,
+      93
+     ],
+     [
+      142.501,
+      115.338
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      188.0117,
+      53.8528
+     ],
+     [
+      97.4531,
+      93
+     ],
+     [
+      73.7138,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      188.012,
+      53.853
+     ],
+     [
+      97.453,
+      93
+     ],
+     [
+      76.468,
+      115.099
+     ]
+    ]
+   },
+   {
+    "id": "L_B_D_0",
+    "start": "B",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      219.229,
+      68
+     ],
+     [
+      214.6836,
+      93
+     ],
+     [
+      198.5206,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      219.229,
+      68
+     ],
+     [
+      214.684,
+      93
+     ],
+     [
+      200.692,
+      114.641
+     ]
+    ]
+   },
+   {
+    "id": "L_C_E_0",
+    "start": "C",
+    "end": "E",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      45.2266,
+      178
+     ],
+     [
+      45.2266,
+      203
+     ],
+     [
+      45.2266,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      45.227,
+      178
+     ],
+     [
+      45.227,
+      203
+     ],
+     [
+      45.227,
+      224
+     ]
+    ]
+   },
+   {
+    "id": "L_E_F_0",
+    "start": "E",
+    "end": "F",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      45.2266,
+      288
+     ],
+     [
+      45.2266,
+      313
+     ],
+     [
+      90.7891,
+      343.683
+     ]
+    ],
+    "drawn": [
+     [
+      45.227,
+      288
+     ],
+     [
+      45.227,
+      313
+     ],
+     [
+      87.471,
+      341.449
+     ]
+    ]
+   },
+   {
+    "id": "L_D_F_0",
+    "start": "D",
+    "end": "F",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      179.125,
+      178
+     ],
+     [
+      179.125,
+      203
+     ],
+     [
+      179.125,
+      258
+     ],
+     [
+      179.125,
+      313
+     ],
+     [
+      155.3857,
+      338
+     ]
+    ],
+    "drawn": [
+     [
+      179.125,
+      178
+     ],
+     [
+      179.125,
+      203
+     ],
+     [
+      179.125,
+      258
+     ],
+     [
+      179.125,
+      313
+     ],
+     [
+      158.14,
+      335.099
+     ]
+    ]
+   },
+   {
+    "id": "L_F_A_0",
+    "start": "F",
+    "end": "A",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      163.0078,
+      353.1677
+     ],
+     [
+      260.7969,
+      313
+     ],
+     [
+      260.7969,
+      258
+     ],
+     [
+      260.7969,
+      203
+     ],
+     [
+      260.7969,
+      148
+     ],
+     [
+      260.7969,
+      93
+     ],
+     [
+      138.0117,
+      50.6489
+     ]
+    ],
+    "drawn": [
+     [
+      163.008,
+      353.168
+     ],
+     [
+      260.797,
+      313
+     ],
+     [
+      260.797,
+      258
+     ],
+     [
+      260.797,
+      203
+     ],
+     [
+      260.797,
+      148
+     ],
+     [
+      260.797,
+      93
+     ],
+     [
+      141.793,
+      51.953
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "numbers": {
+  "text": "graph TD\n 3 --> 1\n 1 --> 2\n 3 --> 2\n 10 --> 2\n x --> 1\n 2 --> 0",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "3",
+    "text": "3",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     43.5625,
+     38,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "1",
+    "text": "1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     53.5625,
+     148,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "2",
+    "text": "2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     159.125,
+     258,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "10",
+    "text": "10",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     257.4688,
+     148,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "x",
+    "text": "x",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     164.125,
+     38,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "0",
+    "text": "0",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     159.125,
+     368,
+     71.125,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_3_1_0",
+    "start": "3",
+    "end": "1",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      43.5625,
+      68
+     ],
+     [
+      43.5625,
+      93
+     ],
+     [
+      48.108,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      43.563,
+      68
+     ],
+     [
+      43.563,
+      93
+     ],
+     [
+      47.392,
+      114.065
+     ]
+    ]
+   },
+   {
+    "id": "L_1_2_0",
+    "start": "1",
+    "end": "2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      53.5625,
+      178
+     ],
+     [
+      53.5625,
+      203
+     ],
+     [
+      123.5625,
+      239.4713
+     ]
+    ],
+    "drawn": [
+     [
+      53.563,
+      178
+     ],
+     [
+      53.563,
+      203
+     ],
+     [
+      120.015,
+      237.623
+     ]
+    ]
+   },
+   {
+    "id": "L_3_2_0",
+    "start": "3",
+    "end": "2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      79.125,
+      52.196
+     ],
+     [
+      181.3438,
+      93
+     ],
+     [
+      181.3438,
+      148
+     ],
+     [
+      181.3438,
+      203
+     ],
+     [
+      171.2443,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      79.125,
+      52.196
+     ],
+     [
+      181.344,
+      93
+     ],
+     [
+      181.344,
+      148
+     ],
+     [
+      181.344,
+      203
+     ],
+     [
+      172.743,
+      224.291
+     ]
+    ]
+   },
+   {
+    "id": "L_10_2_0",
+    "start": "10",
+    "end": "2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      257.4688,
+      178
+     ],
+     [
+      257.4688,
+      203
+     ],
+     [
+      194.6875,
+      238.1112
+     ]
+    ],
+    "drawn": [
+     [
+      257.469,
+      178
+     ],
+     [
+      257.469,
+      203
+     ],
+     [
+      198.179,
+      236.159
+     ]
+    ]
+   },
+   {
+    "id": "L_x_1_0",
+    "start": "x",
+    "end": "1",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      148.8182,
+      68
+     ],
+     [
+      136.0625,
+      93
+     ],
+     [
+      89.125,
+      124.2917
+     ]
+    ],
+    "drawn": [
+     [
+      148.818,
+      68
+     ],
+     [
+      136.063,
+      93
+     ],
+     [
+      92.453,
+      122.073
+     ]
+    ]
+   },
+   {
+    "id": "L_2_0_0",
+    "start": "2",
+    "end": "0",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      159.125,
+      288
+     ],
+     [
+      159.125,
+      313
+     ],
+     [
+      159.125,
+      338
+     ]
+    ],
+    "drawn": [
+     [
+      159.125,
+      288
+     ],
+     [
+      159.125,
+      313
+     ],
+     [
+      159.125,
+      334
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "cycles": {
+  "text": "graph BT\n A --> B\n B --> C\n C --> A\n C --> D\n D --> B\n A --> D",
+  "direction": "BT",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     126.8984,
+     368,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     126.8984,
+     258,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     45.2266,
+     148,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "D",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     198.5703,
+     38,
+     74.4531,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      126.8984,
+      338
+     ],
+     [
+      126.8984,
+      313
+     ],
+     [
+      126.8984,
+      288
+     ]
+    ],
+    "drawn": [
+     [
+      126.898,
+      338
+     ],
+     [
+      126.898,
+      313
+     ],
+     [
+      126.898,
+      292
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      90.2266,
+      235.9981
+     ],
+     [
+      35.2266,
+      203
+     ],
+     [
+      39.772,
+      178
+     ]
+    ],
+    "drawn": [
+     [
+      90.227,
+      235.998
+     ],
+     [
+      35.227,
+      203
+     ],
+     [
+      39.056,
+      181.935
+     ]
+    ]
+   },
+   {
+    "id": "L_C_A_0",
+    "start": "C",
+    "end": "A",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      50.6811,
+      178
+     ],
+     [
+      55.2266,
+      203
+     ],
+     [
+      55.2266,
+      258
+     ],
+     [
+      55.2266,
+      313
+     ],
+     [
+      90.2266,
+      339.8585
+     ]
+    ],
+    "drawn": [
+     [
+      50.681,
+      178
+     ],
+     [
+      55.227,
+      203
+     ],
+     [
+      55.227,
+      258
+     ],
+     [
+      55.227,
+      313
+     ],
+     [
+      87.053,
+      337.423
+     ]
+    ]
+   },
+   {
+    "id": "L_C_D_0",
+    "start": "C",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      45.2266,
+      118
+     ],
+     [
+      45.2266,
+      93
+     ],
+     [
+      161.3438,
+      51.3521
+     ]
+    ],
+    "drawn": [
+     [
+      45.227,
+      118
+     ],
+     [
+      45.227,
+      93
+     ],
+     [
+      157.579,
+      52.703
+     ]
+    ]
+   },
+   {
+    "id": "L_D_B_0",
+    "start": "D",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      209.4794,
+      68
+     ],
+     [
+      218.5703,
+      93
+     ],
+     [
+      218.5703,
+      148
+     ],
+     [
+      218.5703,
+      203
+     ],
+     [
+      163.5703,
+      235.9981
+     ]
+    ],
+    "drawn": [
+     [
+      209.479,
+      68
+     ],
+     [
+      218.57,
+      93
+     ],
+     [
+      218.57,
+      148
+     ],
+     [
+      218.57,
+      203
+     ],
+     [
+      167,
+      233.94
+     ]
+    ]
+   },
+   {
+    "id": "L_A_D_0",
+    "start": "A",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      163.5703,
+      339.8585
+     ],
+     [
+      198.5703,
+      313
+     ],
+     [
+      198.5703,
+      258
+     ],
+     [
+      198.5703,
+      203
+     ],
+     [
+      198.5703,
+      148
+     ],
+     [
+      198.5703,
+      93
+     ],
+     [
+      198.5703,
+      68
+     ]
+    ],
+    "drawn": [
+     [
+      163.57,
+      339.859
+     ],
+     [
+      198.57,
+      313
+     ],
+     [
+      198.57,
+      258
+     ],
+     [
+      198.57,
+      203
+     ],
+     [
+      198.57,
+      148
+     ],
+     [
+      198.57,
+      93
+     ],
+     [
+      198.57,
+      72
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "self loop": {
+  "text": "graph TD\n A --> B\n B --> B\n B --> C\n C -->|again| C",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     38,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     148,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     128.0695,
+     258,
+     74.4531,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      44.6719,
+      68
+     ],
+     [
+      44.6719,
+      93
+     ],
+     [
+      44.6719,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      44.672,
+      68
+     ],
+     [
+      44.672,
+      93
+     ],
+     [
+      44.672,
+      114
+     ]
+    ]
+   },
+   {
+    "id": "L_B_B_0",
+    "start": "B",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      35.1982,
+      178
+     ],
+     [
+      26.6719,
+      205
+     ],
+     [
+      62.6719,
+      205
+     ],
+     [
+      54.1456,
+      178
+     ]
+    ],
+    "drawn": [
+     [
+      35.198,
+      178
+     ],
+     [
+      26.672,
+      205
+     ],
+     [
+      62.672,
+      205
+     ],
+     [
+      55.35,
+      181.814
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      81.3437,
+      172.1848
+     ],
+     [
+      128.0695,
+      203
+     ],
+     [
+      128.0695,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      81.344,
+      172.185
+     ],
+     [
+      128.07,
+      203
+     ],
+     [
+      128.07,
+      224
+     ]
+    ]
+   },
+   {
+    "id": "L_C_C_0",
+    "start": "C",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "again",
+    "labelType": "text",
+    "label": [
+     48.9375,
+     30
+    ],
+    "points": [
+     [
+      115.1912,
+      288
+     ],
+     [
+      103.6008,
+      315
+     ],
+     [
+      152.5383,
+      315
+     ],
+     [
+      140.9478,
+      288
+     ]
+    ],
+    "drawn": [
+     [
+      115.191,
+      288
+     ],
+     [
+      103.601,
+      315
+     ],
+     [
+      152.538,
+      315
+     ],
+     [
+      142.526,
+      291.676
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "several between": {
+  "text": "graph RL\n A --> B\n A -->|two| B\n B --> A\n A --> C\n C --> B",
+  "direction": "RL",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     292.4688,
+     63,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     63,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     168.5703,
+     103,
+     74.4531,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      267.8,
+      33
+     ],
+     [
+      230.7969,
+      -12
+     ],
+     [
+      168.5703,
+      -12
+     ],
+     [
+      106.3438,
+      -12
+     ],
+     [
+      69.3406,
+      33
+     ]
+    ],
+    "drawn": [
+     [
+      267.8,
+      33
+     ],
+     [
+      230.797,
+      -12
+     ],
+     [
+      168.57,
+      -12
+     ],
+     [
+      106.344,
+      -12
+     ],
+     [
+      71.881,
+      29.91
+     ]
+    ]
+   },
+   {
+    "id": "L_A_B_2",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "two",
+    "labelType": "text",
+    "label": [
+     31.125,
+     30
+    ],
+    "points": [
+     [
+      255.7969,
+      39.2148
+     ],
+     [
+      230.7969,
+      23
+     ],
+     [
+      168.5703,
+      23
+     ],
+     [
+      106.3438,
+      23
+     ],
+     [
+      81.3438,
+      39.2148
+     ]
+    ],
+    "drawn": [
+     [
+      255.797,
+      39.215
+     ],
+     [
+      230.797,
+      23
+     ],
+     [
+      168.57,
+      23
+     ],
+     [
+      106.344,
+      23
+     ],
+     [
+      84.7,
+      37.038
+     ]
+    ]
+   },
+   {
+    "id": "L_B_A_0",
+    "start": "B",
+    "end": "A",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      62.2924,
+      93
+     ],
+     [
+      106.3438,
+      168
+     ],
+     [
+      168.5703,
+      168
+     ],
+     [
+      230.7969,
+      168
+     ],
+     [
+      274.8482,
+      93
+     ]
+    ],
+    "drawn": [
+     [
+      62.292,
+      93
+     ],
+     [
+      106.344,
+      168
+     ],
+     [
+      168.57,
+      168
+     ],
+     [
+      230.797,
+      168
+     ],
+     [
+      272.822,
+      96.449
+     ]
+    ]
+   },
+   {
+    "id": "L_A_C_0",
+    "start": "A",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      255.7969,
+      86.7852
+     ],
+     [
+      230.7969,
+      103
+     ],
+     [
+      205.7969,
+      103
+     ]
+    ],
+    "drawn": [
+     [
+      255.797,
+      86.785
+     ],
+     [
+      230.797,
+      103
+     ],
+     [
+      209.797,
+      103
+     ]
+    ]
+   },
+   {
+    "id": "L_C_B_0",
+    "start": "C",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      131.3438,
+      103
+     ],
+     [
+      106.3438,
+      103
+     ],
+     [
+      81.3438,
+      86.7852
+     ]
+    ],
+    "drawn": [
+     [
+      131.344,
+      103
+     ],
+     [
+      106.344,
+      103
+     ],
+     [
+      84.7,
+      88.962
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "subgraphs joined": {
+  "text": "flowchart TB\n c1-->a2\n subgraph one\n a1-->a2\n end\n subgraph two\n b1-->b2\n end\n subgraph three\n c1-->c2\n end",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "c1",
+    "text": "c1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     93.5625,
+     98,
+     81.125,
+     60
+    ]
+   },
+   {
+    "id": "a2",
+    "text": "a2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     629.75,
+     243,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "a1",
+    "text": "a1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     629.75,
+     98,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "b1",
+    "text": "b1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     282.75,
+     98,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "b2",
+    "text": "b2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     440,
+     98,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "c2",
+    "text": "c2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     83.5625,
+     243,
+     81.125,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_c1_a2_0",
+    "start": "c1",
+    "end": "a2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      102.8229,
+      128
+     ],
+     [
+      121.3438,
+      188
+     ],
+     [
+      588.625,
+      238.551
+     ]
+    ],
+    "drawn": [
+     [
+      102.823,
+      128
+     ],
+     [
+      121.344,
+      188
+     ],
+     [
+      584.648,
+      238.121
+     ]
+    ]
+   },
+   {
+    "id": "L_a1_a2_0",
+    "start": "a1",
+    "end": "a2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      629.75,
+      128
+     ],
+     [
+      629.75,
+      188
+     ],
+     [
+      629.75,
+      213
+     ]
+    ],
+    "drawn": [
+     [
+      629.75,
+      128
+     ],
+     [
+      629.75,
+      188
+     ],
+     [
+      629.75,
+      209
+     ]
+    ]
+   },
+   {
+    "id": "L_b1_b2_0",
+    "start": "b1",
+    "end": "b2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      323.875,
+      98
+     ],
+     [
+      361.375,
+      98
+     ],
+     [
+      398.875,
+      98
+     ]
+    ],
+    "drawn": [
+     [
+      323.875,
+      98
+     ],
+     [
+      361.375,
+      98
+     ],
+     [
+      394.875,
+      98
+     ]
+    ]
+   },
+   {
+    "id": "L_c1_c2_0",
+    "start": "c1",
+    "end": "c2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      90.2292,
+      128
+     ],
+     [
+      83.5625,
+      188
+     ],
+     [
+      83.5625,
+      213
+     ]
+    ],
+    "drawn": [
+     [
+      90.229,
+      128
+     ],
+     [
+      83.563,
+      188
+     ],
+     [
+      83.563,
+      209
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "one",
+    "title": "one",
+    "nodes": [
+     "a2",
+     "a1"
+    ],
+    "dir": null,
+    "box": [
+     629.75,
+     153,
+     152.25,
+     290
+    ],
+    "label": [
+     33.375,
+     30
+    ]
+   },
+   {
+    "id": "two",
+    "title": "two",
+    "nodes": [
+     "b2",
+     "b1"
+    ],
+    "dir": null,
+    "box": [
+     361.375,
+     98,
+     314.5,
+     130
+    ],
+    "label": [
+     31.125,
+     30
+    ]
+   },
+   {
+    "id": "three",
+    "title": "three",
+    "nodes": [
+     "c2",
+     "c1"
+    ],
+    "dir": null,
+    "box": [
+     88.5625,
+     153,
+     161.125,
+     290
+    ],
+    "label": [
+     45.5938,
+     30
+    ]
+   }
+  ]
+ },
+ "subgraph edges": {
+  "text": "flowchart TB\n c1-->a2\n subgraph one\n a1-->a2\n end\n subgraph two\n b1-->b2\n end\n subgraph three\n c1-->c2\n end\n one --> two\n three --> two\n two --> c2",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "c1",
+    "text": "c1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     83.5625,
+     63,
+     81.125,
+     60
+    ]
+   },
+   {
+    "id": "a2",
+    "text": "a2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     351.375,
+     173,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "a1",
+    "text": "a1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     351.375,
+     63,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "b1",
+    "text": "b1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     272.75,
+     343,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "b2",
+    "text": "b2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     430,
+     343,
+     82.25,
+     60
+    ]
+   },
+   {
+    "id": "c2",
+    "text": "c2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     83.5625,
+     488,
+     81.125,
+     60
+    ]
+   },
+   {
+    "id": "one",
+    "text": "one",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "two",
+    "text": "two",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "three",
+    "text": "three",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_c1_a2_0",
+    "start": "c1",
+    "end": "a2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      104.1705,
+      93
+     ],
+     [
+      121.3438,
+      118
+     ],
+     [
+      310.25,
+      163.1671
+     ]
+    ],
+    "drawn": [
+     [
+      104.17,
+      93
+     ],
+     [
+      121.344,
+      118
+     ],
+     [
+      306.36,
+      162.237
+     ]
+    ]
+   },
+   {
+    "id": "L_a1_a2_0",
+    "start": "a1",
+    "end": "a2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      351.375,
+      93
+     ],
+     [
+      351.375,
+      118
+     ],
+     [
+      351.375,
+      143
+     ]
+    ],
+    "drawn": [
+     [
+      351.375,
+      93
+     ],
+     [
+      351.375,
+      118
+     ],
+     [
+      351.375,
+      139
+     ]
+    ]
+   },
+   {
+    "id": "L_b1_b2_0",
+    "start": "b1",
+    "end": "b2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      313.875,
+      343
+     ],
+     [
+      351.375,
+      343
+     ],
+     [
+      388.875,
+      343
+     ]
+    ],
+    "drawn": [
+     [
+      313.875,
+      343
+     ],
+     [
+      351.375,
+      343
+     ],
+     [
+      384.875,
+      343
+     ]
+    ]
+   },
+   {
+    "id": "L_c1_c2_0",
+    "start": "c1",
+    "end": "c2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      68.4091,
+      93
+     ],
+     [
+      55.7813,
+      118
+     ],
+     [
+      55.7813,
+      173
+     ],
+     [
+      55.7813,
+      228
+     ],
+     [
+      55.7813,
+      253
+     ],
+     [
+      55.7813,
+      343
+     ],
+     [
+      55.7813,
+      433
+     ],
+     [
+      68.4091,
+      458
+     ]
+    ],
+    "drawn": [
+     [
+      68.409,
+      93
+     ],
+     [
+      55.781,
+      118
+     ],
+     [
+      55.781,
+      173
+     ],
+     [
+      55.781,
+      228
+     ],
+     [
+      55.781,
+      253
+     ],
+     [
+      55.781,
+      343
+     ],
+     [
+      55.781,
+      433
+     ],
+     [
+      66.606,
+      454.43
+     ]
+    ]
+   },
+   {
+    "id": "L_one_two_0",
+    "start": "one",
+    "end": "two",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      351.375,
+      203
+     ],
+     [
+      351.375,
+      228
+     ],
+     [
+      351.375,
+      253
+     ],
+     [
+      351.375,
+      278
+     ]
+    ],
+    "drawn": [
+     [
+      351.375,
+      228
+     ],
+     [
+      351.375,
+      253
+     ],
+     [
+      351.375,
+      274
+     ]
+    ]
+   },
+   {
+    "id": "L_three_two_0",
+    "start": "three",
+    "end": "two",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      89.017,
+      93
+     ],
+     [
+      93.5625,
+      118
+     ],
+     [
+      93.5625,
+      173
+     ],
+     [
+      93.5625,
+      228
+     ],
+     [
+      93.5625,
+      253
+     ],
+     [
+      194.125,
+      288.1055
+     ]
+    ],
+    "drawn": [
+     [
+      159.125,
+      265.218
+     ],
+     [
+      190.777,
+      285.916
+     ]
+    ]
+   },
+   {
+    "id": "L_two_c2_0",
+    "start": "two",
+    "end": "c2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      194.125,
+      401.9611
+     ],
+     [
+      111.3438,
+      433
+     ],
+     [
+      98.7159,
+      458
+     ]
+    ],
+    "drawn": [
+     [
+      194.125,
+      401.961
+     ],
+     [
+      111.344,
+      433
+     ],
+     [
+      100.519,
+      454.43
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "one",
+    "title": "one",
+    "nodes": [
+     "a2",
+     "a1"
+    ],
+    "dir": null,
+    "box": [
+     351.375,
+     118,
+     152.25,
+     220
+    ],
+    "label": [
+     33.375,
+     30
+    ]
+   },
+   {
+    "id": "two",
+    "title": "two",
+    "nodes": [
+     "b2",
+     "b1"
+    ],
+    "dir": null,
+    "box": [
+     351.375,
+     343,
+     314.5,
+     130
+    ],
+    "label": [
+     31.125,
+     30
+    ]
+   },
+   {
+    "id": "three",
+    "title": "three",
+    "nodes": [
+     "c2",
+     "c1"
+    ],
+    "dir": null,
+    "box": [
+     83.5625,
+     275.5,
+     151.125,
+     535
+    ],
+    "label": [
+     45.5938,
+     30
+    ]
+   }
+  ]
+ },
+ "subgraph alone": {
+  "text": "flowchart TD\n subgraph S [A title that is long enough to matter]\n x --> y --> z\n end\n S --> out",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "x",
+    "text": "x",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     80.5,
+     73,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "y",
+    "text": "y",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     225.5,
+     73,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "z",
+    "text": "z",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     370.5,
+     73,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "S",
+    "text": "S",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "out",
+    "text": "out",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     225.5,
+     218,
+     87.8125,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_x_y_0",
+    "start": "x",
+    "end": "y",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      115.5,
+      73
+     ],
+     [
+      153,
+      73
+     ],
+     [
+      190.5,
+      73
+     ]
+    ],
+    "drawn": [
+     [
+      115.5,
+      73
+     ],
+     [
+      153,
+      73
+     ],
+     [
+      186.5,
+      73
+     ]
+    ]
+   },
+   {
+    "id": "L_y_z_0",
+    "start": "y",
+    "end": "z",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      260.5,
+      73
+     ],
+     [
+      298,
+      73
+     ],
+     [
+      335.5,
+      73
+     ]
+    ],
+    "drawn": [
+     [
+      260.5,
+      73
+     ],
+     [
+      298,
+      73
+     ],
+     [
+      331.5,
+      73
+     ]
+    ]
+   },
+   {
+    "id": "L_S_out_0",
+    "start": "S",
+    "end": "out",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      225.5,
+      138
+     ],
+     [
+      225.5,
+      163
+     ],
+     [
+      225.5,
+      188
+     ]
+    ],
+    "drawn": [
+     [
+      225.5,
+      138
+     ],
+     [
+      225.5,
+      163
+     ],
+     [
+      225.5,
+      184
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "S",
+    "title": "A title that is long enough to matter",
+    "nodes": [
+     "z",
+     "y",
+     "x"
+    ],
+    "dir": null,
+    "box": [
+     225.5,
+     73,
+     435,
+     130
+    ],
+    "label": [
+     307.9688,
+     30
+    ]
+   }
+  ]
+ },
+ "directions": {
+  "text": "flowchart LR\n subgraph TOP\n direction TB\n subgraph B1\n direction RL\n i1 -->f1\n end\n subgraph B2\n direction BT\n i2 -->f2\n end\n end\n A --> TOP --> B\n B1 --> B2",
+  "direction": "LR",
+  "vertices": [
+   {
+    "id": "i1",
+    "text": "i1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     430.8203,
+     110.5,
+     75.5781,
+     60
+    ]
+   },
+   {
+    "id": "f1",
+    "text": "f1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     254.6875,
+     110.5,
+     76.6875,
+     60
+    ]
+   },
+   {
+    "id": "i2",
+    "text": "i2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     342.4766,
+     490.5,
+     75.5781,
+     60
+    ]
+   },
+   {
+    "id": "f2",
+    "text": "f2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     342.4766,
+     330.5,
+     76.6875,
+     60
+    ]
+   },
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     308,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "TOP",
+    "text": "TOP",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     640.2813,
+     308,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B1",
+    "text": "B1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "B2",
+    "text": "B2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_i1_f1_0",
+    "start": "i1",
+    "end": "f1",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      393.0313,
+      110.5
+     ],
+     [
+      343.0313,
+      110.5
+     ],
+     [
+      293.0313,
+      110.5
+     ]
+    ],
+    "drawn": [
+     [
+      393.0317,
+      110.5
+     ],
+     [
+      343.0317,
+      110.5
+     ],
+     [
+      297.0317,
+      110.5
+     ]
+    ]
+   },
+   {
+    "id": "L_i2_f2_0",
+    "start": "i2",
+    "end": "f2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      342.4766,
+      460.5
+     ],
+     [
+      342.4766,
+      410.5
+     ],
+     [
+      342.4766,
+      360.5
+     ]
+    ],
+    "drawn": [
+     [
+      342.4768,
+      460.5
+     ],
+     [
+      342.4768,
+      410.5
+     ],
+     [
+      342.4768,
+      364.5
+     ]
+    ]
+   },
+   {
+    "id": "L_A_TOP_0",
+    "start": "A",
+    "end": "TOP",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      81.3438,
+      308
+     ],
+     [
+      106.3438,
+      308
+     ],
+     [
+      131.3438,
+      308
+     ]
+    ],
+    "drawn": [
+     [
+      81.344,
+      308
+     ],
+     [
+      106.344,
+      308
+     ],
+     [
+      127.344,
+      308
+     ]
+    ]
+   },
+   {
+    "id": "L_TOP_B_0",
+    "start": "TOP",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      553.6094,
+      308
+     ],
+     [
+      578.6094,
+      308
+     ],
+     [
+      603.6094,
+      308
+     ]
+    ],
+    "drawn": [
+     [
+      553.609,
+      308
+     ],
+     [
+      578.609,
+      308
+     ],
+     [
+      599.609,
+      308
+     ]
+    ]
+   },
+   {
+    "id": "L_B1_B2_0",
+    "start": "B1",
+    "end": "B2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      342.4766,
+      175.5
+     ],
+     [
+      342.4766,
+      213
+     ],
+     [
+      342.4766,
+      250.5
+     ]
+    ],
+    "drawn": [
+     [
+      342.4768,
+      175.5
+     ],
+     [
+      342.4768,
+      213
+     ],
+     [
+      342.4768,
+      246.5
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "B1",
+    "title": "B1",
+    "nodes": [
+     "f1",
+     "i1"
+    ],
+    "dir": "RL",
+    "box": [
+     342.4766,
+     110.5,
+     352.2656,
+     130
+    ],
+    "label": [
+     24.4688,
+     30
+    ]
+   },
+   {
+    "id": "B2",
+    "title": "B2",
+    "nodes": [
+     "f2",
+     "i2"
+    ],
+    "dir": "BT",
+    "box": [
+     342.4766,
+     410.5,
+     146.6875,
+     320
+    ],
+    "label": [
+     24.4688,
+     30
+    ]
+   },
+   {
+    "id": "TOP",
+    "title": "TOP",
+    "nodes": [
+     "B1",
+     "B2"
+    ],
+    "dir": "TB",
+    "box": [
+     342.4766,
+     308,
+     422.2656,
+     600
+    ],
+    "label": [
+     40.7656,
+     30
+    ]
+   }
+  ]
+ },
+ "nested": {
+  "text": "graph TD\n subgraph outer\n subgraph inner\n a --> b\n end\n c --> a\n end\n d --> c\n b --> e",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "a",
+    "text": "a",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     98.5625,
+     308,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "b",
+    "text": "b",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     98.5625,
+     418,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "c",
+    "text": "c",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     98.5625,
+     173,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "d",
+    "text": "d",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     98.5625,
+     38,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "e",
+    "text": "e",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     98.5625,
+     578,
+     71.125,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_a_b_0",
+    "start": "a",
+    "end": "b",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      98.5625,
+      338
+     ],
+     [
+      98.5625,
+      363
+     ],
+     [
+      98.5625,
+      388
+     ]
+    ],
+    "drawn": [
+     [
+      98.563,
+      338
+     ],
+     [
+      98.563,
+      363
+     ],
+     [
+      98.563,
+      384
+     ]
+    ]
+   },
+   {
+    "id": "L_c_a_0",
+    "start": "c",
+    "end": "a",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      98.5625,
+      203
+     ],
+     [
+      98.5625,
+      228
+     ],
+     [
+      98.5625,
+      253
+     ],
+     [
+      98.5625,
+      278
+     ]
+    ],
+    "drawn": [
+     [
+      98.563,
+      203
+     ],
+     [
+      98.563,
+      228
+     ],
+     [
+      98.563,
+      253
+     ],
+     [
+      98.563,
+      274
+     ]
+    ]
+   },
+   {
+    "id": "L_d_c_0",
+    "start": "d",
+    "end": "c",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      98.5625,
+      68
+     ],
+     [
+      98.5625,
+      93
+     ],
+     [
+      98.5625,
+      118
+     ],
+     [
+      98.5625,
+      143
+     ]
+    ],
+    "drawn": [
+     [
+      98.563,
+      68
+     ],
+     [
+      98.563,
+      93
+     ],
+     [
+      98.563,
+      118
+     ],
+     [
+      98.563,
+      139
+     ]
+    ]
+   },
+   {
+    "id": "L_b_e_0",
+    "start": "b",
+    "end": "e",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      98.5625,
+      448
+     ],
+     [
+      98.5625,
+      473
+     ],
+     [
+      98.5625,
+      498
+     ],
+     [
+      98.5625,
+      523
+     ],
+     [
+      98.5625,
+      548
+     ]
+    ],
+    "drawn": [
+     [
+      98.563,
+      448
+     ],
+     [
+      98.563,
+      473
+     ],
+     [
+      98.563,
+      498
+     ],
+     [
+      98.563,
+      523
+     ],
+     [
+      98.563,
+      544
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "inner",
+    "title": "inner",
+    "nodes": [
+     "b",
+     "a"
+    ],
+    "dir": null,
+    "box": [
+     98.5625,
+     363,
+     141.125,
+     220
+    ],
+    "label": [
+     44.4844,
+     30
+    ]
+   },
+   {
+    "id": "outer",
+    "title": "outer",
+    "nodes": [
+     "inner",
+     "c"
+    ],
+    "dir": null,
+    "box": [
+     98.5625,
+     308,
+     181.125,
+     380
+    ],
+    "label": [
+     45.5938,
+     30
+    ]
+   }
+  ]
+ },
+ "styles": {
+  "text": "graph TD\n A:::hot --> B\n B --> C[plain]\n classDef hot fill:#f96,stroke:#333,stroke-width:4px\n style B fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5\n classDef cool fill:#0ff;\n class C cool\n linkStyle 0 stroke:#ff3",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [
+     "hot"
+    ],
+    "box": [
+     59.1328,
+     38,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [
+     "fill:#bbf",
+     "stroke:#f66",
+     "stroke-width:2px",
+     "color:#fff",
+     "stroke-dasharray: 5 5"
+    ],
+    "classes": [],
+    "box": [
+     59.1328,
+     148,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "plain",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [
+     "cool"
+    ],
+    "box": [
+     59.1328,
+     258,
+     102.2656,
+     60
+    ]
+   }
+  ],
+  "classes": {
+   "hot": [
+    "fill:#f96",
+    "stroke:#333",
+    "stroke-width:4px"
+   ],
+   "cool": [
+    "fill:#0ff"
+   ]
+  },
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      59.1328,
+      68
+     ],
+     [
+      59.1328,
+      93
+     ],
+     [
+      59.1328,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      59.133,
+      68
+     ],
+     [
+      59.133,
+      93
+     ],
+     [
+      59.133,
+      114
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      59.1328,
+      178
+     ],
+     [
+      59.1328,
+      203
+     ],
+     [
+      59.1328,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      59.133,
+      178
+     ],
+     [
+      59.133,
+      203
+     ],
+     [
+      59.133,
+      224
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "words": {
+  "text": "%% a comment\ngraph TD;\n A[\"Quoted (text) here\"]-->B[Two<br/>lines];\n B-->|\"with, commas\"|C[fa:fa-car Car];\n C-->D[\"#9829; heart #quot;q#quot;\"];\n D-->E[a longer label that needs to be wrapped into several lines];",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "Quoted (text) here",
+    "type": "square",
+    "labelType": "string",
+    "styles": [],
+    "classes": [],
+    "box": [
+     138,
+     38,
+     222.3125,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "Two<br>lines",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     138,
+     163,
+     101.1406,
+     90
+    ]
+   },
+   {
+    "id": "C",
+    "text": "fa:fa-car Car",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     138,
+     318,
+     92.2344,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "ﬂ°°9829¶ß heart ﬂ°quot¶ßqﬂ°quot¶ß",
+    "type": "square",
+    "labelType": "string",
+    "styles": [],
+    "classes": [],
+    "box": [
+     138,
+     428,
+     153.9063,
+     60
+    ]
+   },
+   {
+    "id": "E",
+    "text": "a longer label that needs to be wrapped into several lines",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     138,
+     568,
+     260,
+     120
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      138,
+      68
+     ],
+     [
+      138,
+      93
+     ],
+     [
+      138,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      138,
+      68
+     ],
+     [
+      138,
+      93
+     ],
+     [
+      138,
+      114
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "with, commas",
+    "labelType": "string",
+    "label": [
+     122.25,
+     30
+    ],
+    "points": [
+     [
+      138,
+      208
+     ],
+     [
+      138,
+      248
+     ],
+     [
+      138,
+      288
+     ]
+    ],
+    "drawn": [
+     [
+      138,
+      208
+     ],
+     [
+      138,
+      248
+     ],
+     [
+      138,
+      284
+     ]
+    ]
+   },
+   {
+    "id": "L_C_D_0",
+    "start": "C",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      138,
+      348
+     ],
+     [
+      138,
+      373
+     ],
+     [
+      138,
+      398
+     ]
+    ],
+    "drawn": [
+     [
+      138,
+      348
+     ],
+     [
+      138,
+      373
+     ],
+     [
+      138,
+      394
+     ]
+    ]
+   },
+   {
+    "id": "L_D_E_0",
+    "start": "D",
+    "end": "E",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      138,
+      458
+     ],
+     [
+      138,
+      483
+     ],
+     [
+      138,
+      508
+     ]
+    ],
+    "drawn": [
+     [
+      138,
+      458
+     ],
+     [
+      138,
+      483
+     ],
+     [
+      138,
+      504
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "ids": {
+  "text": "graph LR\n my-node[Dash] --> node_2 --> node.3\n node_2 --> Größe\n end1 --> my-node",
+  "direction": "LR",
+  "vertices": [
+   {
+    "id": "my-node",
+    "text": "Dash",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     215.8516,
+     93,
+     106.7031,
+     60
+    ]
+   },
+   {
+    "id": "node_2",
+    "text": "node_2",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     382.5781,
+     93,
+     126.75,
+     60
+    ]
+   },
+   {
+    "id": "node.3",
+    "text": "node.3",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     556.5391,
+     38,
+     121.1719,
+     60
+    ]
+   },
+   {
+    "id": "Größe",
+    "text": "Größe",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     556.5391,
+     148,
+     116.6875,
+     60
+    ]
+   },
+   {
+    "id": "end1",
+    "text": "end1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     60.25,
+     93,
+     104.5,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_my-node_node_2_0",
+    "start": "my-node",
+    "end": "node_2",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      269.2031,
+      93
+     ],
+     [
+      294.2031,
+      93
+     ],
+     [
+      319.2031,
+      93
+     ]
+    ],
+    "drawn": [
+     [
+      269.203,
+      93
+     ],
+     [
+      294.203,
+      93
+     ],
+     [
+      315.203,
+      93
+     ]
+    ]
+   },
+   {
+    "id": "L_node_2_node.3_0",
+    "start": "node_2",
+    "end": "node.3",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      430.7827,
+      63
+     ],
+     [
+      470.9531,
+      38
+     ],
+     [
+      495.9531,
+      38
+     ]
+    ],
+    "drawn": [
+     [
+      430.783,
+      63
+     ],
+     [
+      470.953,
+      38
+     ],
+     [
+      491.953,
+      38
+     ]
+    ]
+   },
+   {
+    "id": "L_node_2_Größe_0",
+    "start": "node_2",
+    "end": "Größe",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      430.7827,
+      123
+     ],
+     [
+      470.9531,
+      148
+     ],
+     [
+      498.1953,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      430.783,
+      123
+     ],
+     [
+      470.953,
+      148
+     ],
+     [
+      494.195,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_end1_my-node_0",
+    "start": "end1",
+    "end": "my-node",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      112.5,
+      93
+     ],
+     [
+      137.5,
+      93
+     ],
+     [
+      162.5,
+      93
+     ]
+    ],
+    "drawn": [
+     [
+      112.5,
+      93
+     ],
+     [
+      137.5,
+      93
+     ],
+     [
+      158.5,
+      93
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "new shapes": {
+  "text": "flowchart TD\n A@{ shape: diamond, label: \"Decide\" } --> B@{ shape: cyl, label: \"Store\" }\n B e1@--> C@{ shape: rounded }\n C --> D@{ shape: dbl-circ, label: \"Stop\" }",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "Decide",
+    "type": "diamond",
+    "labelType": "markdown",
+    "styles": [],
+    "classes": [],
+    "box": [
+     69.6328,
+     69.1328,
+     122.2656,
+     122.2656
+    ]
+   },
+   {
+    "id": "B",
+    "text": "Store",
+    "type": "cyl",
+    "labelType": "markdown",
+    "styles": [],
+    "classes": [],
+    "box": [
+     69.1328,
+     215.3072,
+     62.8125,
+     70.0832
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": "rounded",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     69.1328,
+     330.3488,
+     44.4531,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "Stop",
+    "type": "dbl-circ",
+    "labelType": "markdown",
+    "styles": [],
+    "classes": [],
+    "box": [
+     69.1328,
+     445.9269,
+     71.1563,
+     71.1563
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      69.1328,
+      130.2656
+     ],
+     [
+      69.1328,
+      155.2656
+     ],
+     [
+      69.1328,
+      180.2656
+     ]
+    ],
+    "drawn": [
+     [
+      69.133,
+      130.266
+     ],
+     [
+      69.133,
+      155.266
+     ],
+     [
+      69.133,
+      176.266
+     ]
+    ]
+   },
+   {
+    "id": "e1",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      69.1328,
+      250.3488
+     ],
+     [
+      69.1328,
+      275.3488
+     ],
+     [
+      69.1328,
+      300.3488
+     ]
+    ],
+    "drawn": [
+     [
+      69.133,
+      250.349
+     ],
+     [
+      69.133,
+      275.349
+     ],
+     [
+      69.133,
+      296.349
+     ]
+    ]
+   },
+   {
+    "id": "L_C_D_0",
+    "start": "C",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      69.1328,
+      360.3488
+     ],
+     [
+      69.1328,
+      385.3488
+     ],
+     [
+      69.1328,
+      410.3488
+     ]
+    ],
+    "drawn": [
+     [
+      69.133,
+      360.349
+     ],
+     [
+      69.133,
+      385.349
+     ],
+     [
+      69.133,
+      406.349
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "larger": {
+  "text": "graph TD\n start([Start]) --> read[/Read the file/]\n read --> ok{Valid?}\n ok -- no --> err[Report the error]\n err --> stop([Stop])\n ok -- yes --> parse[Parse]\n parse --> cache[(Cache)]\n parse --> check{More?}\n check -->|yes| read\n check -->|no| write[Write]\n cache -.-> write\n write --> log[Log]\n write --> stop\n log --> stop\n err --> log",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "start",
+    "text": "Start",
+    "type": "stadium",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     216.668,
+     30.5,
+     68.4769,
+     45
+    ]
+   },
+   {
+    "id": "read",
+    "text": "Read the file",
+    "type": "lean_right",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     216.668,
+     125.5,
+     172.2969,
+     45
+    ]
+   },
+   {
+    "id": "ok",
+    "text": "Valid?",
+    "type": "diamond",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     154.7891,
+     255.0625,
+     114.125,
+     114.125
+    ]
+   },
+   {
+    "id": "err",
+    "text": "Report the error",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     108.5859,
+     758.8281,
+     201.1719,
+     60
+    ]
+   },
+   {
+    "id": "stop",
+    "text": "Stop",
+    "type": "stadium",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     210.457,
+     971.3281,
+     67.3831,
+     45
+    ]
+   },
+   {
+    "id": "parse",
+    "text": "Parse",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     256.1602,
+     422.125,
+     112.25,
+     60
+    ]
+   },
+   {
+    "id": "cache",
+    "text": "Cache",
+    "type": "cylinder",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     246.1602,
+     590.4766,
+     72.8125,
+     72.6066
+    ]
+   },
+   {
+    "id": "check",
+    "text": "More?",
+    "type": "diamond",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     391.418,
+     590.4766,
+     116.7031,
+     116.7031
+    ]
+   },
+   {
+    "id": "write",
+    "text": "Write",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     318.5391,
+     758.8281,
+     106.3125,
+     60
+    ]
+   },
+   {
+    "id": "log",
+    "text": "Log",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     210.457,
+     868.8281,
+     93.375,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_start_read_0",
+    "start": "start",
+    "end": "read",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      217.168,
+      53.5
+     ],
+     [
+      216.668,
+      78
+     ],
+     [
+      217.168,
+      103.5
+     ]
+    ],
+    "drawn": [
+     [
+      217.168,
+      53.5
+     ],
+     [
+      216.668,
+      78
+     ],
+     [
+      217.09,
+      99.501
+     ]
+    ]
+   },
+   {
+    "id": "L_read_ok_0",
+    "start": "read",
+    "end": "ok",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      187.6201,
+      148.5
+     ],
+     [
+      154.2891,
+      173
+     ],
+     [
+      154.2891,
+      198
+     ]
+    ],
+    "drawn": [
+     [
+      187.62,
+      148.5
+     ],
+     [
+      154.289,
+      173
+     ],
+     [
+      154.289,
+      194
+     ]
+    ]
+   },
+   {
+    "id": "L_ok_err_0",
+    "start": "ok",
+    "end": "err",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "no",
+    "labelType": "text",
+    "label": [
+     22.25,
+     30
+    ],
+    "points": [
+     [
+      136.0218,
+      293.8578
+     ],
+     [
+      108.5859,
+      352.125
+     ],
+     [
+      108.5859,
+      422.125
+     ],
+     [
+      108.5859,
+      492.125
+     ],
+     [
+      108.5859,
+      590.4766
+     ],
+     [
+      108.5859,
+      688.8281
+     ],
+     [
+      108.5859,
+      728.8281
+     ]
+    ],
+    "drawn": [
+     [
+      136.022,
+      293.858
+     ],
+     [
+      108.586,
+      352.125
+     ],
+     [
+      108.586,
+      422.125
+     ],
+     [
+      108.586,
+      492.125
+     ],
+     [
+      108.586,
+      590.477
+     ],
+     [
+      108.586,
+      688.828
+     ],
+     [
+      108.586,
+      724.828
+     ]
+    ]
+   },
+   {
+    "id": "L_err_stop_0",
+    "start": "err",
+    "end": "stop",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      103.1314,
+      788.8281
+     ],
+     [
+      98.5859,
+      813.8281
+     ],
+     [
+      98.5859,
+      868.8281
+     ],
+     [
+      98.5859,
+      923.8281
+     ],
+     [
+      181.157,
+      959.1752
+     ]
+    ],
+    "drawn": [
+     [
+      103.131,
+      788.828
+     ],
+     [
+      98.586,
+      813.828
+     ],
+     [
+      98.586,
+      868.828
+     ],
+     [
+      98.586,
+      923.828
+     ],
+     [
+      177.48,
+      957.601
+     ]
+    ]
+   },
+   {
+    "id": "L_ok_parse_0",
+    "start": "ok",
+    "end": "parse",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "yes",
+    "labelType": "text",
+    "label": [
+     31.125,
+     30
+    ],
+    "points": [
+     [
+      183.51,
+      282.9041
+     ],
+     [
+      256.1602,
+      352.125
+     ],
+     [
+      256.1602,
+      392.125
+     ]
+    ],
+    "drawn": [
+     [
+      183.51,
+      282.904
+     ],
+     [
+      256.16,
+      352.125
+     ],
+     [
+      256.16,
+      388.125
+     ]
+    ]
+   },
+   {
+    "id": "L_parse_cache_0",
+    "start": "parse",
+    "end": "cache",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      251.8744,
+      452.125
+     ],
+     [
+      246.1602,
+      492.125
+     ],
+     [
+      246.1602,
+      554.1732
+     ]
+    ],
+    "drawn": [
+     [
+      251.874,
+      452.125
+     ],
+     [
+      246.16,
+      492.125
+     ],
+     [
+      246.16,
+      550.173
+     ]
+    ]
+   },
+   {
+    "id": "L_parse_check_0",
+    "start": "parse",
+    "end": "check",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      287.1797,
+      452.125
+     ],
+     [
+      328.5391,
+      492.125
+     ],
+     [
+      368.2719,
+      554.771
+     ]
+    ],
+    "drawn": [
+     [
+      287.18,
+      452.125
+     ],
+     [
+      328.539,
+      492.125
+     ],
+     [
+      366.13,
+      551.393
+     ]
+    ]
+   },
+   {
+    "id": "L_check_read_0",
+    "start": "check",
+    "end": "read",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "yes",
+    "labelType": "text",
+    "label": [
+     31.125,
+     30
+    ],
+    "points": [
+     [
+      396.3034,
+      537.5104
+     ],
+     [
+      400.918,
+      492.125
+     ],
+     [
+      400.918,
+      422.125
+     ],
+     [
+      400.918,
+      352.125
+     ],
+     [
+      400.918,
+      255.0625
+     ],
+     [
+      400.918,
+      173
+     ],
+     [
+      283.5143,
+      143.1042
+     ]
+    ],
+    "drawn": [
+     [
+      396.303,
+      537.51
+     ],
+     [
+      400.918,
+      492.125
+     ],
+     [
+      400.918,
+      422.125
+     ],
+     [
+      400.918,
+      352.125
+     ],
+     [
+      400.918,
+      255.063
+     ],
+     [
+      400.918,
+      173
+     ],
+     [
+      287.391,
+      144.091
+     ]
+    ]
+   },
+   {
+    "id": "L_check_write_0",
+    "start": "check",
+    "end": "write",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "no",
+    "labelType": "text",
+    "label": [
+     22.25,
+     30
+    ],
+    "points": [
+     [
+      390.918,
+      648.8281
+     ],
+     [
+      390.918,
+      688.8281
+     ],
+     [
+      349.5586,
+      728.8281
+     ]
+    ],
+    "drawn": [
+     [
+      390.918,
+      648.828
+     ],
+     [
+      390.918,
+      688.828
+     ],
+     [
+      352.434,
+      726.047
+     ]
+    ]
+   },
+   {
+    "id": "L_cache_write_0",
+    "start": "cache",
+    "end": "write",
+    "type": "arrow_point",
+    "stroke": "dotted",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      246.1602,
+      626.7799
+     ],
+     [
+      246.1602,
+      688.8281
+     ],
+     [
+      287.5195,
+      728.8281
+     ]
+    ],
+    "drawn": [
+     [
+      246.16,
+      626.78
+     ],
+     [
+      246.16,
+      688.828
+     ],
+     [
+      284.644,
+      726.047
+     ]
+    ]
+   },
+   {
+    "id": "L_write_log_0",
+    "start": "write",
+    "end": "log",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      276.4091,
+      788.8281
+     ],
+     [
+      241.3008,
+      813.8281
+     ],
+     [
+      227.2809,
+      838.8281
+     ]
+    ],
+    "drawn": [
+     [
+      276.409,
+      788.828
+     ],
+     [
+      241.301,
+      813.828
+     ],
+     [
+      229.237,
+      835.339
+     ]
+    ]
+   },
+   {
+    "id": "L_write_stop_0",
+    "start": "write",
+    "end": "stop",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      323.9936,
+      788.8281
+     ],
+     [
+      328.5391,
+      813.8281
+     ],
+     [
+      328.5391,
+      868.8281
+     ],
+     [
+      328.5391,
+      923.8281
+     ],
+     [
+      241.1003,
+      959.7026
+     ]
+    ],
+    "drawn": [
+     [
+      323.994,
+      788.828
+     ],
+     [
+      328.539,
+      813.828
+     ],
+     [
+      328.539,
+      868.828
+     ],
+     [
+      328.539,
+      923.828
+     ],
+     [
+      244.801,
+      958.184
+     ]
+    ]
+   },
+   {
+    "id": "L_log_stop_0",
+    "start": "log",
+    "end": "stop",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      210.457,
+      898.8281
+     ],
+     [
+      210.457,
+      923.8281
+     ],
+     [
+      210.957,
+      949.3281
+     ]
+    ],
+    "drawn": [
+     [
+      210.457,
+      898.828
+     ],
+     [
+      210.457,
+      923.828
+     ],
+     [
+      210.879,
+      945.329
+     ]
+    ]
+   },
+   {
+    "id": "L_err_log_0",
+    "start": "err",
+    "end": "log",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      147.3281,
+      788.8281
+     ],
+     [
+      179.6133,
+      813.8281
+     ],
+     [
+      193.6332,
+      838.8281
+     ]
+    ],
+    "drawn": [
+     [
+      147.328,
+      788.828
+     ],
+     [
+      179.613,
+      813.828
+     ],
+     [
+      191.677,
+      835.339
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "more links": {
+  "text": "flowchart LR; A--text---B; B---oC; C -- \"quoted -- text\" --> D & E --> F\n F-. dots .->G; G-...->H; H====>I; I<-->|both|J; J<-- both -->K; K o-- circles --o L\n v --> x1 --> oval; L-->\n M\n M -- two words here --- N",
+  "direction": "LR",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     148,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     204.1563,
+     148,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     478.6484,
+     148,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "D",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     720.9453,
+     93,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "E",
+    "text": "E",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     720.9453,
+     203,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "F",
+    "text": "F",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     844.2813,
+     148,
+     72.2188,
+     60
+    ]
+   },
+   {
+    "id": "G",
+    "text": "G",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1005.9844,
+     148,
+     75.5625,
+     60
+    ]
+   },
+   {
+    "id": "H",
+    "text": "H",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1230.9922,
+     148,
+     74.4531,
+     60
+    ]
+   },
+   {
+    "id": "I",
+    "text": "I",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1451,
+     148,
+     65.5625,
+     60
+    ]
+   },
+   {
+    "id": "J",
+    "text": "J",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1607.7188,
+     148,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "K",
+    "text": "K",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1768.3281,
+     148,
+     73.3438,
+     60
+    ]
+   },
+   {
+    "id": "L",
+    "text": "L",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     1947.2344,
+     148,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "v",
+    "text": "v",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     44.6719,
+     38,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "x1",
+    "text": "x1",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     204.1563,
+     38,
+     81.125,
+     60
+    ]
+   },
+   {
+    "id": "oval",
+    "text": "oval",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     343.0703,
+     38,
+     96.7031,
+     60
+    ]
+   },
+   {
+    "id": "M",
+    "text": "M",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     2071.1328,
+     148,
+     76.6719,
+     60
+    ]
+   },
+   {
+    "id": "N",
+    "text": "N",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     2332.3203,
+     148,
+     74.4531,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_open",
+    "stroke": "normal",
+    "length": 1,
+    "text": "text",
+    "labelType": "text",
+    "label": [
+     32.25,
+     30
+    ],
+    "points": [
+     [
+      81.3438,
+      148
+     ],
+     [
+      122.4688,
+      148
+     ],
+     [
+      167.4844,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      81.344,
+      148
+     ],
+     [
+      122.469,
+      148
+     ],
+     [
+      167.484,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_circle",
+    "stroke": "normal",
+    "length": 2,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      240.8281,
+      148
+     ],
+     [
+      269.7188,
+      148
+     ],
+     [
+      343.0703,
+      148
+     ],
+     [
+      416.4219,
+      148
+     ],
+     [
+      441.4219,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      240.828,
+      148
+     ],
+     [
+      269.719,
+      148
+     ],
+     [
+      343.07,
+      148
+     ],
+     [
+      416.422,
+      148
+     ],
+     [
+      441.422,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_C_D_0",
+    "start": "C",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "quoted -- text",
+    "labelType": "string",
+    "label": [
+     117.8438,
+     30
+    ],
+    "points": [
+     [
+      515.875,
+      131.0996
+     ],
+     [
+      599.7969,
+      93
+     ],
+     [
+      683.7188,
+      93
+     ]
+    ],
+    "drawn": [
+     [
+      515.875,
+      131.1
+     ],
+     [
+      599.797,
+      93
+     ],
+     [
+      679.719,
+      93
+     ]
+    ]
+   },
+   {
+    "id": "L_C_E_0",
+    "start": "C",
+    "end": "E",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "quoted -- text",
+    "labelType": "string",
+    "label": [
+     117.8438,
+     30
+    ],
+    "points": [
+     [
+      515.875,
+      164.9004
+     ],
+     [
+      599.7969,
+      203
+     ],
+     [
+      684.2734,
+      203
+     ]
+    ],
+    "drawn": [
+     [
+      515.875,
+      164.9
+     ],
+     [
+      599.797,
+      203
+     ],
+     [
+      680.273,
+      203
+     ]
+    ]
+   },
+   {
+    "id": "L_D_F_0",
+    "start": "D",
+    "end": "F",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      758.1719,
+      93
+     ],
+     [
+      783.1719,
+      93
+     ],
+     [
+      810.9489,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      758.172,
+      93
+     ],
+     [
+      783.172,
+      93
+     ],
+     [
+      807.976,
+      115.324
+     ]
+    ]
+   },
+   {
+    "id": "L_E_F_0",
+    "start": "E",
+    "end": "F",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      757.6172,
+      203
+     ],
+     [
+      783.1719,
+      203
+     ],
+     [
+      810.9489,
+      178
+     ]
+    ],
+    "drawn": [
+     [
+      757.617,
+      203
+     ],
+     [
+      783.172,
+      203
+     ],
+     [
+      807.976,
+      180.676
+     ]
+    ]
+   },
+   {
+    "id": "L_F_G_0",
+    "start": "F",
+    "end": "G",
+    "type": "arrow_point",
+    "stroke": "dotted",
+    "length": 1,
+    "text": "dots",
+    "labelType": "text",
+    "label": [
+     37.8125,
+     30
+    ],
+    "points": [
+     [
+      880.3906,
+      148
+     ],
+     [
+      924.2969,
+      148
+     ],
+     [
+      968.2031,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      880.391,
+      148
+     ],
+     [
+      924.297,
+      148
+     ],
+     [
+      964.203,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_G_H_0",
+    "start": "G",
+    "end": "H",
+    "type": "arrow_point",
+    "stroke": "dotted",
+    "length": 3,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1043.7656,
+      148
+     ],
+     [
+      1068.7656,
+      148
+     ],
+     [
+      1093.7656,
+      148
+     ],
+     [
+      1118.7656,
+      148
+     ],
+     [
+      1143.7656,
+      148
+     ],
+     [
+      1168.7656,
+      148
+     ],
+     [
+      1193.7656,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      1043.766,
+      148
+     ],
+     [
+      1068.766,
+      148
+     ],
+     [
+      1093.766,
+      148
+     ],
+     [
+      1118.766,
+      148
+     ],
+     [
+      1143.766,
+      148
+     ],
+     [
+      1168.766,
+      148
+     ],
+     [
+      1189.766,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_H_I_0",
+    "start": "H",
+    "end": "I",
+    "type": "arrow_point",
+    "stroke": "thick",
+    "length": 3,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1268.2188,
+      148
+     ],
+     [
+      1293.2188,
+      148
+     ],
+     [
+      1318.2188,
+      148
+     ],
+     [
+      1343.2188,
+      148
+     ],
+     [
+      1368.2188,
+      148
+     ],
+     [
+      1393.2188,
+      148
+     ],
+     [
+      1418.2188,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      1268.219,
+      148
+     ],
+     [
+      1293.219,
+      148
+     ],
+     [
+      1318.219,
+      148
+     ],
+     [
+      1343.219,
+      148
+     ],
+     [
+      1368.219,
+      148
+     ],
+     [
+      1393.219,
+      148
+     ],
+     [
+      1414.219,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_I_J_0",
+    "start": "I",
+    "end": "J",
+    "type": "double_arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "both",
+    "labelType": "text",
+    "label": [
+     38.9375,
+     30
+    ],
+    "points": [
+     [
+      1483.7813,
+      148
+     ],
+     [
+      1528.25,
+      148
+     ],
+     [
+      1572.7188,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      1487.781,
+      148
+     ],
+     [
+      1528.25,
+      148
+     ],
+     [
+      1568.719,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_J_K_0",
+    "start": "J",
+    "end": "K",
+    "type": "double_arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "both",
+    "labelType": "text",
+    "label": [
+     38.9375,
+     30
+    ],
+    "points": [
+     [
+      1642.7188,
+      148
+     ],
+     [
+      1687.1875,
+      148
+     ],
+     [
+      1731.6563,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      1646.719,
+      148
+     ],
+     [
+      1687.188,
+      148
+     ],
+     [
+      1727.656,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_K_L_0",
+    "start": "K",
+    "end": "L",
+    "type": "double_arrow_circle",
+    "stroke": "normal",
+    "length": 1,
+    "text": "circles",
+    "labelType": "text",
+    "label": [
+     56.6719,
+     30
+    ],
+    "points": [
+     [
+      1805,
+      148
+     ],
+     [
+      1858.3359,
+      148
+     ],
+     [
+      1911.6719,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      1805,
+      148
+     ],
+     [
+      1858.336,
+      148
+     ],
+     [
+      1911.672,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_v_x1_0",
+    "start": "v",
+    "end": "x1",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      79.6719,
+      38
+     ],
+     [
+      122.4688,
+      38
+     ],
+     [
+      163.5938,
+      38
+     ]
+    ],
+    "drawn": [
+     [
+      79.672,
+      38
+     ],
+     [
+      122.469,
+      38
+     ],
+     [
+      159.594,
+      38
+     ]
+    ]
+   },
+   {
+    "id": "L_x1_oval_0",
+    "start": "x1",
+    "end": "oval",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      244.7188,
+      38
+     ],
+     [
+      269.7188,
+      38
+     ],
+     [
+      294.7188,
+      38
+     ]
+    ],
+    "drawn": [
+     [
+      244.719,
+      38
+     ],
+     [
+      269.719,
+      38
+     ],
+     [
+      290.719,
+      38
+     ]
+    ]
+   },
+   {
+    "id": "L_L_M_0",
+    "start": "L",
+    "end": "M",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      1982.7969,
+      148
+     ],
+     [
+      2007.7969,
+      148
+     ],
+     [
+      2032.7969,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      1982.797,
+      148
+     ],
+     [
+      2007.797,
+      148
+     ],
+     [
+      2028.797,
+      148
+     ]
+    ]
+   },
+   {
+    "id": "L_M_N_0",
+    "start": "M",
+    "end": "N",
+    "type": "arrow_open",
+    "stroke": "normal",
+    "length": 1,
+    "text": "two words here",
+    "labelType": "text",
+    "label": [
+     135.625,
+     30
+    ],
+    "points": [
+     [
+      2109.4688,
+      148
+     ],
+     [
+      2202.2813,
+      148
+     ],
+     [
+      2295.0938,
+      148
+     ]
+    ],
+    "drawn": [
+     [
+      2109.469,
+      148
+     ],
+     [
+      2202.281,
+      148
+     ],
+     [
+      2295.094,
+      148
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "more words": {
+  "text": "graph TD\n A[\"`some **bold** text`\"] --> B[path/to/file, ok: yes?]\n B --> C(it's 100% #1 & more)\n C --> D[end]\n %% nothing\n D --> graphs[\"a [b] {c}\"]\n subgraphs --> D\n classy --> styled\n click A call back() \"tip\"\n A --> v1.2_x",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "A",
+    "text": "some **bold** text",
+    "type": "square",
+    "labelType": "markdown",
+    "styles": [],
+    "classes": [
+     "clickable"
+    ],
+    "box": [
+     241.1523,
+     38,
+     194.4844,
+     60
+    ]
+   },
+   {
+    "id": "B",
+    "text": "path/to/file, ok: yes?",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     126.9453,
+     148,
+     237.8906,
+     60
+    ]
+   },
+   {
+    "id": "C",
+    "text": "it's 100% #1 & more",
+    "type": "round",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     126.9453,
+     258,
+     208.3594,
+     60
+    ]
+   },
+   {
+    "id": "D",
+    "text": "end",
+    "type": "square",
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     242.3867,
+     368,
+     93.375,
+     60
+    ]
+   },
+   {
+    "id": "graphs",
+    "text": "a [b] {c}",
+    "type": "square",
+    "labelType": "string",
+    "styles": [],
+    "classes": [],
+    "box": [
+     242.3867,
+     478,
+     127.8438,
+     60
+    ]
+   },
+   {
+    "id": "subgraphs",
+    "text": "subgraphs",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     357.8281,
+     258,
+     153.4063,
+     60
+    ]
+   },
+   {
+    "id": "classy",
+    "text": "classy",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     540.6719,
+     38,
+     115.5781,
+     60
+    ]
+   },
+   {
+    "id": "styled",
+    "text": "styled",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     540.6719,
+     148,
+     112.25,
+     60
+    ]
+   },
+   {
+    "id": "v1.2_x",
+    "text": "v1.2_x",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     355.3594,
+     148,
+     118.9375,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_A_B_0",
+    "start": "A",
+    "end": "B",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      178.8576,
+      68
+     ],
+     [
+      126.9453,
+      93
+     ],
+     [
+      126.9453,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      178.858,
+      68
+     ],
+     [
+      126.945,
+      93
+     ],
+     [
+      126.945,
+      114
+     ]
+    ]
+   },
+   {
+    "id": "L_B_C_0",
+    "start": "B",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      126.9453,
+      178
+     ],
+     [
+      126.9453,
+      203
+     ],
+     [
+      126.9453,
+      228
+     ]
+    ],
+    "drawn": [
+     [
+      126.945,
+      178
+     ],
+     [
+      126.945,
+      203
+     ],
+     [
+      126.945,
+      224
+     ]
+    ]
+   },
+   {
+    "id": "L_C_D_0",
+    "start": "C",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      126.9453,
+      288
+     ],
+     [
+      126.9453,
+      313
+     ],
+     [
+      195.6992,
+      345.7566
+     ]
+    ],
+    "drawn": [
+     [
+      126.945,
+      288
+     ],
+     [
+      126.945,
+      313
+     ],
+     [
+      192.088,
+      344.036
+     ]
+    ]
+   },
+   {
+    "id": "L_D_graphs_0",
+    "start": "D",
+    "end": "graphs",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      242.3867,
+      398
+     ],
+     [
+      242.3867,
+      423
+     ],
+     [
+      242.3867,
+      448
+     ]
+    ],
+    "drawn": [
+     [
+      242.387,
+      398
+     ],
+     [
+      242.387,
+      423
+     ],
+     [
+      242.387,
+      444
+     ]
+    ]
+   },
+   {
+    "id": "L_subgraphs_D_0",
+    "start": "subgraphs",
+    "end": "D",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      357.8281,
+      288
+     ],
+     [
+      357.8281,
+      313
+     ],
+     [
+      289.0742,
+      345.7566
+     ]
+    ],
+    "drawn": [
+     [
+      357.828,
+      288
+     ],
+     [
+      357.828,
+      313
+     ],
+     [
+      292.685,
+      344.036
+     ]
+    ]
+   },
+   {
+    "id": "L_classy_styled_0",
+    "start": "classy",
+    "end": "styled",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      540.6719,
+      68
+     ],
+     [
+      540.6719,
+      93
+     ],
+     [
+      540.6719,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      540.672,
+      68
+     ],
+     [
+      540.672,
+      93
+     ],
+     [
+      540.672,
+      114
+     ]
+    ]
+   },
+   {
+    "id": "L_A_v1.2_x_0",
+    "start": "A",
+    "end": "v1.2_x",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      303.4471,
+      68
+     ],
+     [
+      355.3594,
+      93
+     ],
+     [
+      355.3594,
+      118
+     ]
+    ],
+    "drawn": [
+     [
+      303.447,
+      68
+     ],
+     [
+      355.359,
+      93
+     ],
+     [
+      355.359,
+      114
+     ]
+    ]
+   }
+  ],
+  "subgraphs": []
+ },
+ "more subgraphs": {
+  "text": "flowchart TB\n subgraph \"Two words\"\n a --> b\n end\n subgraph s2 [\"Quoted (title)\"]\n direction LR\n c --> d\n c --> e\n end\n subgraph Three words here\n f\n end\n b --> c\n s2 --> f\n f --> f\n a --> a\n style s2 fill:#eee\n class s2 k",
+  "direction": "TB",
+  "vertices": [
+   {
+    "id": "a",
+    "text": "a",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     603.1469,
+     63,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "b",
+    "text": "b",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     517.5344,
+     173,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "c",
+    "text": "c",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     235.2844,
+     308,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "d",
+    "text": "d",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     235.2844,
+     468,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "e",
+    "text": "e",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     356.4094,
+     468,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "f",
+    "text": "f",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     76.9406,
+     468,
+     65.5625,
+     60
+    ]
+   },
+   {
+    "id": "s2",
+    "text": "s2",
+    "type": null,
+    "labelType": "text",
+    "styles": [
+     "fill:#eee"
+    ],
+    "classes": [
+     "k"
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_a_b_0",
+    "start": "a",
+    "end": "b",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      567.5844,
+      85.8464
+     ],
+     [
+      517.5344,
+      118
+     ],
+     [
+      517.5344,
+      143
+     ]
+    ],
+    "drawn": [
+     [
+      567.584,
+      85.846
+     ],
+     [
+      517.534,
+      118
+     ],
+     [
+      517.534,
+      139
+     ]
+    ]
+   },
+   {
+    "id": "L_c_d_0",
+    "start": "c",
+    "end": "d",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      235.2844,
+      338
+     ],
+     [
+      235.2844,
+      363
+     ],
+     [
+      235.2844,
+      388
+     ],
+     [
+      235.2844,
+      413
+     ],
+     [
+      235.2844,
+      438
+     ]
+    ],
+    "drawn": [
+     [
+      235.284,
+      338
+     ],
+     [
+      235.284,
+      363
+     ],
+     [
+      235.284,
+      388
+     ],
+     [
+      235.284,
+      413
+     ],
+     [
+      235.284,
+      434
+     ]
+    ]
+   },
+   {
+    "id": "L_c_e_0",
+    "start": "c",
+    "end": "e",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      270.2844,
+      323.8927
+     ],
+     [
+      356.4094,
+      363
+     ],
+     [
+      356.4094,
+      388
+     ],
+     [
+      356.4094,
+      413
+     ],
+     [
+      356.4094,
+      438
+     ]
+    ],
+    "drawn": [
+     [
+      270.284,
+      323.893
+     ],
+     [
+      356.409,
+      363
+     ],
+     [
+      356.409,
+      388
+     ],
+     [
+      356.409,
+      413
+     ],
+     [
+      356.409,
+      434
+     ]
+    ]
+   },
+   {
+    "id": "L_b_c_0",
+    "start": "b",
+    "end": "c",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      517.5344,
+      203
+     ],
+     [
+      517.5344,
+      228
+     ],
+     [
+      517.5344,
+      253
+     ],
+     [
+      270.2844,
+      301.1798
+     ]
+    ],
+    "drawn": [
+     [
+      517.534,
+      203
+     ],
+     [
+      517.534,
+      228
+     ],
+     [
+      517.534,
+      253
+     ],
+     [
+      274.211,
+      300.415
+     ]
+    ]
+   },
+   {
+    "id": "L_s2_f_0",
+    "start": "s2",
+    "end": "f",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      164.7219,
+      353.7972
+     ],
+     [
+      200.0031,
+      363
+     ],
+     [
+      200.0031,
+      388
+     ],
+     [
+      200.0031,
+      413
+     ],
+     [
+      109.7219,
+      453.3492
+     ]
+    ],
+    "drawn": [
+     [
+      164.722,
+      437.581
+     ],
+     [
+      113.567,
+      452.247
+     ]
+    ]
+   },
+   {
+    "id": "L_f_f_0",
+    "start": "f",
+    "end": "f",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      67.4669,
+      498
+     ],
+     [
+      58.9406,
+      525
+     ],
+     [
+      94.9406,
+      525
+     ],
+     [
+      86.4143,
+      498
+     ]
+    ],
+    "drawn": [
+     [
+      67.467,
+      498
+     ],
+     [
+      58.941,
+      525
+     ],
+     [
+      94.941,
+      525
+     ],
+     [
+      87.619,
+      501.814
+     ]
+    ]
+   },
+   {
+    "id": "L_a_a_0",
+    "start": "a",
+    "end": "a",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      593.6732,
+      93
+     ],
+     [
+      585.1469,
+      120
+     ],
+     [
+      621.1469,
+      120
+     ],
+     [
+      612.6206,
+      93
+     ]
+    ],
+    "drawn": [
+     [
+      593.673,
+      93
+     ],
+     [
+      585.147,
+      120
+     ],
+     [
+      621.147,
+      120
+     ],
+     [
+      613.825,
+      96.814
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "subGraph0",
+    "title": "Two words",
+    "nodes": [
+     "b",
+     "a"
+    ],
+    "dir": null,
+    "box": [
+     560.3406,
+     185.5,
+     226.7375,
+     355
+    ],
+    "label": [
+     95.5938,
+     30
+    ]
+   },
+   {
+    "id": "s2",
+    "title": "Quoted (title)",
+    "nodes": [
+     "d",
+     "c",
+     "e"
+    ],
+    "dir": "LR",
+    "box": [
+     295.8469,
+     388,
+     262.25,
+     270
+    ],
+    "label": [
+     115.6094,
+     30
+    ]
+   },
+   {
+    "id": "subGraph2",
+    "title": "Three words here",
+    "nodes": [
+     "f"
+    ],
+    "dir": null,
+    "box": [
+     76.3609,
+     530.6,
+     164.75,
+     235.2
+    ],
+    "label": [
+     156.75,
+     30
+    ]
+   }
+  ]
+ },
+ "one inside linked": {
+  "text": "graph LR\n subgraph A\n direction TB\n subgraph B\n x --> y\n end\n z\n end\n subgraph C\n subgraph D\n p --> q\n end\n end\n A --> C\n B --> z\n C --> w",
+  "direction": "LR",
+  "vertices": [
+   {
+    "id": "x",
+    "text": "x",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     128,
+     110.5,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "y",
+    "text": "y",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     298,
+     110.5,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "z",
+    "text": "z",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     213,
+     280.5,
+     70,
+     60
+    ]
+   },
+   {
+    "id": "p",
+    "text": "p",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     588.5625,
+     178,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "q",
+    "text": "q",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     759.6875,
+     178,
+     71.125,
+     60
+    ]
+   },
+   {
+    "id": "A",
+    "text": "A",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "C",
+    "text": "C",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "B",
+    "text": "B",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": []
+   },
+   {
+    "id": "w",
+    "text": "w",
+    "type": null,
+    "labelType": "text",
+    "styles": [],
+    "classes": [],
+    "box": [
+     967.4766,
+     178,
+     74.4531,
+     60
+    ]
+   }
+  ],
+  "classes": {},
+  "edges": [
+   {
+    "id": "L_x_y_0",
+    "start": "x",
+    "end": "y",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      163,
+      110.5
+     ],
+     [
+      213,
+      110.5
+     ],
+     [
+      263,
+      110.5
+     ]
+    ],
+    "drawn": [
+     [
+      163,
+      110.5
+     ],
+     [
+      213,
+      110.5
+     ],
+     [
+      259,
+      110.5
+     ]
+    ]
+   },
+   {
+    "id": "L_p_q_0",
+    "start": "p",
+    "end": "q",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      624.125,
+      178
+     ],
+     [
+      674.125,
+      178
+     ],
+     [
+      724.125,
+      178
+     ]
+    ],
+    "drawn": [
+     [
+      624.125,
+      178
+     ],
+     [
+      674.125,
+      178
+     ],
+     [
+      720.125,
+      178
+     ]
+    ]
+   },
+   {
+    "id": "L_A_C_0",
+    "start": "A",
+    "end": "C",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      418,
+      178
+     ],
+     [
+      443,
+      178
+     ],
+     [
+      468,
+      178
+     ]
+    ],
+    "drawn": [
+     [
+      418,
+      178
+     ],
+     [
+      443,
+      178
+     ],
+     [
+      464,
+      178
+     ]
+    ]
+   },
+   {
+    "id": "L_B_z_0",
+    "start": "B",
+    "end": "z",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      213,
+      175.5
+     ],
+     [
+      213,
+      213
+     ],
+     [
+      213,
+      250.5
+     ]
+    ],
+    "drawn": [
+     [
+      213,
+      175.5
+     ],
+     [
+      213,
+      213
+     ],
+     [
+      213,
+      246.5
+     ]
+    ]
+   },
+   {
+    "id": "L_C_w_0",
+    "start": "C",
+    "end": "w",
+    "type": "arrow_point",
+    "stroke": "normal",
+    "length": 1,
+    "text": "",
+    "labelType": "text",
+    "label": [
+     0,
+     0
+    ],
+    "points": [
+     [
+      880.25,
+      178
+     ],
+     [
+      905.25,
+      178
+     ],
+     [
+      930.25,
+      178
+     ]
+    ],
+    "drawn": [
+     [
+      880.25,
+      178
+     ],
+     [
+      905.25,
+      178
+     ],
+     [
+      926.25,
+      178
+     ]
+    ]
+   }
+  ],
+  "subgraphs": [
+   {
+    "id": "B",
+    "title": "B",
+    "nodes": [
+     "y",
+     "x"
+    ],
+    "dir": null,
+    "box": [
+     213,
+     110.5,
+     340,
+     130
+    ],
+    "label": [
+     13.3438,
+     30
+    ]
+   },
+   {
+    "id": "A",
+    "title": "A",
+    "nodes": [
+     "B",
+     "z"
+    ],
+    "dir": "TB",
+    "box": [
+     213,
+     178,
+     410,
+     340
+    ],
+    "label": [
+     13.3438,
+     30
+    ]
+   },
+   {
+    "id": "D",
+    "title": "D",
+    "nodes": [
+     "q",
+     "p"
+    ],
+    "dir": null,
+    "box": [
+     674.125,
+     178,
+     342.25,
+     130
+    ],
+    "label": [
+     14.4531,
+     30
+    ]
+   },
+   {
+    "id": "C",
+    "title": "C",
+    "nodes": [
+     "D"
+    ],
+    "dir": null,
+    "box": [
+     674.125,
+     178,
+     412.25,
+     205
+    ],
+    "label": [
+     14.4531,
+     30
+    ]
+   }
+  ]
+ }
+}

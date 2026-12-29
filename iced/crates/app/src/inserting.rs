@@ -1,6 +1,7 @@
 //! Putting things on the canvas from outside it: the image tool (a file
 //! from the desktop's picker, in the middle of the view), and Ctrl+V of
-//! Excalidraw shapes, cells (`charts.rs`), plain text or an image.
+//! Excalidraw shapes, cells (`charts.rs`), a Mermaid flowchart, plain text or
+//! an image.
 
 use crate::exporting::off_thread;
 use crate::{images, App, Message};
@@ -72,16 +73,53 @@ impl App {
                 let h = f64::from(self.size.height);
                 let max = (h - 120.0).max(160.0).min((h * 0.5).floor() / zoom);
                 self.tabs[i].doc.editor.insert_image(&file, at, max);
-                if i != self.active {
-                    // Only the tab in view is brought up to date (and marked
-                    // for autosave) after each message.
-                    let active = std::mem::replace(&mut self.active, i);
-                    let _ = self.sync();
-                    self.active = active;
-                }
+                self.changed_behind(i);
             }
             Err(e) if pasted => self.status = Some(e),
             Err(e) => self.report_error(e),
+        }
+    }
+
+    /// Only the tab in view is brought up to date (and marked for autosave)
+    /// after each message: this does it for `i`, changed out of view.
+    fn changed_behind(&mut self, i: usize) {
+        if i != self.active {
+            let active = std::mem::replace(&mut self.active, i);
+            let _ = self.sync();
+            self.active = active;
+        }
+    }
+
+    /// A large flowchart takes seconds to lay out: on a thread of its own.
+    fn lay_out(&mut self, diagram: editor::Diagram, text: String) -> Task<Message> {
+        let (tab, at) = (self.tab().id.clone(), self.pointer);
+        // The canvas is the theme's, so Excalidraw's black may not show.
+        let stroke = self.active_theme().colors.stroke.clone();
+        self.status = Some("Drawing the flowchart…".into());
+        Task::perform(off_thread(move || diagram.draw(&stroke)), move |made| {
+            Message::DiagramReady(tab.clone(), made.filter(|m| !m.is_empty()).ok_or_else(|| text.clone()), at)
+        })
+    }
+
+    /// The flowchart is ready: on the canvas of the tab it was pasted in,
+    /// centred on where the pointer was.
+    pub fn diagram_ready(&mut self, tab: &str, result: Result<Vec<serde_json::Value>, String>, at: [f64; 2]) {
+        self.status = None;
+        let Some(i) = self.position(tab) else {
+            self.status = Some("The flowchart was not added: its drawing was closed".into());
+            return;
+        };
+        match result {
+            Ok(elements) => {
+                self.tabs[i].doc.editor.insert_chart(&elements, at);
+                self.changed_behind(i);
+            }
+            Err(text) => {
+                if i == self.active {
+                    self.paste_as_text(&text, false);
+                }
+                self.status = Some("The flowchart could not be drawn".into());
+            }
         }
     }
 
@@ -100,7 +138,8 @@ impl App {
         }
     }
 
-    /// Ctrl+V: Excalidraw shapes, else cells as a chart, else text, else an image on the clipboard.
+    /// Ctrl+V: Excalidraw shapes, else cells as a chart, else a
+    /// flowchart, else text, else an image on the clipboard.
     pub fn paste(&mut self, text: Option<String>) -> Task<Message> {
         let at = self.pointer;
         let text = text.unwrap_or_default();
@@ -110,6 +149,18 @@ impl App {
         }
         if let Some(sheet) = editor::Spreadsheet::parse(&text) {
             return self.offer_charts(text, &sheet);
+        }
+        match editor.diagram(&text) {
+            Ok(diagram) => return self.lay_out(diagram, text),
+            Err(editor::DiagramError::NotAChart) => {}
+            Err(e) => {
+                self.paste_as_text(&text, false);
+                self.status = Some(match e {
+                    editor::DiagramError::Line(n) => format!("Pasted as text: line {n} of the flowchart could not be read"),
+                    _ => "Pasted as text: the flowchart is too large".into(),
+                });
+                return Task::none();
+            }
         }
         if !text.trim().is_empty() {
             self.paste_as_text(&text, false);
