@@ -13,6 +13,8 @@
 #![forbid(unsafe_code)]
 
 mod embed;
+mod painter;
+pub use painter::Painter;
 mod svg_image;
 pub use svg_image::{svg_rgba, svg_size};
 
@@ -38,6 +40,26 @@ pub struct Font {
     pub data: &'static [u8],
 }
 
+/// A font that is not the app's, for characters its own lack.
+#[derive(Clone)]
+pub struct Spare {
+    pub family: String,
+    pub data: Arc<dyn AsRef<[u8]> + Send + Sync>,
+}
+
+/// Part of a line of text drawn in one font: the line's own, or another.
+#[derive(Clone)]
+pub struct Piece {
+    pub range: std::ops::Range<usize>,
+    /// Where it starts from the line's left end, in font sizes.
+    pub x: f64,
+    pub spare: Option<Spare>,
+}
+
+/// A line of text in this font family as the canvas draws it: its pieces and
+/// its width in font sizes. No pieces if it is all in its own font.
+pub type SpareOf<'a> = &'a dyn Fn(&str, f64) -> (Vec<Piece>, f64);
+
 /// What to export.
 pub struct Export<'a> {
     pub scene: &'a Scene,
@@ -49,6 +71,8 @@ pub struct Export<'a> {
     pub transparent: bool,
     /// The bundled font for an Excalidraw font family id.
     pub font: &'a dyn Fn(f64) -> Option<Font>,
+    /// In a PNG only: an SVG leaves the choice to what shows it.
+    pub spare: SpareOf<'a>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -337,6 +361,42 @@ impl Export<'_> {
         Ok((svg, width, height))
     }
 
+    /// A line of text as `<text>` elements: one, or for resvg one for each
+    /// font, where the canvas has it. In one element, usvg puts together what
+    /// it shapes with each font, and glyphs that do not match up are lost, or
+    /// it panics.
+    #[allow(clippy::too_many_arguments)]
+    fn line(&self, out: &mut String, line: &str, id: f64, family: &str, size: f64, at: [f64; 2], anchor: &str, rtl: bool, look: &str, mode: Mode) {
+        let mut put = |text: &str, family: &str, x: f64, anchor: &str, rtl: bool| {
+            write!(
+                out,
+                r#"<text x="{}" y="{}" font-family="{}" font-size="{}px" text-anchor="{anchor}" style="white-space: pre;" xml:space="preserve" direction="{}" dominant-baseline="alphabetic"{look}>{}</text>"#,
+                n(x),
+                n(at[1]),
+                escape(family),
+                n(size),
+                if rtl { "rtl" } else { "ltr" },
+                escape(text)
+            )
+            .unwrap();
+        };
+        let (pieces, width) = if mode == Mode::Raster { (self.spare)(line, id) } else { (Vec::new(), 0.0) };
+        if pieces.is_empty() {
+            return put(line, family, at[0], anchor, rtl);
+        }
+        let left = at[0]
+            - match (anchor, rtl) {
+                ("middle", _) => width * size / 2.0,
+                ("end", false) | ("start", true) => width * size,
+                _ => 0.0,
+            };
+        for p in pieces {
+            let Some(text) = line.get(p.range) else { continue };
+            let spare = p.spare.map(|s| format!("'{}'", s.family));
+            put(text, spare.as_deref().unwrap_or(family), left + p.x * size, "start", false);
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn item(
         &self,
@@ -385,22 +445,15 @@ impl Export<'_> {
                     Align::Left => "start",
                 };
                 used.entry(t.font_family as i64).or_default().extend(whole.chars().filter(|c| *c != '\n'));
+                let mut look = format!(r#" fill="{}""#, hex(t.color));
+                if opacity(t.color) < 1.0 {
+                    // Emoji have colours of their own, not the fill.
+                    let what = if mode == Mode::Raster { "opacity" } else { "fill-opacity" };
+                    write!(look, r#" {what}="{}""#, opacity(t.color)).unwrap();
+                }
                 for (i, line) in t.lines.iter().enumerate() {
-                    write!(
-                        out,
-                        r#"<text x="{}" y="{}" font-family="{}" font-size="{}px" fill="{}" text-anchor="{anchor}" style="white-space: pre;" xml:space="preserve" direction="{}" dominant-baseline="alphabetic""#,
-                        n(t.x),
-                        n(i as f64 * t.line_height_px + t.baseline),
-                        escape(&family),
-                        n(t.font_size),
-                        hex(t.color),
-                        if rtl { "rtl" } else { "ltr" }
-                    )
-                    .unwrap();
-                    if opacity(t.color) < 1.0 {
-                        write!(out, r#" fill-opacity="{}""#, opacity(t.color)).unwrap();
-                    }
-                    write!(out, ">{}</text>", escape(line)).unwrap();
+                    let at = [t.x, i as f64 * t.line_height_px + t.baseline];
+                    self.line(out, line, t.font_family, &family, t.font_size, at, anchor, rtl, &look, mode);
                 }
             }
             Item::Image { file_id, width, height, crop, corner_radius } => {
@@ -463,14 +516,8 @@ impl Export<'_> {
                         Mode::File => excalidraw_family(2.0).1.to_owned(),
                         Mode::Raster => (self.font)(2.0).map_or("sans-serif".to_owned(), |f| f.family.to_owned()),
                     };
-                    write!(
-                        out,
-                        r##"<text x="0" y="-{}" font-family="{}" font-size="{FRAME_NAME_SIZE}px" fill="#999999" style="white-space: pre;" xml:space="preserve">{}</text>"##,
-                        n(3.0 + FRAME_NAME_SIZE * 0.25),
-                        escape(&family),
-                        escape(name)
-                    )
-                    .unwrap();
+                    let at = [0.0, -(3.0 + FRAME_NAME_SIZE * 0.25)];
+                    self.line(out, name, 2.0, &family, FRAME_NAME_SIZE, at, "start", false, r##" fill="#999999""##, mode);
                 }
             }
         }
@@ -498,12 +545,7 @@ impl Export<'_> {
             return Err(too_large);
         }
         let mut db = resvg::usvg::fontdb::Database::new();
-        let mut loaded = HashSet::new();
-        // Characters a text's own font lacks, which a browser (and the
-        // canvas) would take from Excalifont, the one with CJK glyphs.
-        let mut missing = BTreeSet::new();
-        let spare = (self.font)(FALLBACK_FAMILY);
-        let spare_face = spare.and_then(|f| ttf_parser::Face::parse(f.data, 0).ok());
+        let (mut loaded, mut spares) = (HashSet::new(), HashSet::new());
         for e in self.elements() {
             let (family, text): (f64, std::borrow::Cow<'_, str>) = match (&e.text, e.kind) {
                 (Some(t), _) => (t.font_family, t.text.as_str().into()),
@@ -514,25 +556,18 @@ impl Export<'_> {
             if loaded.insert(font.family) {
                 db.load_font_source(resvg::usvg::fontdb::Source::Binary(Arc::new(font.data)));
             }
-            if let (Ok(face), Some(spare)) = (ttf_parser::Face::parse(font.data, 0), &spare_face) {
-                missing.extend(text.chars().filter(|c| !c.is_whitespace() && face.glyph_index(*c).is_none() && spare.glyph_index(*c).is_some()));
-            }
-        }
-        // resvg's own fallback sets a whole line in the fallback font when
-        // that font has every character of it, as Excalifont has the Latin
-        // ones: given a font of only the missing characters, under a name of
-        // its own, it falls back one character at a time instead.
-        let mut fallback = None;
-        if let (false, Some(spare)) = (missing.is_empty(), spare) {
-            if let Ok(data) = fontmerge::subset_named(spare.data, missing.iter().copied(), Some("Excalidraw Fallback")) {
-                fallback = db.load_font_source(resvg::usvg::fontdb::Source::Binary(Arc::new(data))).first().copied();
+            for spare in text.lines().flat_map(|line| (self.spare)(line, family).0).filter_map(|p| p.spare) {
+                if spares.insert(spare.family) {
+                    db.load_font_source(resvg::usvg::fontdb::Source::Binary(spare.data));
+                }
             }
         }
         let mut options = resvg::usvg::Options {
             fontdb: Arc::new(db),
             ..resvg::usvg::Options::default()
         };
-        options.font_resolver.select_fallback = Box::new(move |_, used, _| fallback.filter(|id| !used.contains(id)));
+        // Every piece says its font (`line`).
+        options.font_resolver.select_fallback = Box::new(|_, _, _| None);
         // Images come inline or not at all: an image inside a drawing must
         // not reach for a file on this machine.
         options.image_href_resolver.resolve_string = Box::new(|_, _| None);
@@ -585,8 +620,6 @@ fn straight(pixmap: resvg::tiny_skia::Pixmap) -> (u32, u32, Vec<u8>) {
 }
 
 const FRAME_RADIUS: f64 = 8.0;
-/// Excalifont: where a character no other font has is looked for.
-const FALLBACK_FAMILY: f64 = 5.0;
 const FRAME_NAME_SIZE: f64 = 14.0;
 
 /// The `.excalidraw` JSON of what `only` picks out of `scene` (all of it if

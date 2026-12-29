@@ -502,7 +502,7 @@ impl App {
             crate::exporting::off_thread(move || {
                 todo.into_iter()
                     .filter_map(|(id, scene)| {
-                        let x = export::Export { scene: &scene, only: None, canvas: &canvas, transparent: true, font: &crate::paint::export_font };
+                        let x = export::Export { scene: &scene, only: None, canvas: &canvas, transparent: true, font: &crate::paint::export_font, spare: &crate::glyphs::spare };
                         let (w, h, rgba) = x.thumbnail(side, 2.0).ok()?;
                         Some((id, w, h, rgba))
                     })

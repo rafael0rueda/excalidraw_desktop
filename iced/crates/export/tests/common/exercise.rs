@@ -12,7 +12,7 @@ pub fn exercise(text: &str, png: bool) {
         let _ = render::prepare(e, &scene, "#ffffff");
     }
     let export = |scene: &Scene| {
-        let x = export::Export { scene, only: None, canvas: "#ffffff", transparent: false, font: &|_| None };
+        let x = export::Export { scene, only: None, canvas: "#ffffff", transparent: false, font: &|_| None, spare: &|_, _| (Vec::new(), 0.0) };
         let _ = x.svg(None);
         if png {
             let _ = x.png(0.25, None);

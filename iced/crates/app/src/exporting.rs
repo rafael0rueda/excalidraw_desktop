@@ -59,6 +59,7 @@ impl Job {
             canvas: &self.canvas,
             transparent: self.prefs.transparent,
             font: &crate::paint::export_font,
+            spare: &crate::glyphs::spare,
         }
     }
 
@@ -255,6 +256,7 @@ impl App {
 /// comparing with Excalidraw's own exports.
 pub fn export_cli(out: &str, drawing: Option<&std::path::Path>, theme: Option<&str>) -> Result<(), String> {
     let path = drawing.ok_or("--export needs a drawing")?;
+    crate::load_fonts();
     let scene = crate::doc::read(path)?;
     let canvas = match theme {
         Some(id) => crate::theme::Themes::fixed(id).chosen().colors.canvas,

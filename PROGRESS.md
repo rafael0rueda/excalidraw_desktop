@@ -94,6 +94,8 @@ both are released as **0.8.1** (Rafa's choice of number).
 `iced-phase-19`). Tried by Rafa as 0.9.0~rc3; released as **0.9.0**. No JavaScript: `iced/crates/mermaid` reads
 the text and is a port of dagre; `editor/src/diagram.rs` makes the shapes.
 `node iced/crates/mermaid/tests/gen-mermaid-js.mjs` makes its reference again.
+After 0.9.0, branch `iced-missing-glyphs`: emoji and symbols the drawing fonts
+lack are drawn (`app/src/glyphs.rs`, `export/src/painter.rs`), to be tried by Rafa.
 Still missing: Mermaid's other diagrams, which are pasted as text.
 
 ## Decisions already made (do not re-litigate)

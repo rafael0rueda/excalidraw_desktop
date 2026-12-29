@@ -26,11 +26,6 @@ const FAMILIES: &[(&str, &[&str])] = &[
     ("Liberation", &[]),
 ];
 
-/// The OS/2 weight class, which font matching compares with the one asked for.
-fn weight(ttf: &[u8]) -> u16 {
-    ttf_parser::Face::parse(ttf, 0).map_or(400, |f| f.weight().to_number())
-}
-
 /// Whether this file covers Basic Latin: letters and digits.
 fn covers_latin(ttf: &[u8]) -> bool {
     let Ok(face) = ttf_parser::Face::parse(ttf, 0) else {
@@ -85,7 +80,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", src.display());
 
     let mut table = String::from("/// (family name, TrueType bytes), merged by build.rs.\npub const FONTS: &[(&str, &[u8])] = &[\n");
-    let mut names = String::from("/// (directory, family name, weight) of each bundled family.\npub const FAMILY_NAMES: &[(&str, &str, u16)] = &[\n");
+    let mut names = String::from("/// (directory, family name) of each bundled family.\npub const FAMILY_NAMES: &[(&str, &str)] = &[\n");
     for (family, extra) in FAMILIES {
         let mut files = decoded(&src.join(family));
         let Some(latin) = files.iter().position(|f| covers_latin(f)) else {
@@ -113,7 +108,7 @@ fn main() {
             target.display().to_string()
         )
         .unwrap();
-        writeln!(names, "    ({family:?}, {name:?}, {}),", weight(&merged)).unwrap();
+        writeln!(names, "    ({family:?}, {name:?}),").unwrap();
     }
     table.push_str("];\n");
     names.push_str("];\n");

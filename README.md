@@ -448,6 +448,10 @@ file** — saving stays something you ask for.
 - **Of Mermaid's diagrams, only flowcharts are drawn.** The others (sequence,
   class and so on) are pasted as text. The lists in
   [docs/iced-port/PLAN.md](docs/iced-port/PLAN.md) have the details.
+- **Characters the drawing fonts lack** (emoji, some symbols and scripts) come
+  from the fonts installed on your system, on the canvas and in PNGs. An exported
+  SVG does not carry those: whatever shows it picks its own. Emoji are not shown
+  in the app's own menus and tab names.
 - **Embedded web content is not shown,** only a placeholder with its link.
 - **A second launch may not raise the window on Wayland.** The drawing does open
   as a new tab, but the compositor may refuse to bring the window forward.

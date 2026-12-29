@@ -23,6 +23,8 @@ excalidraw-desktop-core = { path = "../core" }
 editor = { path = "../editor" }
 export = { path = "../export" }
 base64 = "0.22"
+# In the signature of cosmic-text's `Fallback`, which does not export it.
+unicode-script = "0.5"
 # File dialogs through the XDG desktop portal: no GTK.
 # 0.18 needs Rust 1.92, above `rust-version`.
 rfd = "0.17"
