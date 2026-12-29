@@ -107,7 +107,8 @@ with the theme's canvas.
 Mermaid's other diagrams (mindmap, Gantt, pie and so on) are pasted as text, and the
 status line says so (branch `iced-mermaid-kinds`, released as **0.9.3**); Rafa does not need
 them. Messages were hidden under the properties panel: branch `iced-toasts` shows them
-in a box at the bottom for 8 seconds, as Excalidraw's toasts. Excalidraw has no shapes for them either: it inserts them as a picture.
+in a box at the bottom for 8 seconds, as Excalidraw's toasts. Tried by Rafa as
+0.9.4~rc1; released as **0.9.4**. Excalidraw has no shapes for them either: it inserts them as a picture.
 
 ## Decisions already made (do not re-litigate)
 

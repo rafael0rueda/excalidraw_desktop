@@ -70,17 +70,17 @@ The packages are not published anywhere; build them first with
 `iced/packaging/package.sh` (see [Building from source](#building-from-source)).
 It writes both into `iced/target/packages/`.
 
-The commands name version 0.9.3. If you built a different version, use the one
+The commands name version 0.9.4. If you built a different version, use the one
 in `package.json`. Earlier builds stay in that directory, so check you pick the
 newest file.
 
 ```bash
 # Fedora
-sudo dnf install iced/target/packages/excalidraw-desktop-0.9.3-1.x86_64.rpm
+sudo dnf install iced/target/packages/excalidraw-desktop-0.9.4-1.x86_64.rpm
 sudo dnf remove excalidraw-desktop     # to uninstall
 
 # Debian, Ubuntu and their derivatives
-sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.3_amd64.deb
+sudo apt install ./iced/target/packages/excalidraw-desktop_0.9.4_amd64.deb
 ```
 
 The leading `./` is required for `apt`; without a path separator it looks for

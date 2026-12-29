@@ -1,7 +1,7 @@
 {
   "name": "excalidraw-desktop",
   "private": true,
-  "version": "0.9.3",
+  "version": "0.9.4",
   "type": "module",
   "description": "Local-first Excalidraw desktop app for Linux: the fonts, test references and scripts it takes from npm",
   "license": "MIT",

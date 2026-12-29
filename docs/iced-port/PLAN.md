@@ -1505,7 +1505,7 @@ Rafa tried it on the desktop (the package 0.9.1~rc1): all of it works. Released 
 
 The four kinds that Excalidraw draws as shapes besides flowcharts: sequence,
 class, entity relationship and state. The rest stay text
-(Excalidraw inserts them as a picture), and since 0.9.3 the status line says which are supported.
+(Excalidraw inserts them as a picture), and since 0.9.3 a message says which are supported.
 
 - Each has its reader in `mermaid/src`, after Mermaid 11's grammar and database.
   Class, entity and state diagrams become the same `Chart` as a flowchart, so they
@@ -1519,7 +1519,7 @@ class, entity relationship and state. The rest stay text
   exactly one, zero or one, zero or many. Excalidraw 0.18.1 shows them as arrows.
 - `glyphs::label` wraps a text of the window and draws its emoji over it: tab
   names, menus, recent files, the palette, Find's results, dialogs, the library
-  and the status line.
+  and messages.
 
 Different from Mermaid, on purpose: `Map~string, List~int~~` is read as nested; a
 `;` ends a state's line, where there it is a state named `;`; `<<interface>> A` may
