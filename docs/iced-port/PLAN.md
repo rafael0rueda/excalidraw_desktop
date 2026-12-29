@@ -305,6 +305,7 @@ Kept or added:
 | 17 | Stats | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 | 18 | Spreadsheet cells as charts | **Done** 2026-12-29 (results at the end of this file); released as 0.8.1 |
 | 19 | Mermaid flowcharts pasted as shapes, read and laid out natively | **Done** 2026-12-29 (results at the end of this file); released as 0.9.0 |
+| 20 | Mermaid sequence, class, entity and state diagrams as shapes; emoji in the app's labels | **Done** 2026-12-29 (results at the end of this file) |
 
 ### Phase 2 result, 2026-11-11
 
@@ -1500,4 +1501,40 @@ Noto Color Emoji, whose current format (COLR 1) it cannot draw. Now
 Rafa tried it on the desktop (the package 0.9.1~rc1): all of it works. Released as
 0.9.1.
 
-Not done: emoji in the app's own menus and tab names.
+## Phase 20: Mermaid's other diagrams, and emoji in labels (2026-12-29)
+
+The four kinds that Excalidraw draws as shapes besides flowcharts: sequence,
+class, entity relationship and state. The rest stay text.
+
+- Each has its reader in `mermaid/src`, after Mermaid 11's grammar and database.
+  Class, entity and state diagrams become the same `Chart` as a flowchart, so they
+  share its layout and most of its drawing. Sequences have their own layout.
+- `gen-mermaid-js.mjs` also writes `sequence-js.json` and `other-js.json`. Given
+  Mermaid's text sizes, what is read is the same and boxes are within a pixel, in
+  14 sequence diagrams and 13 others. Samples with letters lost or swapped are
+  tried too.
+- An entity's arrowheads are named as in Excalidraw after 0.18.1
+  (`cardinality_…`). The renderer draws them, and three are in the arrowhead list:
+  exactly one, zero or one, zero or many. Excalidraw 0.18.1 shows them as arrows.
+- `glyphs::label` wraps a text of the window and draws its emoji over it: tab
+  names, menus, recent files, the palette, Find's results, dialogs, the library
+  and the status line.
+
+Different from Mermaid, on purpose: `Map~string, List~int~~` is read as nested; a
+`;` ends a state's line, where there it is a state named `;`; `<<interface>> A` may
+come before `class A`.
+
+Left out: abstract and static members look like the others (no italics or
+underline); a note floating in a state diagram, which Mermaid does not draw either.
+A sequence's arrows are not bound to who takes part.
+
+Found on the way and fixed, both older than this:
+
+- An arrow with a label, or anything in a frame, was drawn under what it was on top
+  of when that had a fill.
+- Outline arrowheads were filled with the drawing's saved canvas colour, not the
+  theme's: white on a dark theme.
+
+Still missing: emoji in the window's title bar, which the system or the window
+library draws, and in the boxes one types in; the canvas background colour (the
+theme's here).

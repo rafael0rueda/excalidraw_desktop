@@ -97,7 +97,15 @@ the text and is a port of dagre; `editor/src/diagram.rs` makes the shapes.
 After 0.9.0, branch `iced-missing-glyphs`: emoji and symbols the drawing fonts
 lack are drawn (`app/src/glyphs.rs`, `export/src/painter.rs`). Tried by Rafa as
 0.9.1~rc1; released as **0.9.1**.
-Still missing: Mermaid's other diagrams, which are pasted as text.
+**Phase 20 (Mermaid sequence, class, entity and state diagrams, and emoji in the
+app's labels) is done** (2026-12-29, branch `iced-phase-20`). Not yet tried by
+Rafa. `mermaid/src/{sequence,class,er,state}.rs` read them; all but sequences are
+a `Chart`, laid out as flowcharts are. `editor/src/{sequence,inside}.rs` draw
+what flowcharts do not have. Also: every CSS colour name is read, arrows with a
+label are no longer drawn under filled shapes, and outline arrowheads are filled
+with the theme's canvas.
+Mermaid's other diagrams (Gantt, pie and so on) are pasted as text, as Excalidraw
+has no shapes for them either.
 
 ## Decisions already made (do not re-litigate)
 
