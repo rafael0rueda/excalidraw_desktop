@@ -1406,7 +1406,7 @@ Different from Excalidraw, on purpose:
 
 Checked with new tests, and driven in the headless mutter: clicking a field,
 typing, Tab, Enter, Escape, dragging a label, undo, several shapes, and beside the
-search panel. Not tried on the desktop yet.
+search panel. Rafa tried 0.9.0~rc1 on the desktop: all of it works.
 
 Still missing: importing Mermaid and spreadsheet cells, the canvas background
 colour (the theme's here).
